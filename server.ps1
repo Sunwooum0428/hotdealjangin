@@ -516,7 +516,7 @@ function Get-YouTubeViral {
 $script:Subs = @()
 $script:SubsAt = $null
 $script:SubsVer = 0
-$SubsVersion = 2   # 고르는 방식을 바꾸면 올립니다 → 저장된 순위를 무시하고 바로 다시 뽑음
+$SubsVersion = 3  # 고르는 방식을 바꾸면 올립니다 → 저장된 순위를 무시하고 바로 다시 뽑음
 function Update-YouTubeSubs([string]$k) {
   $ids = New-Object Collections.Generic.HashSet[string]
   foreach ($q in @('', '케이팝', '먹방', '키즈', '예능', '게임')) {
