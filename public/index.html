@@ -243,6 +243,44 @@
   .hscroll { display: grid; grid-auto-flow: column; grid-auto-columns: 148px; gap: 12px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
   .hscroll.v { grid-auto-columns: 232px; }
   .ytsec { border: 2px solid var(--brand); }
+  /* 오늘의 핫딜 TOP 5 */
+  .topsec .sec-h { flex-wrap: wrap; }
+  .tnav { margin-left: auto; display: flex; gap: 6px; }
+  .tnav button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line, #ddd); background: var(--card, #fff); color: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+  .tnav button:hover { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .topcar { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 24px) / 3); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; }
+  .topcar::-webkit-scrollbar { display: none; }
+  .tc { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 16px; overflow: hidden; scroll-snap-align: start; color: #fff; text-decoration: none; background: linear-gradient(135deg, var(--brand), #ff6b6b); }
+  .tc img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+  .tc:hover img { transform: scale(1.06); }
+  .tc::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,.85) 100%); }
+  .tc .tr { position: absolute; left: 10px; top: 10px; z-index: 1; padding: 4px 10px; border-radius: 999px; background: var(--pop); color: #222; font-weight: 900; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  .tc .tw { position: absolute; right: 10px; top: 10px; z-index: 1; padding: 3px 9px; border-radius: 999px; background: rgba(0,0,0,.6); font-size: 12px; font-weight: 700; }
+  .tc .tb { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 14px; }
+  .tc .tt { font-size: 16px; font-weight: 800; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  .tc .tp { margin-top: 6px; font-size: 20px; font-weight: 900; color: var(--pop); }
+  .tc .ts { margin-top: 4px; font-size: 12px; opacity: .85; }
+  .tc .nothumb { position: absolute; inset: 0; display: grid; place-items: center; font-size: 64px; }
+  .tdots { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
+  .tdots button { width: 8px; height: 8px; padding: 0; border-radius: 999px; border: 0; background: var(--line, #ccc); cursor: pointer; transition: width .2s; }
+  .tdots button.on { width: 22px; background: var(--brand); }
+  @media (max-width: 760px) { .topcar { grid-auto-columns: 78%; } .tc { aspect-ratio: 4 / 4.4; } }
+  /* 유튜브 영상 미리보기 플레이어 */
+  .ytplayer { margin-bottom: 14px; }
+  .ytp { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .ytp .scr { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; cursor: pointer; }
+  .ytp .scr img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .92; }
+  .ytp .scr iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .ytp .play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 72px; height: 50px; border-radius: 14px; background: #ff0033; display: grid; place-items: center; box-shadow: 0 4px 18px rgba(0,0,0,.45); transition: transform .15s; }
+  .ytp .scr:hover .play { transform: translate(-50%, -50%) scale(1.1); }
+  .ytp .play::before { content: ''; border-left: 20px solid #fff; border-top: 12px solid transparent; border-bottom: 12px solid transparent; margin-left: 4px; }
+  .ytp .nfo h3 { margin: 0 0 8px; font-size: 18px; line-height: 1.4; }
+  .ytp .nfo .rkb { display: inline-block; margin-bottom: 8px; padding: 3px 10px; border-radius: 999px; background: var(--brand); color: var(--pop); font-weight: 900; font-size: 13px; }
+  .ytp .nfo p { margin: 4px 0; color: var(--muted); font-size: 14px; }
+  .ytp .nfo .big { font-size: 22px; font-weight: 900; color: var(--err); }
+  .ytp .nfo a { display: inline-block; margin-top: 10px; font-size: 13px; color: var(--brand); font-weight: 700; text-decoration: none; }
+  .vc.sel .th { outline: 3px solid var(--brand); outline-offset: -3px; }
+  @media (max-width: 760px) { .ytp { grid-template-columns: 1fr; } .ytp .nfo h3 { font-size: 16px; } }
   .vc { display: block; text-decoration: none; min-width: 0; }
   .vc .th { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #e03131; display: grid; place-items: center; color: #fff; font-size: 28px; }
   .vc .th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -340,22 +378,10 @@
   <div class="wrap">
     <nav class="quick" id="quick" aria-label="바로가기"></nav>
     <nav class="links" aria-label="외부 바로가기">
-      <div class="lg"><span class="lh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v13h10V5zm3.5 3 4.5 3-4.5 3z"/></svg>숏폼</span>
-        <a href="https://www.youtube.com/shorts" target="_blank" rel="noopener noreferrer"><i style="background:#ff0033"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></i>유튜브 쇼츠</a>
-        <a href="https://www.tiktok.com/explore" target="_blank" rel="noopener noreferrer"><i style="background:#111"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h3.2v11.4a4.1 4.1 0 1 1-4.1-4.1v3a1.1 1.1 0 1 0 .9 1.1z" fill="#25f4ee" transform="translate(-1 -1)"/><path d="M11 3h3.2v11.4a4.1 4.1 0 1 1-4.1-4.1v3a1.1 1.1 0 1 0 .9 1.1z" fill="#fe2c55" transform="translate(1 1)"/><path d="M11 3h3.2v11.4a4.1 4.1 0 1 1-4.1-4.1v3a1.1 1.1 0 1 0 .9 1.1z"/><path d="M14.2 3c.3 2.3 1.6 3.6 3.8 3.8v3c-1.5 0-2.8-.4-3.8-1.2z"/></svg></i>틱톡</a>
-        <a href="https://www.instagram.com/reels/" target="_blank" rel="noopener noreferrer"><i style="background:linear-gradient(45deg,#feda75,#fa7e1e 30%,#d62976 60%,#4f5bd5)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm0 2.2A1.8 1.8 0 0 0 5.2 7v1h13.6V7A1.8 1.8 0 0 0 17 5.2zM5.2 10v7A1.8 1.8 0 0 0 7 18.8h10a1.8 1.8 0 0 0 1.8-1.8v-7zm5 1.5 4.5 2.9-4.5 2.9z"/></svg></i>릴스</a>
-      </div>
       <div class="lg"><span class="lh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 3.5 6.5l5 4.5L12 3.5l3.5 7.5 5-4.5L22 19z"/></svg>유튜브 차트</span>
-        <a class="in" href="#ytSec" data-yt="hot"><i style="background:#ff0033"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2C14 6 18 8 18 13a6 6 0 0 1-12 0c0-2.6 1.4-4.4 3-5.5-.2 2 .6 3.3 1.8 3.8C10.6 7.6 12 4.6 13.5 2z"/></svg></i>지금 바이럴</a>
         <a class="in" href="#ytSec" data-yt="big"><i style="background:#7B2FF7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 3.5 6.5l5 4.5L12 3.5l3.5 7.5 5-4.5L22 19z" fill="#FFD43B"/></svg></i>천만뷰 영상</a>
         <a href="https://playboard.co/youtube-ranking/most-subscribed-all-channels-in-south-korea-total" target="_blank" rel="noopener noreferrer"><i style="background:#7B2FF7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v2h3v3a4.5 4.5 0 0 1-4.3 4.5A6 6 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1a6 6 0 0 1-3.7-3.4A4.5 4.5 0 0 1 3 8V5h3zm0 4H5v1a2.5 2.5 0 0 0 1.2 2.1A6 6 0 0 1 6 9zm12 0v2c0 .4 0 .8-.2 1.1A2.5 2.5 0 0 0 19 8V7z" fill="#FFD43B"/></svg></i>한국 구독자 순위</a>
         <a href="https://kr.noxinfluencer.com/youtube-channel-rank/top-100-kr-all-youtuber-sorted-by-subs-weekly" target="_blank" rel="noopener noreferrer"><i style="background:#f76707"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.6 9.3 11.3l4 4L19.2 9.4 17 7.2h6v6l-2.2-2.2-7.5 7.5-4-4-4.7 4.7z"/></svg></i>주간 구독자 TOP100</a>
-      </div>
-      <div class="lg"><span class="lh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3v11.6A3.5 3.5 0 1 0 12 18V8h6V3z"/></svg>음악 차트</span>
-        <a href="https://www.melon.com/chart/index.htm" target="_blank" rel="noopener noreferrer"><i style="background:#00cd3c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-9 9v5a3 3 0 0 0 3 3h1.5v-7H5.2v-1a6.8 6.8 0 0 1 13.6 0v1h-2.3v7H18a3 3 0 0 0 3-3v-5a9 9 0 0 0-9-9z"/></svg></i>멜론 TOP100</a>
-        <a href="https://charts.youtube.com/charts/TopSongs/kr/weekly" target="_blank" rel="noopener noreferrer"><i style="background:#ff0000"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2.4a7.6 7.6 0 1 1 0 15.2 7.6 7.6 0 0 1 0-15.2zM10 8.2v7.6l6-3.8z"/></svg></i>유튜브 뮤직</a>
-        <a href="https://charts.spotify.com/charts/view/regional-kr-daily/latest" target="_blank" rel="noopener noreferrer"><i style="background:#1db954"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.2c5.3-1.6 11-1.1 16 1.5l-1 2c-4.5-2.3-9.6-2.8-14.4-1.3zm1.2 4.3c4.3-1.2 8.8-.7 12.7 1.3l-1 1.8c-3.4-1.7-7.3-2.1-11.1-1zm1.2 4c3.2-.8 6.5-.4 9.4 1l-.9 1.7c-2.5-1.2-5.3-1.5-8-.9z"/></svg></i>스포티파이</a>
-        <a href="https://www.billboard.com/charts/hot-100/" target="_blank" rel="noopener noreferrer"><i style="background:#111"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V13h3.5v7zm6.2 0V5h3.6v15zm6.3 0V9.5H20V20z"/></svg></i>빌보드 HOT100</a>
       </div>
     </nav>
   </div>
@@ -363,9 +389,17 @@
 
 <div class="wrap layout">
   <main>
+    <section class="panel pad topsec" id="topSec" hidden>
+      <h2 class="sec-h">🏆 오늘의 핫딜 TOP 5 <small>반응 좋고 많이 깎인 딜만 골랐어요</small>
+        <span class="tnav"><button type="button" data-top="-1" aria-label="이전">‹</button><button type="button" data-top="1" aria-label="다음">›</button></span></h2>
+      <div class="topcar" id="topCar"></div>
+      <div class="tdots" id="topDots"></div>
+    </section>
+
     <section class="panel pad ytsec" id="ytSec">
       <h2 class="sec-h">📺 유튜브 차트 <small id="ytInfo"></small></h2>
       <div class="chips" id="ytTabs" style="margin-bottom:14px"></div>
+      <div class="ytplayer" id="ytPlayer"></div>
       <div class="hscroll v" id="ytList"></div>
     </section>
 
@@ -808,10 +842,97 @@
   }
 
   /* ---------- 유튜브 차트: 지금 바이럴 / 천만뷰 / 쇼핑 쇼츠 ---------- */
+  /* ---------- 오늘의 핫딜 TOP 5 ---------- */
+  // 최근 36시간 글 중에서 반응(클리앙 공감·댓글·조회), 할인율, '역대가' 같은 말, 사진 유무로 점수를 매겨 고릅니다
+  const HOT_RE = /역대가|역대급|최저가|반값|대란|품절|초특가|핫딜가|오픈런/;
+  const pctOf = (t) => Math.max(0, ...[...String(t || '').matchAll(/(\d{2})\s*%/g)].map((m) => +m[1]).filter((n) => n < 100));
+  function topScore(d, now) {
+    const hrs = (now - Date.parse(d.postedAt)) / 36e5;
+    if (!(hrs > -2) || hrs > 36) return -1;
+    const x = d.extra || {}, pct = pctOf(d.title);
+    let s = Math.max(0, 30 - hrs * 1.2) + (x.likes || 0) * 4 + (x.comments || 0) * 1.5 + (x.hits || 0) / 400;
+    if (HOT_RE.test(d.title || '')) s += 20;
+    if (pct >= 30) s += pct / 3;
+    if (/무료|무배/.test(d.title || '')) s += 4;
+    if (d.price) s += 5;
+    if (d.thumb) s += 12;
+    if (d.source === 'coupang') s += 8;
+    return s;
+  }
+  function topWhy(d) {
+    const x = d.extra || {}, pct = pctOf(d.title), m = String(d.title || '').match(HOT_RE);
+    if ((x.likes || 0) >= 10) return `❤️ 공감 ${x.likes}`;
+    if ((x.comments || 0) >= 15) return `💬 댓글 ${x.comments}`;
+    if (pct >= 30) return `🔥 ${pct}% 할인`;
+    if (m) return `🔥 ${m[0]}`;
+    if ((Date.now() - Date.parse(d.postedAt)) < 2 * 36e5) return '⏰ 방금 올라옴';
+    return '';
+  }
+  function pickTop() {
+    const now = Date.now(), per = {}, out = [];
+    const cands = st.deals.filter((d) => d.source !== 'linkprice').map((d) => [topScore(d, now), d])
+      .filter((a) => a[0] >= 0).sort((a, b) => b[0] - a[0]);
+    for (const [, d] of cands) {
+      per[d.source] = (per[d.source] || 0) + 1;
+      if (per[d.source] > 2) continue; // 한 커뮤니티가 다 차지하지 않게 최대 2개
+      out.push(d); if (out.length === 5) break;
+    }
+    return out;
+  }
+  let topTimer = null, topHold = false;
+  function renderTop() {
+    const list = pickTop();
+    $('topSec').hidden = list.length < 3;
+    const key = list.map((d) => d.id).join('|');
+    if (list.length < 3 || $('topCar').dataset.k === key) return;
+    $('topCar').dataset.k = key;
+    $('topCar').innerHTML = list.map((d, i) => {
+      const why = topWhy(d);
+      return `<a class="tc" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer">
+        ${d.thumb ? img(d.thumb) : `<div class="nothumb">${ICONS[d.source] || '🛒'}</div>`}
+        <span class="tr">TOP ${i + 1}</span>${why ? `<span class="tw">${esc(why)}</span>` : ''}
+        <div class="tb"><div class="tt">${esc(d.title)}</div>${d.price ? `<div class="tp">${won(d.price)}</div>` : ''}
+        <div class="ts">${esc(srcName(d.source))}${d.shop && d.source !== 'coupang' ? ' · ' + esc(d.shop) : ''} · ${ago(d.postedAt)}</div></div></a>`;
+    }).join('');
+    $('topDots').innerHTML = list.map((_, i) => `<button type="button" data-tdot="${i}" aria-label="${i + 1}번째"></button>`).join('');
+    topDots();
+    if (!topTimer) topTimer = setInterval(() => { if (!topHold && !document.hidden && !$('topSec').hidden) topGo(1, true); }, 5000);
+  }
+  function topIdx() { const c = $('topCar'), w = c.firstElementChild ? c.firstElementChild.offsetWidth + 12 : 1; return Math.round(c.scrollLeft / w); }
+  function topGo(delta, loop, abs) {
+    const c = $('topCar'), n = c.children.length; if (!n) return;
+    const w = c.firstElementChild.offsetWidth + 12, maxI = Math.max(0, Math.round((c.scrollWidth - c.clientWidth) / w));
+    let i = abs != null ? abs : topIdx() + delta;
+    if (i > maxI) i = loop ? 0 : maxI; if (i < 0) i = maxI;
+    c.scrollTo({ left: i * w, behavior: 'smooth' });
+  }
+  function topDots() { const i = topIdx(); [...$('topDots').children].forEach((b, k) => b.classList.toggle('on', k === i)); }
+
+  /* ---------- 유튜브 영상 미리보기 ---------- */
+  const ytId = (v) => { const m = String(v.url || '').match(/(?:[?&]v=|shorts\/|youtu\.be\/)([\w-]{11})/); return m ? m[1] : (/^[\w-]{11}$/.test(v.id || '') ? v.id : null); };
+  function renderPlayer(list, mode) {
+    const box = $('ytPlayer');
+    if (!list.length) { box.innerHTML = ''; box.dataset.k = ''; return; }
+    const i = Math.min(st.ytSel || 0, list.length - 1), v = list[i], id = ytId(v);
+    const key = `${mode}:${v.url}:${st.ytPlay ? 1 : 0}`;
+    if (box.dataset.k === key) return; // 재생 중인 영상은 새로고침해도 끊기지 않게
+    box.dataset.k = key;
+    const poster = id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : v.thumb;
+    const scr = st.ytPlay && id
+      ? `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1" title="${esc(v.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`
+      : `${img(poster)}<span class="play"></span>`;
+    box.innerHTML = `<div class="ytp"><div class="scr" ${st.ytPlay && id ? '' : 'data-ytplay="1" role="button" tabindex="0" aria-label="영상 재생"'}>${scr}</div>
+      <div class="nfo"><span class="rkb">${i + 1}위</span><h3>${esc(v.title)}</h3>
+        <p class="big">${views(v.views)}</p>
+        ${mode === 'hot' && v.perHour ? `<p>시간당 <b>${views(v.perHour)}</b></p>` : ''}
+        <p>${esc(v.channel || '')}${v.publishedAt ? ' · ' + ago(v.publishedAt) + ' 업로드' : ''}</p>
+        <a href="${esc(safeUrl(v.url))}" target="_blank" rel="noopener noreferrer">유튜브에서 보기 ↗</a></div></div>`;
+  }
+
   function videoCard(v, i, mode) {
     const sub = mode === 'hot' ? `<b>시간당 ${views(v.perHour)}</b> · ${ago(v.publishedAt)}`
       : `${esc(v.channel)} · ${ago(v.publishedAt)}`;
-    return `<a class="vc" href="${esc(safeUrl(v.url))}" target="_blank" rel="noopener noreferrer">
+    return `<a class="vc ${i === (st.ytSel || 0) ? 'sel' : ''}" data-ysel="${i}" href="${esc(safeUrl(v.url))}" target="_blank" rel="noopener noreferrer">
       <div class="th">${img(v.thumb) || '▶'}<span class="rk ${i < 3 ? 'top' : ''}">${i + 1}</span>${v.short ? '<span class="sh">쇼츠</span>' : ''}<span class="vw">${views(v.views)}</span></div>
       <div class="t">${esc(v.title)}</div>
       <div class="m">${mode === 'hot' ? esc(v.channel) + ' · ' : ''}${sub}</div></a>`;
@@ -827,6 +948,7 @@
     const demo = (cur[0] === 'shop' ? tr.demo : vr.demo) ? '<span class="tag demo">예시</span> ' : '';
     const at = cur[0] === 'shop' ? tr.updatedAt : vr.updatedAt;
     $('ytInfo').innerHTML = `${demo}${desc}${at ? ' · ' + ago(at) + ' 갱신' : ''} · YouTube 제공`;
+    renderPlayer(cur[2].slice(0, 20), cur[0]);
     $('ytList').innerHTML = cur[2].length ? cur[2].slice(0, 20).map((v, i) => videoCard(v, i, cur[0])).join('')
       : '<div class="hint">유튜브 API 키를 연결하면 여기에 영상 순위가 떠요.</div>';
   }
@@ -875,7 +997,7 @@
 
   function render() {
     if (st.updated) $('status').textContent = '업데이트 ' + ago(st.updated);
-    renderQuick(); renderBanner(); renderTabs(); renderMain(); renderSide(); renderYt(); renderLower(); renderTicker();
+    renderQuick(); renderBanner(); renderTop(); renderTabs(); renderMain(); renderSide(); renderYt(); renderLower(); renderTicker();
     document.querySelectorAll('.menubar [data-go]').forEach((b) => b.classList.toggle('on', b.dataset.go === st.filter));
   }
 
@@ -891,7 +1013,12 @@
     const c = e.target.closest('[data-f]'); if (c) { go(c.dataset.f, false); return; }
     const cf = e.target.closest('[data-cf]'); if (cf) { st.cmpF = cf.dataset.cf; st.shown = PAGE; renderMain(); return; }
     const y = e.target.closest('[data-yt]');
-    if (y) { st.yt = y.dataset.yt; renderYt(); if (y.tagName === 'A') { e.preventDefault(); $('ytSec').scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
+    const ys = e.target.closest('[data-ysel]');
+    if (ys && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); st.ytSel = +ys.dataset.ysel; st.ytPlay = true; renderYt(); $('ytPlayer').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
+    if (e.target.closest('[data-ytplay]')) { st.ytPlay = true; renderYt(); return; }
+    const tn = e.target.closest('[data-top]'); if (tn) { topGo(+tn.dataset.top, true); return; }
+    const td = e.target.closest('[data-tdot]'); if (td) { topGo(0, false, +td.dataset.tdot); return; }
+    if (y) { st.yt = y.dataset.yt; st.ytSel = 0; st.ytPlay = false; renderYt(); if (y.tagName === 'A') { e.preventDefault(); $('ytSec').scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
     const ct = e.target.closest('[data-cat]'); if (ct) { st.cat = ct.dataset.cat; renderLower(); return; }
     const d = e.target.closest('[data-del]');
     if (d) { keywords.splice(Number(d.dataset.del), 1); localStorage.setItem(KW_KEY, JSON.stringify(keywords)); render(); }

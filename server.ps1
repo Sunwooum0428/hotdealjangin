@@ -215,8 +215,15 @@ function Get-ClienDeals {
     $thumb = [regex]::Match($r, 'class="list_thumbnail"[^>]*>\s*<img src="([^"]+)"').Groups[1].Value
     if (-not $thumb -or $thumb -match 'noimage') { $thumb = $null }
     $posted = if ($ts) { "$ts +09:00" } else { $null }
+    # 반응 지표(공감·댓글·조회수): 오늘의 핫딜 TOP 5 고를 때 씁니다
+    $likes = [regex]::Match($r, 'list_votes"><i[^>]*></i>\s*(\d+)').Groups[1].Value
+    $cmts = [regex]::Match($r, 'data-comment-count="?(\d+)').Groups[1].Value
+    $hits =[regex]::Match($r, '<span class="hit">([\d,.]+)(k?)').Groups
+    $hitN = 0
+    if ($hits[1].Value) { $hitN = [double]($hits[1].Value -replace ',', ''); if ($hits[2].Value) { $hitN *= 1000 } }
     New-Deal -Source 'clien' -Key $m.Groups[3].Value -Title $title -Url ('https://www.clien.net' + $m.Groups[2].Value) `
-      -Thumb $thumb -Category $cat -PostedAt $posted
+      -Thumb $thumb -Category $cat -PostedAt $posted `
+      -Extra @{ likes = [int]('0' + $likes); comments = [int]('0' + $cmts); hits = [int]$hitN }
   }
 }
 
@@ -840,7 +847,9 @@ function Invoke-Collector([string]$Id) {
     $deals = @(& $src.fetch)
     $new = New-Object Collections.ArrayList
     foreach ($d in $deals) {
-      if ($d -and -not $Store.ContainsKey($d.id)) { $Store[$d.id] = $d; [void]$new.Add($d) }
+      if (-not $d) { continue }
+      if (-not $Store.ContainsKey($d.id)) { $Store[$d.id] = $d; [void]$new.Add($d) }
+      elseif ($d.extra -and $d.extra.ContainsKey('likes')) { $Store[$d.id].extra = $d.extra } # 공감·댓글 수는 다시 읽을 때마다 갱신
     }
     $st.lastOk = [DateTime]::UtcNow; $st.lastError = $null; $st.status = 'ok'
     if ($st.seeded -and $new.Count -gt 0) { Send-Alerts $new }
