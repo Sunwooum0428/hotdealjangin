@@ -165,7 +165,10 @@
   .cmp .cc { font-size: 12px; color: var(--muted); }
   .cmp .cn { font-size: 15.5px; font-weight: 700; margin: 3px 0 6px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .cmp .win { display: inline-block; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 6px; margin-bottom: 8px; }
-  .win.naver { background: #e6f8ee; color: #03873f; } .win.coupang { background: #fdecec; color: #d6336c; } .win.same { background: var(--accent-soft); color: var(--accent); }
+  .win.other, .win.naver { background: #e6f8ee; color: #03873f; }
+  .look { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .look a { font-size: 12px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line, #e5e5ef); color: var(--muted, #666); text-decoration: none; background: #fff; }
+  .look a:hover { border-color: var(--brand); color: var(--brand); } .win.coupang { background: #fdecec; color: #d6336c; } .win.same { background: var(--accent-soft); color: var(--accent); }
   .ofs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 18px; font-size: 13px; }
   .ofs a { display: flex; justify-content: space-between; gap: 8px; text-decoration: none; padding: 3px 0; border-bottom: 1px dashed var(--line); min-width: 0; }
   .ofs a span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
@@ -467,7 +470,7 @@
     </nav>
     커뮤니티 핫딜은 각 사이트의 제목과 원문 링크만 보여드려요. 가격과 조건은 원문에서 꼭 확인하세요.<br>
     쿠팡 가격은 표시된 확인 시점 기준이에요. 실제 가격은 쿠팡에서 바뀌었을 수 있어요.<br>
-    가격비교는 쿠팡 파트너스 API와 네이버 쇼핑 검색 API로 받은 판매가 기준이며, 배송비·쿠폰·카드 할인은 포함하지 않아요.<br>
+    가격비교는 쿠팡 파트너스 API와 11번가 Open API로 받은 판매가 기준이며 (네이버·에누리는 검색 결과 바로가기만 제공), 배송비·쿠폰·카드 할인은 포함하지 않아요.<br>
     핫딜장인은 쿠팡·네이버 가격비교와 최저가 핫딜, 커뮤니티 핫딜, 유튜브 인기 영상을 한곳에 모은 가격비교 사이트예요.<br>
     쿠팡 상품 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 일부 여행사 링크도 제휴 링크일 수 있어요.<br>
     <div class="brand">핫딜<span>장인</span></div>
@@ -632,22 +635,30 @@
       ${nvLine(d)}
     </a>`;
   }
+  // 비교 상대 판매처 이름 (11번가, 예전 데이터는 네이버)
+  const pvName = () => (st.compare && st.compare.provider) || '11번가';
+  const otherOf = (c) => c.other || c.naver;
   function nvLine(d) {
-    const c = st.cmpMap['c' + d.id];
-    if (!c || !c.naver) return '';
-    return c.naver.price < d.price ? `<div class="nv">네이버 최저 <b>${won(c.naver.price)}</b></div>` : '<div class="nv"><b>✓ 네이버보다 저렴</b></div>';
+    const c = st.cmpMap['c' + d.id], o = c && otherOf(c);
+    if (!o) return '';
+    return o.price < d.price ? `<div class="nv">${esc(pvName())} 최저 <b>${won(o.price)}</b></div>` : `<div class="nv"><b>✓ ${esc(pvName())}보다 저렴</b></div>`;
+  }
+  // 직접 확인할 수 있게 네이버·에누리 검색 결과로 바로 가는 링크 (가격은 가져오지 않고 링크만 겁니다)
+  function lookLinks(name) {
+    const q = encodeURIComponent(String(name || '').replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 6).join(' '));
+    return `<div class="look"><a href="https://search.shopping.naver.com/search/all?query=${q}" target="_blank" rel="noopener noreferrer">네이버 최저가 보기 ↗</a><a href="https://www.enuri.com/search.jsp?keyword=${q}" target="_blank" rel="noopener noreferrer">에누리 최저가 보기 ↗</a></div>`;
   }
 
-  /* ---------- 가격비교: 쿠팡 vs 네이버 판매처 ---------- */
+  /* ---------- 가격비교: 쿠팡 vs 11번가 판매처 ---------- */
   function cmpRow(c) {
-    const cp = c.coupang, nv = c.naver;
+    const cp = c.coupang, nv = otherOf(c), P = esc(pvName());
     const low = nv && (!cp || nv.price <= cp.price) ? { price: nv.price, mall: nv.mall, url: nv.url, ad: false }
       : cp ? { price: cp.price, mall: '쿠팡', url: cp.url, ad: true } : null;
     let win = '';
-    if (cp && nv && c.cheaper === 'naver') win = `<span class="win naver">네이버 판매처가 ${won(c.diff)} 더 싸요</span>`;
+    if (cp && nv && (c.cheaper === 'other' || c.cheaper === 'naver')) win = `<span class="win other">${P} 판매처가 ${won(c.diff)} 더 싸요</span>`;
     else if (cp && nv && c.cheaper === 'coupang') win = `<span class="win coupang">🏆 쿠팡이 최저가 · ${won(-c.diff)} 더 싸요</span>`;
-    else if (cp && nv) win = '<span class="win same">쿠팡과 네이버 최저가가 같아요</span>';
-    else if (cp) win = '<span class="win coupang">네이버에서 같은 상품을 못 찾았어요</span>';
+    else if (cp && nv) win = `<span class="win same">쿠팡과 ${P} 최저가가 같아요</span>`;
+    else if (cp) win = `<span class="win coupang">${P}에서 같은 상품을 못 찾았어요</span>`;
     else win = `<span class="win same">판매처 ${c.sellers}곳 비교</span>`;
     const rows = [];
     if (cp) rows.push({ mall: '쿠팡' + (cp.rocket ? ' 로켓' : ''), price: cp.price, url: cp.url, cp: true });
@@ -662,6 +673,7 @@
         <div class="cn">${esc(c.name)}</div>
         ${win}
         <div class="ofs">${ofs}</div>
+        ${lookLinks(c.name)}
       </div>
       <div class="pbx">
         <div class="l">최저가</div>
@@ -717,16 +729,17 @@
       else html = `<div class="grid">${list.slice(0, st.shown).map(tile).join('')}</div>`;
     } else if (st.filter === 'compare') {
       const cm = st.compare || {}, all = cm.items || [];
-      const f = { all: () => true, naver: (c) => c.coupang && c.cheaper === 'naver', coupang: (c) => c.coupang && c.cheaper === 'coupang', pop: (c) => !c.coupang };
+      const P = esc(pvName());
+      const f = { all: () => true, other: (c) => c.coupang && (c.cheaper === 'other' || c.cheaper === 'naver'), coupang: (c) => c.coupang && c.cheaper === 'coupang', pop: (c) => !c.coupang };
       const list = all.filter(f[st.cmpF] || f.all).filter((c) => matchQ(c.name, c.category))
         .sort((a, b) => (st.cmpF === 'pop' ? 0 : Math.abs(b.diff || 0) - Math.abs(a.diff || 0)));
       total = list.length;
       info.hidden = false;
-      info.innerHTML = `${cm.demo ? '<span class="tag demo">예시 데이터</span> ' : ''}쿠팡 가격과 네이버 쇼핑 판매처 최저가를 비교했어요${cm.updatedAt ? ' · ' + ago(cm.updatedAt) + ' 확인' : ''} · 배송비, 카드 할인은 빠져 있어요 · 가격 정보 제공: 네이버 쇼핑, 쿠팡 파트너스`;
-      const bar = [['all', '전체', all.length], ['naver', '네이버가 더 쌈', all.filter(f.naver).length], ['coupang', '쿠팡이 최저가', all.filter(f.coupang).length], ['pop', '인기 상품', all.filter(f.pop).length]]
+      info.innerHTML = `${cm.demo ? '<span class="tag demo">예시 데이터</span> ' : ''}쿠팡 가격과 ${P} 판매처 최저가를 비교했어요${cm.updatedAt ? ' · ' + ago(cm.updatedAt) + ' 확인' : ''} · 배송비, 카드 할인은 빠져 있어요 · 네이버·에누리 가격은 각 상품의 바로가기에서 확인할 수 있어요 · 가격 정보 제공: ${P}, 쿠팡 파트너스`;
+      const bar = [['all', '전체', all.length], ['other', `${P}가 더 쌈`, all.filter(f.other).length], ['coupang', '쿠팡이 최저가', all.filter(f.coupang).length], ['pop', '인기 상품', all.filter(f.pop).length]]
         .map(([id, n, k]) => `<button class="chip ${st.cmpF === id ? 'on' : ''}" type="button" data-cf="${id}">${n}<small>${k}</small></button>`).join('');
       html = `<div class="cmpbar">${bar}</div>` + (list.length ? list.slice(0, st.shown).map(cmpRow).join('')
-        : `<div class="empty">${all.length ? '조건에 맞는 상품이 없어요.' : '네이버 쇼핑 API 키를 연결하면 쿠팡과 네이버 최저가 비교가 여기에 떠요.'}</div>`);
+        : `<div class="empty">${all.length ? '조건에 맞는 상품이 없어요.' : '가격비교를 준비하고 있어요. 곧 쿠팡과 11번가 최저가 비교가 여기에 떠요.'}</div>`);
     } else if (st.filter === 'trend') {
       const t = st.trend || {};
       const list = (t.items || []).map((v, i) => Object.assign({ rank: i + 1 }, v)).filter((v) => matchQ(v.title, v.channel));

@@ -24,9 +24,11 @@
 - 같은 유튜브 API 키를 써요. 3시간마다 한국 인기 급상승 50개를 받아 **시간당 조회수** 순으로 다시 줄 세워요.
 - 천만뷰는 최근 `youtube.bigDays`(기본 30)일 안에 올라와 `youtube.bigMinViews`(기본 1000만)회를 넘긴 영상이에요. 하루 약 800 유닛을 더 써요.
 
-## 쿠팡·네이버 가격비교
-- 네이버 쇼핑 검색 Open API(공식, 무료, 하루 25,000회)로 쿠팡 상품과 같은 상품의 네이버 판매처 가격을 찾아 비교해요. 2시간마다 최대 `naver.maxProducts`(기본 40)개, 그리고 `naver.keywords`의 인기 상품을 비교해요.
-- **키 받기:** developers.naver.com → Application → 애플리케이션 등록 → 사용 API에서 **검색**을 고르고 환경은 **WEB**으로 등록해요. 받은 Client ID, Client Secret을 GitHub Secrets에 `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`으로 넣어요. `config.json`에는 쓰지 마세요.
+## 쿠팡·11번가 가격비교
+- 11번가 Open API 상품검색(공식, 무료)으로 쿠팡 상품과 같은 상품의 11번가 판매처 가격을 찾아 비교해요. 2시간마다 최대 `naver.maxProducts`(기본 40)개, 그리고 `naver.keywords`의 인기 상품을 비교해요. (설정 이름은 예전 그대로 `naver.*`를 써요.)
+- **키 받기:** openapi.11st.co.kr → 11번가 셀러오피스 계정으로 로그인 → API 관리 → 서비스 등록에서 키를 받아 GitHub Secrets에 `ELEVENST_API_KEY`로 넣어요. **키는 180일마다 만료**되니 반년마다 새로 받아 바꿔 넣어요.
+- 네이버 쇼핑 검색 API는 2026-07-31 신규 발급이 끝나 새로 받을 수 없어요. 예전 키(`NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`)가 있고 11번가 키가 없을 때만 네이버로 비교해요.
+- 네이버·에누리는 가격을 가져오지 않고, 상품마다 검색 결과로 가는 바로가기 링크만 달아요.
 - 상품명 단어가 절반 이상 겹치고 가격이 비슷한 결과만 같은 상품으로 봐요. 그래도 옵션, 묶음 수가 다른 상품이 섞일 수 있어서 화면에 "배송비, 카드 할인 제외"와 출처를 표시해요.
 
 ## GitHub Pages에 올리기 (PC가 꺼져 있어도 휴대폰에서 보기)
@@ -43,7 +45,7 @@
 이후로는 10분마다 자동으로 새 핫딜을 모아요. GitHub 사정에 따라 몇 분씩 늦어질 수 있어요.
 
 **비밀키 넣기:** 쿠팡 키와 텔레그램 토큰은 `config.json`에 쓰지 마세요. 공개 저장소라 누구나 볼 수 있어요. 대신 **Settings → Secrets and variables → Actions**에 넣어요.
-- **Secrets**: `COUPANG_ACCESS_KEY`, `COUPANG_SECRET_KEY`, `COUPANG_SUB_ID`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `YOUTUBE_API_KEY`, `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`
+- **Secrets**: `COUPANG_ACCESS_KEY`, `COUPANG_SECRET_KEY`, `COUPANG_SUB_ID`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `YOUTUBE_API_KEY`, `ELEVENST_API_KEY`, (예전 키가 있을 때만) `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`
 - **Variables**: `ALERT_KEYWORDS`에 키워드를 쉼표로 구분해서 넣어요 (예: `에어팟,닌텐도,다이슨`)
 
 **주의:** 공개 저장소는 60일 동안 아무 변경이 없으면 GitHub가 예약 실행을 멈춰요. 멈췄다는 메일이 오면 Actions 탭에서 다시 켜면 돼요.

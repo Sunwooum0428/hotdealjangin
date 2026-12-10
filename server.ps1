@@ -33,6 +33,10 @@ if ($env:YOUTUBE_API_KEY) {
 if (-not $Config.naver) { $Config | Add-Member -NotePropertyName naver -NotePropertyValue ([pscustomobject]@{ clientId = ''; clientSecret = '' }) }
 if ($env:NAVER_CLIENT_ID)     { $Config.naver.clientId = $env:NAVER_CLIENT_ID }
 if ($env:NAVER_CLIENT_SECRET) { $Config.naver.clientSecret = $env:NAVER_CLIENT_SECRET }
+if (-not $Config.elevenst) { $Config | Add-Member -NotePropertyName elevenst -NotePropertyValue ([pscustomobject]@{ apiKey = '' }) }
+if ($env:ELEVENST_API_KEY)    { $Config.elevenst.apiKey = $env:ELEVENST_API_KEY }
+# 11번가 응답은 EUC-KR이라 .NET Core(pwsh)에서는 코드페이지 인코딩을 따로 켜야 합니다
+try { [Text.Encoding]::RegisterProvider([Text.CodePagesEncodingProvider]::Instance) } catch { }
 if ($env:ALERT_KEYWORDS)   { $Config.alertKeywords = @($env:ALERT_KEYWORDS -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
 if ($Port -eq 0) { $Port = [int]$Config.port }
 if ($Port -eq 0) { $Port = 8787 }
@@ -73,11 +77,17 @@ function Get-WebText {
   try {
     $ms = New-Object IO.MemoryStream
     $resp.GetResponseStream().CopyTo($ms)
+    $bytes = $ms.ToArray()
     $enc = [Text.Encoding]::UTF8
-    if ($resp.ContentType -match 'charset=([A-Za-z0-9_-]+)') {
-      try { $enc = [Text.Encoding]::GetEncoding($Matches[1]) } catch { }
+    $cs = $null
+    if ($resp.ContentType -match 'charset=([A-Za-z0-9_-]+)') { $cs = $Matches[1] }
+    else {
+      # 헤더에 charset이 없으면 XML 선언(<?xml ... encoding="euc-kr"?>)을 봅니다
+      $head = [Text.Encoding]::ASCII.GetString($bytes, 0, [Math]::Min(200, $bytes.Length))
+      if ($head -match '<\?xml[^>]*encoding="([A-Za-z0-9_-]+)"') { $cs = $Matches[1] }
     }
-    return $enc.GetString($ms.ToArray())
+    if ($cs) { try { $enc = [Text.Encoding]::GetEncoding($cs) } catch { } }
+    return $enc.GetString($bytes)
   } finally { $resp.Close() }
 }
 
@@ -486,30 +496,73 @@ function Get-SearchQuery([string]$Name) {
 }
 function Get-Tokens([string]$s) { @(([regex]::Replace($s.ToLower(), '[^\p{L}\p{N}]+', ' ')) -split ' ' | Where-Object { $_.Length -ge 2 } | Select-Object -Unique) }
 
+# 비교 상대 판매처. 11번가 키가 있으면 11번가, 없고 네이버 키가 있으면 네이버(쇼핑 검색 API는 2026-07 신규 발급 종료)
+function Get-CompareProvider {
+  if ("$($Config.elevenst.apiKey)".Trim()) { return '11번가' }
+  if ("$($Config.naver.clientId)".Trim() -and "$($Config.naver.clientSecret)".Trim()) { return '네이버' }
+  return $null
+}
+$script:CompareProvider = Get-CompareProvider
+
+# 검색 결과를 { title, price, mall, url, image, cat } 모양으로 맞춰서 돌려줍니다
 function Search-NaverShop([string]$Query) {
   $h = @{ 'X-Naver-Client-Id' = "$($Config.naver.clientId)".Trim(); 'X-Naver-Client-Secret' = "$($Config.naver.clientSecret)".Trim() }
   $url = 'https://openapi.naver.com/v1/search/shop.json?display=30&sort=sim&exclude=used:rental:cbshop&query=' + [Uri]::EscapeDataString($Query)
   $r = Get-WebText $url $h | ConvertFrom-Json
   Start-Sleep -Milliseconds 150   # 초당 호출 제한 여유
-  return @($r.items)
+  return @($r.items | ForEach-Object {
+    [pscustomobject]@{ title = (ConvertTo-PlainText $_.title); price = [long]("0" + $_.lprice); mall = $(if ($_.mallName) { "$($_.mallName)" } else { '네이버' })
+      url = $_.link; image = $_.image; cat = $_.category2 }
+  })
+}
+
+function Get-XmlText($node, [string]$name) { $n = $node.SelectSingleNode($name); if ($n) { return "$($n.InnerText)".Trim() } return '' }
+
+function Search-11stShop([string]$Query) {
+  $key = "$($Config.elevenst.apiKey)".Trim()
+  # 11번가 Open API 상품검색. 키는 주소와 openapikey 헤더 양쪽으로 보냅니다(버전에 따라 받는 곳이 달라서)
+  $url = 'https://openapi.11st.co.kr/openapi/OpenApiService.tmall?apiCode=ProductSearch&pageSize=30&sortCd=CP&key=' +
+    [Uri]::EscapeDataString($key) + '&keyword=' + [Uri]::EscapeDataString($Query)
+  $text = Get-WebText $url @{ openapikey = $key }
+  Start-Sleep -Milliseconds 200
+  $text = $text -replace '^\s*<\?xml[^>]*\?>', ''
+  $xml = New-Object Xml.XmlDocument
+  try { $xml.LoadXml($text) } catch { throw "11번가 응답을 읽지 못했어요: $($text.Substring(0, [Math]::Min(120, $text.Length)))" }
+  $err = $xml.SelectSingleNode('//ErrorMessage')
+  if ($err) { throw "11번가: $($err.InnerText)" }
+  return @(foreach ($p in $xml.SelectNodes('//Product')) {
+    $sale = [long]('0' + ((Get-XmlText $p 'SalePrice') -replace '[^\d]', ''))
+    $list = [long]('0' + ((Get-XmlText $p 'ProductPrice') -replace '[^\d]', ''))
+    $seller = Get-XmlText $p 'SellerNick'
+    $img = Get-XmlText $p 'ProductImage300'; if (-not $img) { $img = Get-XmlText $p 'ProductImage' }
+    $link = Get-XmlText $p 'DetailPageUrl'
+    if (-not $link) { $code = Get-XmlText $p 'ProductCode'; if ($code) { $link = "https://www.11st.co.kr/products/$code" } }
+    [pscustomobject]@{ title = (ConvertTo-PlainText (Get-XmlText $p 'ProductName')); price = $(if ($sale -gt 0) { $sale } else { $list })
+      mall = $(if ($seller) { "11번가 · $seller" } else { '11번가' }); url = $link; image = $img; cat = $null }
+  })
+}
+
+function Search-Shop([string]$Query) {
+  if ($script:CompareProvider -eq '11번가') { return Search-11stShop $Query }
+  return Search-NaverShop $Query
 }
 
 # 검색 결과 중 같은 상품으로 볼 만한 것만 판매처별 최저가로 정리
-function Get-NaverOffers($Items, [string]$Query, $RefPrice) {
+function Get-ShopOffers($Items, [string]$Query, $RefPrice) {
   $qt = Get-Tokens $Query
   $best = @{}
   foreach ($it in $Items) {
-    $title = ConvertTo-PlainText $it.title
-    $price = [long]("0" + $it.lprice)
+    $title = $it.title
+    $price = [long]$it.price
     if ($price -le 0) { continue }
-    $mall = if ($it.mallName) { "$($it.mallName)" } else { '네이버' }
+    $mall = "$($it.mall)"
     if ($mall -eq '쿠팡') { continue }
     if ($RefPrice -and ($price -lt $RefPrice * 0.45 -or $price -gt $RefPrice * 2.2)) { continue }
     $tt = Get-Tokens $title
     $hit = @($qt | Where-Object { $tt -contains $_ }).Count
     if ($qt.Count -and $hit / $qt.Count -lt 0.5) { continue }
     if (-not $best.ContainsKey($mall) -or $best[$mall].price -gt $price) {
-      $best[$mall] = [pscustomobject]@{ mall = $mall; price = $price; url = $it.link; title = $title; image = $it.image; cat = $it.category2 }
+      $best[$mall] = [pscustomobject]@{ mall = $mall; price = $price; url = $it.url; title = $title; image = $it.image; cat = $it.cat }
     }
   }
   return @($best.Values | Sort-Object price)
@@ -517,14 +570,14 @@ function Get-NaverOffers($Items, [string]$Query, $RefPrice) {
 
 function New-CompareItem($Id, $Name, $Image, $Cat, $Coupang, $Offers, $Count) {
   $low = $Offers | Select-Object -First 1
-  $diff = $null; $cheaper = 'naver'
-  if ($Coupang -and $low) { $diff = [long]$Coupang.price - [long]$low.price; $cheaper = if ($diff -gt 0) { 'naver' } elseif ($diff -lt 0) { 'coupang' } else { 'same' } }
+  $diff = $null; $cheaper = 'other'
+  if ($Coupang -and $low) { $diff = [long]$Coupang.price - [long]$low.price; $cheaper = if ($diff -gt 0) { 'other' } elseif ($diff -lt 0) { 'coupang' } else { 'same' } }
   elseif ($Coupang) { $cheaper = 'coupang' }
   $all = @($Offers | ForEach-Object { $_.price }); if ($Coupang) { $all += [long]$Coupang.price }
   [pscustomobject]@{
     id = "$Id"; name = $Name; image = $(if ($Image) { $Image } elseif ($low) { $low.image } else { $null }); category = $Cat
     coupang = $Coupang
-    naver = $(if ($low) { [pscustomobject]@{ price = $low.price; mall = $low.mall; url = $low.url } } else { $null })
+    other = $(if ($low) { [pscustomobject]@{ price = $low.price; mall = $low.mall; url = $low.url } } else { $null })
     offers = @($Offers | Select-Object -First 6 | ForEach-Object { [pscustomobject]@{ mall = $_.mall; price = $_.price; url = $_.url } })
     sellers = $Count + $(if ($Coupang) { 1 } else { 0 })
     maxPrice = $(if ($all.Count) { ($all | Measure-Object -Maximum).Maximum } else { $null })
@@ -532,10 +585,9 @@ function New-CompareItem($Id, $Name, $Image, $Cat, $Coupang, $Offers, $Count) {
   }
 }
 
-function Get-NaverCompare {
-  if (-not "$($Config.naver.clientId)".Trim() -or -not "$($Config.naver.clientSecret)".Trim()) {
-    throw 'SKIP: 네이버 개발자센터의 Client ID, Secret을 넣으면 켜집니다'
-  }
+function Get-ShopCompare {
+  $script:CompareProvider = Get-CompareProvider
+  if (-not $script:CompareProvider) { throw 'SKIP: 11번가 Open API 키(ELEVENST_API_KEY)를 넣으면 켜집니다' }
   $max = if ($Config.naver.maxProducts) { [int]$Config.naver.maxProducts } else { 40 }
   $out = New-Object Collections.ArrayList
   # 1) 쿠팡 상품: 가격이 내려간 상품 먼저, 그다음 최근에 본 상품
@@ -546,17 +598,17 @@ function Get-NaverCompare {
       $cp = [long]$e.h[$e.h.Count - 1][1]
       $q = Get-SearchQuery $e.name
       if (-not $q) { continue }
-      $items = Search-NaverShop $q
-      $offers = Get-NaverOffers $items $q $cp
+      $items = Search-Shop $q
+      $offers = Get-ShopOffers $items $q $cp
       $coupang = [pscustomobject]@{ price = $cp; url = $e.url; rocket = [bool]$e.rocket }
       [void]$out.Add((New-CompareItem "c$($e.id)" $e.name $e.image $e.cat $coupang $offers $offers.Count))
     } catch { Write-Log "가격비교 실패($($e.name)): $($_.Exception.Message)" }
   }
-  # 2) 인기 상품 키워드: 네이버 판매처끼리 비교
+  # 2) 인기 상품 키워드: 판매처끼리 비교
   foreach ($kw in @($Config.naver.keywords | Where-Object { "$_".Trim() })) {
     try {
-      $items = Search-NaverShop $kw
-      $offers = Get-NaverOffers $items $kw $null
+      $items = Search-Shop $kw
+      $offers = Get-ShopOffers $items $kw $null
       if (-not $offers.Count) { continue }
       $mid = $offers[[int][Math]::Floor($offers.Count / 2)].price
       $offers = @($offers | Where-Object { $_.price -ge $mid * 0.5 })   # 케이스, 부품 같은 너무 싼 결과는 제외
@@ -565,18 +617,19 @@ function Get-NaverCompare {
   }
   $script:Compare = @($out)
   $script:CompareAt = Get-UtcNowIso
-  Write-Log "쿠팡·네이버 가격비교 $($out.Count)개 갱신"
+  Write-Log "쿠팡·$($script:CompareProvider) 가격비교 $($out.Count)개 갱신"
   return @()
 }
 
 function Initialize-DemoCompare {
   $script:CompareDemo = $true
+  $script:CompareProvider = '11번가'
   $rnd = New-Object Random 7
-  $malls = @('11번가', 'G마켓', '옥션', 'SSG.COM', '롯데ON', '하이마트', '스마트스토어 A몰', '스마트스토어 B몰')
+  $malls = @('11번가 · 공식스토어', '11번가 · A셀러', '11번가 · B셀러', '11번가 · C셀러', '11번가 · 아마존', '11번가 · D셀러', '11번가 · E셀러', '11번가 · F셀러')
   $mk = {
     param($base, $n)
     $ms = $malls | Sort-Object { $rnd.Next() } | Select-Object -First $n
-    @($ms | ForEach-Object { [pscustomobject]@{ mall = $_; price = [long]([Math]::Round($base * (0.9 + $rnd.NextDouble() * 0.22) / 10) * 10); url = 'https://search.shopping.naver.com/'; image = $null; cat = $null } } | Sort-Object price)
+    @($ms | ForEach-Object { [pscustomobject]@{ mall = $_; price = [long]([Math]::Round($base * (0.9 + $rnd.NextDouble() * 0.22) / 10) * 10); url = 'https://www.11st.co.kr/'; image = $null; cat = $null } } | Sort-Object price)
   }
   $out = New-Object Collections.ArrayList
   foreach ($e in @($Prices.Values | Sort-Object id)) {
@@ -602,7 +655,7 @@ $Sources = [ordered]@{
   coupang  = @{ name = '쿠팡 골드박스';  kind = 'api';       minInterval = 30; fetch = { Get-CoupangDeals } }
   youtube  = @{ name = '유튜브 쇼츠';    kind = 'trend';     minInterval = 180; fetch = { Get-YouTubeTrending } }
   viral    = @{ name = '유튜브 바이럴';  kind = 'trend';     minInterval = 180; fetch = { Get-YouTubeViral } }
-  compare  = @{ name = '네이버 가격비교'; kind = 'trend';     minInterval = 120; fetch = { Get-NaverCompare } }
+  compare  = @{ name = '가격비교';       kind = 'trend';     minInterval = 120; fetch = { Get-ShopCompare } }
 }
 
 # ---------------------------------------------------------------- 저장소
@@ -665,12 +718,13 @@ function Get-IsoOrNull($dt) { if ($dt) { return $dt.ToString('yyyy-MM-ddTHH:mm:s
 
 if ($Demo) { Initialize-DemoPrices } else { Import-Prices }
 if ($Demo -and -not "$($Config.youtube.apiKey)".Trim()) { Initialize-DemoTrending; Initialize-DemoViral }
-if ($Demo -and -not "$($Config.naver.clientId)".Trim()) { Initialize-DemoCompare }
+if ($Demo -and -not (Get-CompareProvider)) { Initialize-DemoCompare }
 
 function Get-CompareJson {
   $items = if ($script:Compare.Count) { ConvertTo-Json -InputObject @($script:Compare) -Depth 5 -Compress } else { '[]' }
   $at = if ($script:CompareAt) { '"' + $script:CompareAt + '"' } else { 'null' }
-  return '{"updatedAt":' + $at + ',"demo":' + "$($script:CompareDemo)".ToLower() + ',"items":' + $items + '}'
+  $pv = if ($script:CompareProvider) { '"' + $script:CompareProvider + '"' } else { 'null' }
+  return '{"updatedAt":' + $at + ',"demo":' + "$($script:CompareDemo)".ToLower() + ',"provider":' + $pv + ',"items":' + $items + '}'
 }
 
 function Get-ViralJson {
