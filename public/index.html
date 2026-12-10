@@ -472,7 +472,7 @@
     쿠팡 가격은 표시된 확인 시점 기준이에요. 실제 가격은 쿠팡에서 바뀌었을 수 있어요.<br>
     가격비교는 쿠팡 파트너스 API와 11번가 Open API로 받은 판매가 기준이며 (네이버·에누리는 검색 결과 바로가기만 제공), 배송비·쿠폰·카드 할인은 포함하지 않아요.<br>
     핫딜장인은 쿠팡·네이버 가격비교와 최저가 핫딜, 커뮤니티 핫딜, 유튜브 인기 영상을 한곳에 모은 가격비교 사이트예요.<br>
-    쿠팡 상품 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 일부 여행사 링크도 제휴 링크일 수 있어요.<br>
+    쿠팡 상품 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. "제휴" 표시가 있는 11번가 등 상품 링크는 링크프라이스 제휴 링크로, 구매 시 일정액의 수수료를 받을 수 있어요. 일부 여행사 링크도 제휴 링크일 수 있어요.<br>
     <div class="brand">핫딜<span>장인</span></div>
     © 2026 핫딜장인. All rights reserved.
   </div>
@@ -480,8 +480,8 @@
 
 <script>
 (() => {
-  const COLORS = { ppomppu: '#e8590c', ppomppu4: '#f08c00', ruliweb: '#0b7285', clien: '#5f3dc4', coupang: '#c92a2a' };
-  const ICONS = { ppomppu: '🛍️', ppomppu4: '✈️', ruliweb: '🎮', clien: '💻', coupang: '🚀' };
+  const COLORS = { ppomppu: '#e8590c', ppomppu4: '#f08c00', ruliweb: '#0b7285', clien: '#5f3dc4', coupang: '#c92a2a', linkprice: '#ff0038' };
+  const ICONS = { ppomppu: '🛍️', ppomppu4: '✈️', ruliweb: '🎮', clien: '💻', coupang: '🚀', linkprice: '🏷️' };
   const KW_KEY = 'hdm.keywords';
   const baseTitle = document.title;
   const PAGE = 15;   // 처음엔 15개만 보여주고 "더 보기"로 펼침 (아래 유튜브 차트가 금방 보이도록)
@@ -696,7 +696,7 @@
           ${d.price ? `<span class="price">${won(d.price)}</span>` : ''}
           ${st.fresh.has(d.id) ? '<span class="tag new">NEW</span>' : ''}
           ${k ? `<span class="tag kwtag">🔔 ${esc(k)}</span>` : ''}
-          ${d.affiliate ? '<span class="tag ad">파트너스</span>' : ''}
+          ${d.affiliate ? `<span class="tag ad">${d.source === 'coupang' ? '파트너스' : '제휴'}</span>` : ''}
           <span style="color:${color};font-weight:700">${esc(srcName(d.source))}</span>
           ${d.shop && d.source !== 'coupang' ? `<span>· ${esc(d.shop)}</span>` : ''}
           ${d.category ? `<span>· ${esc(d.category)}</span>` : ''}

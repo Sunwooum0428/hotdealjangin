@@ -126,6 +126,13 @@ function ConvertTo-UtcIso($Value) {
   return Get-UtcNowIso
 }
 
+# http/https 주소만 받고, https 사이트에서 막히지 않도록 http는 https로 바꿉니다
+function Get-SafeLink($u) {
+  $s = "$u".Trim()
+  if ($s -notmatch '^https?://') { return $null }
+  return ($s -replace '^http://', 'https://')
+}
+
 function Get-FirstImg([string]$Html) {
   $m = [regex]::Match($Html, '<img[^>]+src=["'']([^"'']+)["'']', 'IgnoreCase')
   if (-not $m.Success) { return $null }
@@ -327,6 +334,33 @@ function Initialize-DemoPrices {
     $Prices[$e.id] = $e
   }
   Write-Log '예시 데이터 모드: 쿠팡 가격 하락 화면을 가짜 상품으로 보여줍니다'
+}
+
+# 링크프라이스 핫딜 API: 제휴 쇼핑몰(11번가, 예스24 등)의 추천 상품. 링크가 제휴 링크라 구매 시 수수료가 생깁니다
+$LinkpriceMalls = @{ '11st' = '11번가'; 'yes24' = '예스24'; 'gmarket' = 'G마켓'; 'auction' = '옥션'; 'lotteon' = '롯데ON'; 'himart' = '하이마트'; 'emart' = '이마트몰'; 'ssg' = 'SSG.COM'; 'aliexpress' = '알리익스프레스' }
+$LinkpriceCats = @{ list_recommend = '추천'; list_fashion = '패션'; list_book = '도서'; list_food = '식품' }
+function Get-LinkpriceDeals {
+  $aff = "$($Config.linkprice.affiliateId)".Trim()
+  if (-not $aff) { throw 'SKIP: config.json의 linkprice affiliateId를 넣으면 켜집니다' }
+  $max = if ($Config.linkprice.maxItems) { [int]$Config.linkprice.maxItems } else { 60 }
+  $j = Get-WebText "https://api.linkprice.com/ci/product/data/$aff" | ConvertFrom-Json
+  if ($j.'error-message') { throw "링크프라이스: $($j.'error-message')" }
+  $now = Get-UtcNowIso
+  $out = New-Object Collections.ArrayList
+  foreach ($cat in $j.PSObject.Properties) {
+    if ($cat.Value -isnot [psobject]) { continue }
+    foreach ($m in $cat.Value.PSObject.Properties) {
+      $mall = if ($LinkpriceMalls[$m.Name]) { $LinkpriceMalls[$m.Name] } else { $m.Name }
+      foreach ($p in @($m.Value)) {
+        if (-not $p.p_code -or -not $p.target_url) { continue }
+        if ($out.Count -ge $max) { break }
+        [void]$out.Add((New-Deal -Source 'linkprice' -Key "$($m.Name)-$($p.p_code)" -Title (ConvertTo-PlainText $p.p_name) `
+          -Url (Get-SafeLink $p.target_url) -Thumb (Get-SafeLink $p.img_url) -Category $LinkpriceCats[$cat.Name] `
+          -PostedAt $now -Price ([long]('0' + ("$($p.p_price)" -replace '[^\d]', ''))) -Shop $mall -Affiliate $true))
+      }
+    }
+  }
+  return @($out | Where-Object { $_.url })
 }
 
 function Get-CoupangDeals {
@@ -653,6 +687,7 @@ $Sources = [ordered]@{
   ruliweb  = @{ name = '루리웹';         kind = 'community'; minInterval = 3;  fetch = { Get-RuliwebDeals } }
   clien    = @{ name = '클리앙';         kind = 'community'; minInterval = 5;  fetch = { Get-ClienDeals } }
   coupang  = @{ name = '쿠팡 골드박스';  kind = 'api';       minInterval = 30; fetch = { Get-CoupangDeals } }
+  linkprice = @{ name = '11번가 특가';   kind = 'api';       minInterval = 30; fetch = { Get-LinkpriceDeals } }
   youtube  = @{ name = '유튜브 쇼츠';    kind = 'trend';     minInterval = 180; fetch = { Get-YouTubeTrending } }
   viral    = @{ name = '유튜브 바이럴';  kind = 'trend';     minInterval = 180; fetch = { Get-YouTubeViral } }
   compare  = @{ name = '가격비교';       kind = 'trend';     minInterval = 120; fetch = { Get-ShopCompare } }

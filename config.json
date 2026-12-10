@@ -7,6 +7,7 @@
     "ruliweb":  { "enabled": true, "intervalMinutes": 5 },
     "clien":    { "enabled": true, "intervalMinutes": 10 },
     "coupang":  { "enabled": true, "intervalMinutes": 60 },
+    "linkprice": { "enabled": true, "intervalMinutes": 60 },
     "youtube":  { "enabled": true, "intervalMinutes": 360 },
     "viral":    { "enabled": true, "intervalMinutes": 180 },
     "compare":  { "enabled": true, "intervalMinutes": 180 }
@@ -29,6 +30,10 @@
     "secretKey": "",
     "subId": "",
     "categories": [1012, 1014, 1013, 1016, 1024, 1029, 1011, 1010]
+  },
+  "linkprice": {
+    "affiliateId": "A100711551",
+    "maxItems": 60
   },
   "priceDrop": {
     "minPercent": 3
