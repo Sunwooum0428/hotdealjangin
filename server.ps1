@@ -1,0 +1,848 @@
+﻿#requires -Version 5.1
+<#
+  핫딜장인 - 로컬 서버
+  - 커뮤니티 핫딜(공식 RSS 또는 robots.txt가 허용하는 목록 페이지)과 쿠팡 파트너스 API를 모아서
+    http://localhost:8787/ 에 보여줍니다.
+  - 커뮤니티 글은 제목, 가격, 원문 링크만 저장합니다. 본문은 복사하지 않습니다.
+  실행: start.cmd 더블클릭, 또는  powershell -ExecutionPolicy Bypass -File server.ps1
+  -Once: 한 번만 수집해서 public/deals.json 에 저장하고 끝냅니다 (GitHub Actions용)
+#>
+param([int]$Port = 0, [switch]$Once, [switch]$Demo)
+
+$ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+$Root       = $PSScriptRoot
+$PublicDir  = Join-Path $Root 'public'
+$DataDir    = if ($Once) { $PublicDir } else { Join-Path $Root 'data' }
+$DataFile   = Join-Path $DataDir 'deals.json'
+$ConfigFile = Join-Path $Root 'config.json'
+if (-not (Test-Path $DataDir)) { New-Item -ItemType Directory -Path $DataDir | Out-Null }
+
+$Config = Get-Content -Raw -Encoding UTF8 $ConfigFile | ConvertFrom-Json
+# 비밀키는 파일 대신 환경변수(GitHub Secrets)로도 넣을 수 있습니다
+if ($env:COUPANG_ACCESS_KEY) { $Config.coupang.accessKey = $env:COUPANG_ACCESS_KEY }
+if ($env:COUPANG_SECRET_KEY) { $Config.coupang.secretKey = $env:COUPANG_SECRET_KEY }
+if ($env:COUPANG_SUB_ID)     { $Config.coupang.subId     = $env:COUPANG_SUB_ID }
+if ($env:TELEGRAM_BOT_TOKEN) { $Config.telegram.botToken = $env:TELEGRAM_BOT_TOKEN }
+if ($env:TELEGRAM_CHAT_ID)   { $Config.telegram.chatId   = $env:TELEGRAM_CHAT_ID }
+if ($env:YOUTUBE_API_KEY) {
+  if (-not $Config.youtube) { $Config | Add-Member -NotePropertyName youtube -NotePropertyValue ([pscustomobject]@{ apiKey = '' }) }
+  $Config.youtube.apiKey = $env:YOUTUBE_API_KEY
+}
+if (-not $Config.naver) { $Config | Add-Member -NotePropertyName naver -NotePropertyValue ([pscustomobject]@{ clientId = ''; clientSecret = '' }) }
+if ($env:NAVER_CLIENT_ID)     { $Config.naver.clientId = $env:NAVER_CLIENT_ID }
+if ($env:NAVER_CLIENT_SECRET) { $Config.naver.clientSecret = $env:NAVER_CLIENT_SECRET }
+if ($env:ALERT_KEYWORDS)   { $Config.alertKeywords = @($env:ALERT_KEYWORDS -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+if ($Port -eq 0) { $Port = [int]$Config.port }
+if ($Port -eq 0) { $Port = 8787 }
+$MaxDeals = if ($Config.maxDeals) { [int]$Config.maxDeals } else { 600 }
+$DropPct  = if ($Config.priceDrop -and $Config.priceDrop.minPercent) { [double]$Config.priceDrop.minPercent } else { 3 }
+$UserAgent = 'Mozilla/5.0 (compatible; ProHotdeal/0.1; personal low-frequency reader)'
+$Inv = [Globalization.CultureInfo]::InvariantCulture
+
+function Write-Log([string]$Message) {
+  Write-Host ("[{0}] {1}" -f (Get-Date -Format 'HH:mm:ss'), $Message)
+}
+
+function Get-UtcNowIso { [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv) }
+
+# ---------------------------------------------------------------- HTTP 가져오기
+function Get-WebText {
+  param([string]$Url, [hashtable]$Headers)
+  $req = [Net.HttpWebRequest]::Create($Url)
+  $req.UserAgent = $UserAgent
+  $req.Timeout = 20000
+  $req.ReadWriteTimeout = 20000
+  $req.AutomaticDecompression = [Net.DecompressionMethods]::GZip -bor [Net.DecompressionMethods]::Deflate
+  if ($Headers) { foreach ($k in $Headers.Keys) { $req.Headers[$k] = $Headers[$k] } }
+  try {
+    $resp = $req.GetResponse()
+  } catch [Net.WebException] {
+    $r = $_.Exception.Response
+    if ($r) {
+      $code = [int]$r.StatusCode
+      $body = ''
+      try { $body = (New-Object IO.StreamReader($r.GetResponseStream())).ReadToEnd() } catch { }
+      $r.Close()
+      if ($body.Length -gt 200) { $body = $body.Substring(0, 200) }
+      throw "HTTP $code $body"
+    }
+    throw
+  }
+  try {
+    $ms = New-Object IO.MemoryStream
+    $resp.GetResponseStream().CopyTo($ms)
+    $enc = [Text.Encoding]::UTF8
+    if ($resp.ContentType -match 'charset=([A-Za-z0-9_-]+)') {
+      try { $enc = [Text.Encoding]::GetEncoding($Matches[1]) } catch { }
+    }
+    return $enc.GetString($ms.ToArray())
+  } finally { $resp.Close() }
+}
+
+# ---------------------------------------------------------------- 파싱 도우미
+function ConvertTo-PlainText([string]$s) {
+  if (-not $s) { return '' }
+  $s = [regex]::Replace($s, '<[^>]+>', ' ')
+  $s = [Net.WebUtility]::HtmlDecode($s)
+  return ([regex]::Replace($s, '\s+', ' ')).Trim()
+}
+
+function Get-Shop([string]$Title) {
+  $m = [regex]::Match($Title, '^\s*\[([^\]]{1,30})\]')
+  if ($m.Success) { return $m.Groups[1].Value.Trim() }
+  return $null
+}
+
+function Get-Price([string]$Title) {
+  $m = [regex]::Match($Title, '([0-9][0-9,]*(?:\.[0-9]+)?)\s*만\s*원')
+  if ($m.Success) { return [long]([double]($m.Groups[1].Value -replace ',', '') * 10000) }
+  $m = [regex]::Match($Title, '([0-9][0-9,]{2,})\s*원')
+  if ($m.Success) {
+    $n = $m.Groups[1].Value -replace ',', ''
+    if ($n.Length -le 11) { return [long]$n }
+  }
+  return $null
+}
+
+function ConvertTo-UtcIso($Value) {
+  if ($null -eq $Value -or "$Value".Trim() -eq '') { return Get-UtcNowIso }
+  $s = "$Value".Trim() -replace '([+-]\d{2})(\d{2})$', '$1:$2'
+  $dto = [DateTimeOffset]::MinValue
+  if ([DateTimeOffset]::TryParse($s, $Inv, [Globalization.DateTimeStyles]::AssumeUniversal, [ref]$dto)) {
+    return $dto.UtcDateTime.ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv)
+  }
+  return Get-UtcNowIso
+}
+
+function Get-FirstImg([string]$Html) {
+  $m = [regex]::Match($Html, '<img[^>]+src=["'']([^"'']+)["'']', 'IgnoreCase')
+  if (-not $m.Success) { return $null }
+  $u = [Net.WebUtility]::HtmlDecode($m.Groups[1].Value)
+  if ($u.StartsWith('//')) { $u = 'https:' + $u }
+  if ($u -notmatch '^https?://') { return $null }
+  return $u
+}
+
+function New-Deal {
+  param($Source, $Key, $Title, $Url, $Thumb, $Category, $PostedAt, $Price, $Shop, [bool]$Affiliate = $false, $Extra)
+  if ($null -eq $Price -or "$Price" -eq '') { $Price = Get-Price $Title }
+  if (-not $Shop) { $Shop = Get-Shop $Title }
+  [pscustomobject]@{
+    id          = "$($Source):$Key"
+    source      = $Source
+    title       = $Title
+    url         = $Url
+    thumb       = $Thumb
+    category    = $Category
+    shop        = $Shop
+    price       = $Price
+    postedAt    = ConvertTo-UtcIso $PostedAt
+    collectedAt = Get-UtcNowIso
+    affiliate   = $Affiliate
+    extra       = $Extra
+  }
+}
+
+function Get-RssItems([string]$Url) {
+  $text = Get-WebText $Url
+  $xml = New-Object Xml.XmlDocument
+  $xml.XmlResolver = $null
+  $xml.LoadXml($text.TrimStart([char]0xFEFF))
+  return @($xml.SelectNodes('//item'))
+}
+
+function Get-NodeText($Node, [string]$Name) {
+  $n = $Node.SelectSingleNode($Name)
+  if ($n) { return $n.InnerText.Trim() }
+  return ''
+}
+
+# ---------------------------------------------------------------- 수집기
+# 뽐뿌: 공식 RSS (rss.php)
+function Get-PpomppuDeals([string]$BoardId, [string]$SourceId) {
+  foreach ($it in Get-RssItems "https://www.ppomppu.co.kr/rss.php?id=$BoardId") {
+    $link = (Get-NodeText $it 'link') -replace '^http://', 'https://'
+    $no = [regex]::Match($link, 'no=(\d+)').Groups[1].Value
+    if (-not $no) { continue }
+    $desc = Get-NodeText $it 'description'
+    New-Deal -Source $SourceId -Key $no -Title (ConvertTo-PlainText (Get-NodeText $it 'title')) -Url $link `
+      -Thumb (Get-FirstImg $desc) -PostedAt (Get-NodeText $it 'pubDate')
+  }
+}
+
+# 루리웹 유저 핫딜: 공식 RSS
+function Get-RuliwebDeals {
+  foreach ($it in Get-RssItems 'https://bbs.ruliweb.com/market/board/1020/rss') {
+    $link = Get-NodeText $it 'link'
+    $no = [regex]::Match($link, '/read/(\d+)').Groups[1].Value
+    if (-not $no) { continue }
+    New-Deal -Source 'ruliweb' -Key $no -Title (ConvertTo-PlainText (Get-NodeText $it 'title')) -Url $link `
+      -Thumb (Get-FirstImg (Get-NodeText $it 'description')) -Category (Get-NodeText $it 'category') `
+      -PostedAt (Get-NodeText $it 'pubDate')
+  }
+}
+
+# 클리앙 알뜰구매: RSS가 없어서 목록 첫 페이지만 읽음 (robots.txt: /service/board/ 허용, 쿼리스트링 금지 → 쿼리 없이 요청)
+function Get-ClienDeals {
+  $html = Get-WebText 'https://www.clien.net/service/board/jirum'
+  $rows = $html -split 'data-role="list-row"'
+  for ($i = 1; $i -lt $rows.Count; $i++) {
+    $r = $rows[$i]
+    $m = [regex]::Match($r, '<span class="list_subject"[^>]*?title="([^"]*)"[^>]*>\s*<a href="(/service/board/jirum/(\d+))[?"]')
+    if (-not $m.Success) { continue }
+    $cat = [regex]::Match($r, 'class="icon_keyword[^"]*"[^>]*>([^<]+)<').Groups[1].Value.Trim()
+    $title = [Net.WebUtility]::HtmlDecode($m.Groups[1].Value).Trim()
+    $ts = [regex]::Match($r, '<span class="timestamp">([^<]+)</span>').Groups[1].Value
+    $thumb = [regex]::Match($r, 'class="list_thumbnail"[^>]*>\s*<img src="([^"]+)"').Groups[1].Value
+    if (-not $thumb -or $thumb -match 'noimage') { $thumb = $null }
+    $posted = if ($ts) { "$ts +09:00" } else { $null }
+    New-Deal -Source 'clien' -Key $m.Groups[3].Value -Title $title -Url ('https://www.clien.net' + $m.Groups[2].Value) `
+      -Thumb $thumb -Category $cat -PostedAt $posted
+  }
+}
+
+# 쿠팡 파트너스 Open API (HMAC 서명)
+function Invoke-CoupangApi([string]$Path, [string]$Query) {
+  $ak = "$($Config.coupang.accessKey)".Trim()
+  $sk = "$($Config.coupang.secretKey)".Trim()
+  if (-not $ak -or -not $sk) { throw 'SKIP: config.json의 coupang accessKey, secretKey를 입력하면 켜집니다' }
+  $now = [DateTime]::UtcNow
+  $signed = $now.ToString('yyMMdd', $Inv) + 'T' + $now.ToString('HHmmss', $Inv) + 'Z'
+  $hmac = [Security.Cryptography.HMACSHA256]::new([Text.Encoding]::UTF8.GetBytes($sk))
+  $hash = $hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes($signed + 'GET' + $Path + $Query))
+  $sig = -join ($hash | ForEach-Object { $_.ToString('x2') })
+  $auth = "CEA algorithm=HmacSHA256, access-key=$ak, signed-date=$signed, signature=$sig"
+  $url = 'https://api-gateway.coupang.com' + $Path
+  if ($Query) { $url += '?' + $Query }
+  return (Get-WebText $url @{ Authorization = $auth }) | ConvertFrom-Json
+}
+
+# ---------------------------------------------------------------- 쿠팡 가격 기록 (어제보다 n% 내려간 상품 찾기)
+# 상품마다 날짜별 [yyyyMMdd(한국 날짜), 그날 마지막 가격, 그날 최저가]를 최근 40일치 저장합니다.
+$CoupangCategoryNames = @{
+  1001 = '여성패션'; 1002 = '남성패션'; 1010 = '뷰티'; 1011 = '출산/유아동'; 1012 = '식품'; 1013 = '주방용품'
+  1014 = '생활용품'; 1015 = '홈인테리어'; 1016 = '가전디지털'; 1017 = '스포츠/레저'; 1018 = '자동차용품'
+  1019 = '도서/음반/DVD'; 1020 = '완구/취미'; 1021 = '문구/오피스'; 1024 = '헬스/건강식품'; 1029 = '반려동물용품'; 1030 = '유아동패션'
+}
+function Get-KstDay([int]$Offset = 0) { [int][DateTime]::UtcNow.AddHours(9).AddDays($Offset).ToString('yyyyMMdd', $Inv) }
+
+$PriceFile = Join-Path $DataDir 'prices.json'
+$Prices = @{}
+$script:PriceDemo = $false
+
+function Add-PricePoint($Id, $Name, $Url, $Image, $Cat, $Price, [bool]$Rocket) {
+  if (-not $Id -or -not $Price) { return }
+  $p = [long]$Price
+  $today = Get-KstDay
+  $e = $Prices["$Id"]
+  if (-not $e) { $e = @{ id = "$Id"; h = New-Object Collections.ArrayList }; $Prices["$Id"] = $e }
+  $e.name = $Name; $e.url = $Url; $e.image = $Image; $e.cat = $Cat; $e.rocket = $Rocket; $e.seen = Get-UtcNowIso
+  $n = $e.h.Count
+  if ($n -gt 0 -and [int]$e.h[$n - 1][0] -eq $today) {
+    $e.h[$n - 1] = @($today, $p, [Math]::Min([long]$e.h[$n - 1][2], $p))
+  } else {
+    [void]$e.h.Add(@($today, $p, $p))
+  }
+  while ($e.h.Count -gt 40) { $e.h.RemoveAt(0) }
+}
+
+function Get-PriceDrops {
+  $today = Get-KstDay; $yday = Get-KstDay -1
+  $out = New-Object Collections.ArrayList
+  foreach ($e in $Prices.Values) {
+    $n = $e.h.Count
+    if ($n -lt 2) { continue }
+    $cur = $e.h[$n - 1]; $prev = $e.h[$n - 2]
+    if ([int]$cur[0] -ne $today -or [int]$prev[0] -ne $yday) { continue }
+    $now = [long]$cur[1]; $before = [long]$prev[1]
+    if ($before -le 0) { continue }
+    $pct = [Math]::Round(($before - $now) * 100.0 / $before, 1)
+    if ($pct -lt $DropPct) { continue }
+    $minBefore = [long]::MaxValue
+    for ($i = 0; $i -lt $n - 1; $i++) { $m = [long]$e.h[$i][2]; if ($m -lt $minBefore) { $minBefore = $m } }
+    [void]$out.Add([pscustomobject]@{
+      id = $e.id; name = $e.name; url = $e.url; image = $e.image; category = $e.cat; rocket = [bool]$e.rocket
+      price = $now; prevPrice = $before; dropPct = $pct; lowest = ($n -ge 7 -and $now -lt $minBefore); days = $n; checkedAt = $e.seen
+    })
+  }
+  return @($out | Sort-Object dropPct -Descending)
+}
+
+function Save-Prices {
+  if ($script:PriceDemo) { return }
+  $cut = Get-KstDay -45
+  $list = @(foreach ($e in $Prices.Values) {
+    if ($e.h.Count -and [int]$e.h[$e.h.Count - 1][0] -ge $cut) {
+      [pscustomobject]@{ id = $e.id; name = $e.name; url = $e.url; image = $e.image; cat = $e.cat; rocket = [bool]$e.rocket; seen = $e.seen; h = @($e.h) }
+    }
+  })
+  $arr = if ($list.Count) { ConvertTo-Json -InputObject $list -Depth 5 -Compress } else { '[]' }
+  [IO.File]::WriteAllText($PriceFile, '{"savedAt":"' + (Get-UtcNowIso) + '","products":' + $arr + '}', (New-Object Text.UTF8Encoding $false))
+}
+
+function Import-Prices {
+  if (-not (Test-Path $PriceFile)) { return }
+  try {
+    foreach ($e in @((Get-Content -Raw -Encoding UTF8 $PriceFile | ConvertFrom-Json).products)) {
+      if (-not $e.id) { continue }
+      $h = New-Object Collections.ArrayList
+      foreach ($pt in @($e.h)) { [void]$h.Add(@([int]$pt[0], [long]$pt[1], [long]$pt[2])) }
+      $Prices["$($e.id)"] = @{ id = "$($e.id)"; name = $e.name; url = $e.url; image = $e.image; cat = $e.cat; rocket = [bool]$e.rocket; seen = (ConvertTo-IsoString $e.seen); h = $h }
+    }
+    Write-Log "쿠팡 가격 기록 $($Prices.Count)개 상품을 불러왔습니다"
+  } catch { Write-Log "가격 기록 파일을 읽지 못했습니다: $($_.Exception.Message)" }
+}
+
+# 쿠팡 API 키 없이 화면을 확인하기 위한 가짜 데이터 (-Demo 로 실행할 때만, 화면에 "예시 데이터"로 표시됨)
+function Initialize-DemoPrices {
+  $script:PriceDemo = $true
+  $rnd = New-Object Random 42
+  $names = @('생수 2L x 12병', '물티슈 100매 x 10팩', '키친타월 6롤', '캡슐커피 50개입', '무선 이어폰', '보조배터리 10000mAh',
+    '강아지 사료 6kg', '기저귀 대형 4팩', '단백질 쉐이크 1kg', '세탁세제 3L', '텀블러 500ml', '전기포트 1.7L', 'LED 스탠드',
+    '수건 10장 세트', '화장지 30롤', '핸드크림 3개입', '닭가슴살 30팩', '견과류 30봉', '고양이 모래 10L', '샴푸 1L 2개')
+  $cats = @('식품', '생활용품', '주방용품', '가전디지털', '반려동물용품', '출산/유아동', '헬스/건강식품', '뷰티')
+  for ($i = 0; $i -lt $names.Count; $i++) {
+    $base = $rnd.Next(50, 900) * 100
+    $e = @{ id = "demo$i"; name = '[예시] ' + $names[$i]; url = 'https://www.coupang.com/'; image = $null
+      cat = $cats[$i % $cats.Count]; rocket = ($i % 2 -eq 0); seen = Get-UtcNowIso; h = New-Object Collections.ArrayList }
+    $prevP = $base
+    for ($d = 9; $d -ge 0; $d--) {
+      $p = [long]([Math]::Round($base * (1 + ($rnd.NextDouble() - 0.5) * 0.04) / 10) * 10)
+      if ($d -eq 0 -and $i % 3 -eq 0) { $p = [long]([Math]::Round($prevP * (1 - (0.03 + $rnd.NextDouble() * 0.12)) / 10) * 10) }
+      $prevP = $p
+      [void]$e.h.Add(@((Get-KstDay (-$d)), $p, $p))
+    }
+    $Prices[$e.id] = $e
+  }
+  Write-Log '예시 데이터 모드: 쿠팡 가격 하락 화면을 가짜 상품으로 보여줍니다'
+}
+
+function Get-CoupangDeals {
+  $sub = ''
+  if ($Config.coupang.subId) { $sub = 'subId=' + [Uri]::EscapeDataString("$($Config.coupang.subId)") }
+  $res = Invoke-CoupangApi '/v2/providers/affiliate_open_api/apis/openapi/products/goldbox' $sub
+  if ("$($res.rCode)" -ne '0') { throw "쿠팡 API 오류: $($res.rCode) $($res.rMessage)" }
+  $deals = @(foreach ($p in @($res.data)) {
+    if (-not $p.productId) { continue }
+    Add-PricePoint $p.productId $p.productName $p.productUrl $p.productImage $p.categoryName $p.productPrice ([bool]$p.isRocket)
+    New-Deal -Source 'coupang' -Key $p.productId -Title $p.productName -Url $p.productUrl -Thumb $p.productImage `
+      -Category $p.categoryName -Price $p.productPrice -Shop '쿠팡' -Affiliate $true `
+      -Extra @{ rocket = [bool]$p.isRocket; freeShipping = [bool]$p.isFreeShipping }
+  })
+  # 카테고리별 베스트 상품 가격 기록 (가격 하락 비교용)
+  foreach ($c in @($Config.coupang.categories | Where-Object { $_ })) {
+    $q = 'limit=100'
+    if ($sub) { $q += '&' + $sub }
+    try {
+      $r = Invoke-CoupangApi "/v2/providers/affiliate_open_api/apis/openapi/products/bestcategories/$c" $q
+      if ("$($r.rCode)" -ne '0') { throw "$($r.rCode) $($r.rMessage)" }
+      $catName = $CoupangCategoryNames[[int]$c]
+      foreach ($p in @($r.data)) {
+        $cn = if ($p.categoryName) { $p.categoryName } else { $catName }
+        Add-PricePoint $p.productId $p.productName $p.productUrl $p.productImage $cn $p.productPrice ([bool]$p.isRocket)
+      }
+    } catch { Write-Log "쿠팡 카테고리 $c 가격 수집 실패: $($_.Exception.Message)" }
+    Start-Sleep -Milliseconds 500
+  }
+  Save-Prices
+  return $deals
+}
+
+# ---------------------------------------------------------------- 유튜브 인기 쇼핑 쇼츠 TOP 20 (YouTube Data API v3 공식)
+$script:Trending = @()
+$script:TrendingAt = $null
+$script:TrendDemo = $false
+
+function Get-YouTubeTrending {
+  $key = "$($Config.youtube.apiKey)".Trim()
+  if (-not $key) { throw 'SKIP: config.json의 youtube apiKey를 입력하면 켜집니다' }
+  $days = if ($Config.youtube.days) { [int]$Config.youtube.days } else { 7 }
+  $after = [DateTime]::UtcNow.AddDays(-$days).ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv)
+  $queries = @($Config.youtube.queries | Where-Object { "$_".Trim() })
+  if ($queries.Count -eq 0) { $queries = @('쿠팡 추천템', '다이소 꿀템', '살림템 추천') }
+  $ids = New-Object 'Collections.Generic.List[string]'
+  foreach ($q in $queries) {
+    $url = 'https://www.googleapis.com/youtube/v3/search?part=id&type=video&videoDuration=short&order=viewCount&maxResults=50' +
+      '&regionCode=KR&relevanceLanguage=ko&publishedAfter=' + [Uri]::EscapeDataString($after) +
+      '&q=' + [Uri]::EscapeDataString("$q #shorts") + '&key=' + [Uri]::EscapeDataString($key)
+    $r = Get-WebText $url | ConvertFrom-Json
+    foreach ($it in @($r.items)) { $vid = $it.id.videoId; if ($vid -and -not $ids.Contains($vid)) { $ids.Add($vid) } }
+  }
+  $videos = New-Object Collections.ArrayList
+  for ($i = 0; $i -lt $ids.Count; $i += 50) {
+    $chunk = ($ids.GetRange($i, [Math]::Min(50, $ids.Count - $i))) -join ','
+    $r = Get-WebText ("https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=$chunk&key=" + [Uri]::EscapeDataString($key)) | ConvertFrom-Json
+    foreach ($v in @($r.items)) {
+      try { if ([Xml.XmlConvert]::ToTimeSpan($v.contentDetails.duration).TotalSeconds -gt 180) { continue } } catch { continue }
+      $th = $v.snippet.thumbnails
+      $thumb = if ($th.high) { $th.high.url } elseif ($th.medium) { $th.medium.url } else { $th.default.url }
+      $pa = $v.snippet.publishedAt
+      [void]$videos.Add([pscustomobject]@{
+        id = $v.id; title = $v.snippet.title; channel = $v.snippet.channelTitle; thumb = $thumb
+        views = [long]("0" + $v.statistics.viewCount); likes = [long]("0" + $v.statistics.likeCount)
+        publishedAt = $(if ($pa -is [DateTime]) { $pa.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv) } else { ConvertTo-UtcIso $pa })
+        url = "https://www.youtube.com/shorts/$($v.id)"
+      })
+    }
+  }
+  $script:Trending = @($videos | Sort-Object views -Descending | Select-Object -First 20)
+  $script:TrendingAt = Get-UtcNowIso
+  Write-Log "유튜브 쇼츠 TOP 20 갱신 (후보 $($videos.Count)개)"
+  return @()
+}
+
+function Initialize-DemoTrending {
+  $script:TrendDemo = $true
+  $titles = @('이거 하나로 주방 정리 끝', '다이소 신상 3천원 꿀템', '자취생 필수템 TOP 5', '쿠팡에서 산 것 중 제일 잘 산 것',
+    '겨울 난방비 줄이는 아이템', '청소 귀찮은 사람 필수', '1만원대 가성비 이어폰', '냉장고 정리 이렇게 하세요',
+    '욕실 곰팡이 한 번에', '캠핑 가성비템 모음', '강아지 산책 꿀템', '아기 키우는 집 필수템', '책상 위 정리템',
+    '차 안에 두면 좋은 것', '다이어트 간식 추천', '수납 끝판왕', '전기세 아끼는 멀티탭', '세탁 꿀팁 아이템', '여행 짐 싸기 꿀템', '홈카페 필수템')
+  $views = 2400000
+  $script:Trending = @(for ($i = 0; $i -lt $titles.Count; $i++) {
+    $views = [long]($views * 0.82)
+    [pscustomobject]@{ id = "demo$i"; title = '[예시] ' + $titles[$i]; channel = '예시 채널'; thumb = $null; views = $views; likes = [long]($views / 40)
+      publishedAt = [DateTime]::UtcNow.AddHours(-6 * ($i + 1)).ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv); url = 'https://www.youtube.com/' }
+  })
+  $script:TrendingAt = Get-UtcNowIso
+}
+
+# ---------------------------------------------------------------- 유튜브 바이럴(인기 급상승) + 천만뷰 영상 (YouTube Data API v3 공식)
+$script:Viral = [pscustomobject]@{ hot = @(); big = @() }
+$script:ViralAt = $null
+$script:ViralDemo = $false
+
+function ConvertTo-VideoItem($v) {
+  $th = $v.snippet.thumbnails
+  $thumb = if ($th.high) { $th.high.url } elseif ($th.medium) { $th.medium.url } else { $th.default.url }
+  $pa = $v.snippet.publishedAt
+  $pub = if ($pa -is [DateTime]) { $pa.ToUniversalTime() } else { [DateTime]::Parse((ConvertTo-UtcIso $pa), $Inv, [Globalization.DateTimeStyles]::AdjustToUniversal) }
+  $sec = 0; try { $sec = [int][Xml.XmlConvert]::ToTimeSpan($v.contentDetails.duration).TotalSeconds } catch { }
+  $views = [long]("0" + $v.statistics.viewCount)
+  $hours = [Math]::Max(1.0, ([DateTime]::UtcNow - $pub).TotalHours)
+  return [pscustomobject]@{
+    id = $v.id; title = $v.snippet.title; channel = $v.snippet.channelTitle; thumb = $thumb
+    views = $views; likes = [long]("0" + $v.statistics.likeCount); perHour = [long]($views / $hours); short = ($sec -gt 0 -and $sec -le 180)
+    publishedAt = $pub.ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv)
+    url = $(if ($sec -gt 0 -and $sec -le 180) { "https://www.youtube.com/shorts/$($v.id)" } else { "https://www.youtube.com/watch?v=$($v.id)" })
+  }
+}
+
+function Get-YouTubeViral {
+  $key = "$($Config.youtube.apiKey)".Trim()
+  if (-not $key) { throw 'SKIP: config.json의 youtube apiKey를 입력하면 켜집니다' }
+  $k = [Uri]::EscapeDataString($key)
+  $minViews = if ($Config.youtube.bigMinViews) { [long]$Config.youtube.bigMinViews } else { 10000000 }
+  $bigDays = if ($Config.youtube.bigDays) { [int]$Config.youtube.bigDays } else { 30 }
+
+  # 1) 지금 바이럴: 한국 인기 급상승 50개를 '시간당 조회수'로 다시 줄 세움 (1 유닛)
+  $r = Get-WebText ("https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&chart=mostPopular&regionCode=KR&maxResults=50&key=$k") | ConvertFrom-Json
+  $hot = @(foreach ($v in @($r.items)) { ConvertTo-VideoItem $v })
+  $hot = @($hot | Sort-Object perHour -Descending | Select-Object -First 20)
+
+  # 2) 천만뷰: 최근 N일 한국 지역 조회수 상위 50개 중 기준 이상만 (101 유닛)
+  $after = [Uri]::EscapeDataString([DateTime]::UtcNow.AddDays(-$bigDays).ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv))
+  $s = Get-WebText ("https://www.googleapis.com/youtube/v3/search?part=id&type=video&order=viewCount&maxResults=50&regionCode=KR&relevanceLanguage=ko&publishedAfter=$after&key=$k") | ConvertFrom-Json
+  $ids = @($s.items | ForEach-Object { $_.id.videoId } | Where-Object { $_ } | Select-Object -Unique)
+  $big = @()
+  if ($ids.Count) {
+    $r2 = Get-WebText ("https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=$($ids -join ',')&key=$k") | ConvertFrom-Json
+    $big = @(foreach ($v in @($r2.items)) { $it = ConvertTo-VideoItem $v; if ($it.views -ge $minViews) { $it } })
+    $big = @($big | Sort-Object views -Descending | Select-Object -First 20)
+  }
+  $script:Viral = [pscustomobject]@{ hot = $hot; big = $big; minViews = $minViews; bigDays = $bigDays }
+  $script:ViralAt = Get-UtcNowIso
+  Write-Log "유튜브 바이럴 $($hot.Count)개, 천만뷰 $($big.Count)개 갱신"
+  return @()
+}
+
+function Initialize-DemoViral {
+  $script:ViralDemo = $true
+  $hotT = @('신곡 뮤비 공개 하루 만에 화제', '예능 레전드 장면 다시보기', '요즘 난리난 챌린지 원본', '먹방 신기록 도전', '아이돌 직캠 역주행',
+    '드라마 명장면 하이라이트', '게임 신작 첫 공개 반응', '개그 숏츠 조회수 폭발', '축구 결승골 모음', '여행 브이로그 화제')
+  $bigT = @('글로벌 히트곡 공식 뮤직비디오', '역대급 예능 클립', '전세계가 따라한 챌린지', '인기 웹드라마 1화', '먹방 유튜버 레전드편',
+    '아이돌 컴백 무대', '애니메이션 OST 라이브', '키즈 인기 동요 신곡')
+  $now = [DateTime]::UtcNow
+  $hot = @(for ($i = 0; $i -lt $hotT.Count; $i++) { $h = 3 + $i * 5; $v = [long](4200000 / ($i + 1)); [pscustomobject]@{ id = "dh$i"; title = '[예시] ' + $hotT[$i]; channel = '예시 채널'; thumb = $null
+    views = $v; likes = [long]($v / 30); perHour = [long]($v / $h); short = ($i % 3 -eq 2); publishedAt = $now.AddHours(-$h).ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv); url = 'https://www.youtube.com/' } })
+  $big = @(for ($i = 0; $i -lt $bigT.Count; $i++) { $v = [long](52000000 / (1 + $i * 0.55)); [pscustomobject]@{ id = "db$i"; title = '[예시] ' + $bigT[$i]; channel = '예시 채널'; thumb = $null
+    views = $v; likes = [long]($v / 25); perHour = 0; short = $false; publishedAt = $now.AddDays(-2 - $i * 3).ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv); url = 'https://www.youtube.com/' } })
+  $script:Viral = [pscustomobject]@{ hot = $hot; big = $big; minViews = 10000000; bigDays = 30 }
+  $script:ViralAt = Get-UtcNowIso
+}
+
+# ---------------------------------------------------------------- 쿠팡 vs 네이버 최저가 비교 (네이버 쇼핑 검색 Open API 공식)
+$script:Compare = @()
+$script:CompareAt = $null
+$script:CompareDemo = $false
+
+# 상품명에서 [예시], (옵션), 특수문자를 빼고 앞쪽 핵심 단어만 남겨 검색어로 씁니다
+function Get-SearchQuery([string]$Name) {
+  $s = [regex]::Replace($Name, '\[[^\]]*\]|\([^)]*\)', ' ')
+  $s = [regex]::Replace($s, '[^\p{L}\p{N}\s\.\-]', ' ')
+  $words = @($s -split '\s+' | Where-Object { $_ }) | Select-Object -First 7
+  return ($words -join ' ').Trim()
+}
+function Get-Tokens([string]$s) { @(([regex]::Replace($s.ToLower(), '[^\p{L}\p{N}]+', ' ')) -split ' ' | Where-Object { $_.Length -ge 2 } | Select-Object -Unique) }
+
+function Search-NaverShop([string]$Query) {
+  $h = @{ 'X-Naver-Client-Id' = "$($Config.naver.clientId)".Trim(); 'X-Naver-Client-Secret' = "$($Config.naver.clientSecret)".Trim() }
+  $url = 'https://openapi.naver.com/v1/search/shop.json?display=30&sort=sim&exclude=used:rental:cbshop&query=' + [Uri]::EscapeDataString($Query)
+  $r = Get-WebText $url $h | ConvertFrom-Json
+  Start-Sleep -Milliseconds 150   # 초당 호출 제한 여유
+  return @($r.items)
+}
+
+# 검색 결과 중 같은 상품으로 볼 만한 것만 판매처별 최저가로 정리
+function Get-NaverOffers($Items, [string]$Query, $RefPrice) {
+  $qt = Get-Tokens $Query
+  $best = @{}
+  foreach ($it in $Items) {
+    $title = ConvertTo-PlainText $it.title
+    $price = [long]("0" + $it.lprice)
+    if ($price -le 0) { continue }
+    $mall = if ($it.mallName) { "$($it.mallName)" } else { '네이버' }
+    if ($mall -eq '쿠팡') { continue }
+    if ($RefPrice -and ($price -lt $RefPrice * 0.45 -or $price -gt $RefPrice * 2.2)) { continue }
+    $tt = Get-Tokens $title
+    $hit = @($qt | Where-Object { $tt -contains $_ }).Count
+    if ($qt.Count -and $hit / $qt.Count -lt 0.5) { continue }
+    if (-not $best.ContainsKey($mall) -or $best[$mall].price -gt $price) {
+      $best[$mall] = [pscustomobject]@{ mall = $mall; price = $price; url = $it.link; title = $title; image = $it.image; cat = $it.category2 }
+    }
+  }
+  return @($best.Values | Sort-Object price)
+}
+
+function New-CompareItem($Id, $Name, $Image, $Cat, $Coupang, $Offers, $Count) {
+  $low = $Offers | Select-Object -First 1
+  $diff = $null; $cheaper = 'naver'
+  if ($Coupang -and $low) { $diff = [long]$Coupang.price - [long]$low.price; $cheaper = if ($diff -gt 0) { 'naver' } elseif ($diff -lt 0) { 'coupang' } else { 'same' } }
+  elseif ($Coupang) { $cheaper = 'coupang' }
+  $all = @($Offers | ForEach-Object { $_.price }); if ($Coupang) { $all += [long]$Coupang.price }
+  [pscustomobject]@{
+    id = "$Id"; name = $Name; image = $(if ($Image) { $Image } elseif ($low) { $low.image } else { $null }); category = $Cat
+    coupang = $Coupang
+    naver = $(if ($low) { [pscustomobject]@{ price = $low.price; mall = $low.mall; url = $low.url } } else { $null })
+    offers = @($Offers | Select-Object -First 6 | ForEach-Object { [pscustomobject]@{ mall = $_.mall; price = $_.price; url = $_.url } })
+    sellers = $Count + $(if ($Coupang) { 1 } else { 0 })
+    maxPrice = $(if ($all.Count) { ($all | Measure-Object -Maximum).Maximum } else { $null })
+    diff = $diff; cheaper = $cheaper; checkedAt = Get-UtcNowIso
+  }
+}
+
+function Get-NaverCompare {
+  if (-not "$($Config.naver.clientId)".Trim() -or -not "$($Config.naver.clientSecret)".Trim()) {
+    throw 'SKIP: 네이버 개발자센터의 Client ID, Secret을 넣으면 켜집니다'
+  }
+  $max = if ($Config.naver.maxProducts) { [int]$Config.naver.maxProducts } else { 40 }
+  $out = New-Object Collections.ArrayList
+  # 1) 쿠팡 상품: 가격이 내려간 상품 먼저, 그다음 최근에 본 상품
+  $dropIds = @(Get-PriceDrops | ForEach-Object { $_.id })
+  $pool = @($Prices.Values | Where-Object { $_.h.Count } | Sort-Object @{ e = { if ($dropIds -contains $_.id) { 0 } else { 1 } } }, @{ e = { $_.seen }; Descending = $true } | Select-Object -First $max)
+  foreach ($e in $pool) {
+    try {
+      $cp = [long]$e.h[$e.h.Count - 1][1]
+      $q = Get-SearchQuery $e.name
+      if (-not $q) { continue }
+      $items = Search-NaverShop $q
+      $offers = Get-NaverOffers $items $q $cp
+      $coupang = [pscustomobject]@{ price = $cp; url = $e.url; rocket = [bool]$e.rocket }
+      [void]$out.Add((New-CompareItem "c$($e.id)" $e.name $e.image $e.cat $coupang $offers $offers.Count))
+    } catch { Write-Log "가격비교 실패($($e.name)): $($_.Exception.Message)" }
+  }
+  # 2) 인기 상품 키워드: 네이버 판매처끼리 비교
+  foreach ($kw in @($Config.naver.keywords | Where-Object { "$_".Trim() })) {
+    try {
+      $items = Search-NaverShop $kw
+      $offers = Get-NaverOffers $items $kw $null
+      if (-not $offers.Count) { continue }
+      $mid = $offers[[int][Math]::Floor($offers.Count / 2)].price
+      $offers = @($offers | Where-Object { $_.price -ge $mid * 0.5 })   # 케이스, 부품 같은 너무 싼 결과는 제외
+      [void]$out.Add((New-CompareItem ("k:" + $kw) $kw $null $offers[0].cat $null $offers $offers.Count))
+    } catch { Write-Log "가격비교 실패($kw): $($_.Exception.Message)" }
+  }
+  $script:Compare = @($out)
+  $script:CompareAt = Get-UtcNowIso
+  Write-Log "쿠팡·네이버 가격비교 $($out.Count)개 갱신"
+  return @()
+}
+
+function Initialize-DemoCompare {
+  $script:CompareDemo = $true
+  $rnd = New-Object Random 7
+  $malls = @('11번가', 'G마켓', '옥션', 'SSG.COM', '롯데ON', '하이마트', '스마트스토어 A몰', '스마트스토어 B몰')
+  $mk = {
+    param($base, $n)
+    $ms = $malls | Sort-Object { $rnd.Next() } | Select-Object -First $n
+    @($ms | ForEach-Object { [pscustomobject]@{ mall = $_; price = [long]([Math]::Round($base * (0.9 + $rnd.NextDouble() * 0.22) / 10) * 10); url = 'https://search.shopping.naver.com/'; image = $null; cat = $null } } | Sort-Object price)
+  }
+  $out = New-Object Collections.ArrayList
+  foreach ($e in @($Prices.Values | Sort-Object id)) {
+    $cp = [long]$e.h[$e.h.Count - 1][1]
+    $offers = & $mk $cp (2 + $rnd.Next(5))
+    [void]$out.Add((New-CompareItem "c$($e.id)" $e.name $null $e.cat ([pscustomobject]@{ price = $cp; url = $e.url; rocket = [bool]$e.rocket }) $offers ($offers.Count + $rnd.Next(20))))
+  }
+  $kw = @(@('[예시] 무선 이어폰 프로', 289000), @('[예시] 헤어 스타일러', 699000), @('[예시] 휴대용 게임기', 398000), @('[예시] 로봇청소기', 899000))
+  foreach ($k in $kw) {
+    $offers = & $mk $k[1] 6
+    [void]$out.Add((New-CompareItem ("k:" + $k[0]) $k[0] $null '인기 상품' $null $offers ($offers.Count + $rnd.Next(40))))
+  }
+  $script:Compare = @($out)
+  $script:CompareAt = Get-UtcNowIso
+}
+
+# 소스 목록. minInterval(분)은 config.json에서 더 짧게 잡아도 이 값 아래로는 내려가지 않습니다.
+$Sources = [ordered]@{
+  ppomppu  = @{ name = '뽐뿌';           kind = 'community'; minInterval = 3;  fetch = { Get-PpomppuDeals 'ppomppu' 'ppomppu' } }
+  ppomppu4 = @{ name = '해외뽐뿌';       kind = 'community'; minInterval = 5;  fetch = { Get-PpomppuDeals 'ppomppu4' 'ppomppu4' } }
+  ruliweb  = @{ name = '루리웹';         kind = 'community'; minInterval = 3;  fetch = { Get-RuliwebDeals } }
+  clien    = @{ name = '클리앙';         kind = 'community'; minInterval = 5;  fetch = { Get-ClienDeals } }
+  coupang  = @{ name = '쿠팡 골드박스';  kind = 'api';       minInterval = 30; fetch = { Get-CoupangDeals } }
+  youtube  = @{ name = '유튜브 쇼츠';    kind = 'trend';     minInterval = 180; fetch = { Get-YouTubeTrending } }
+  viral    = @{ name = '유튜브 바이럴';  kind = 'trend';     minInterval = 180; fetch = { Get-YouTubeViral } }
+  compare  = @{ name = '네이버 가격비교'; kind = 'trend';     minInterval = 120; fetch = { Get-NaverCompare } }
+}
+
+# ---------------------------------------------------------------- 저장소
+# PowerShell 7은 JSON의 날짜 문자열을 DateTime으로 바꿔버려서 다시 문자열로 맞춥니다
+function ConvertTo-IsoString($v) {
+  if ($v -is [DateTime]) { return $v.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv) }
+  if ($v -is [DateTimeOffset]) { return $v.UtcDateTime.ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv) }
+  return $v
+}
+function ConvertTo-UtcDate($v) {
+  if (-not $v) { return $null }
+  if ($v -is [DateTime]) { return $v.ToUniversalTime() }
+  return [DateTime]::Parse((ConvertTo-UtcIso $v), $Inv, [Globalization.DateTimeStyles]::AdjustToUniversal)
+}
+
+$Store = @{}
+$SavedSources = @{}
+if (Test-Path $DataFile) {
+  try {
+    $saved = Get-Content -Raw -Encoding UTF8 $DataFile | ConvertFrom-Json
+    foreach ($d in @($saved.deals)) {
+      if (-not $d.id) { continue }
+      $d.postedAt = ConvertTo-IsoString $d.postedAt
+      $d.collectedAt = ConvertTo-IsoString $d.collectedAt
+      $Store[$d.id] = $d
+    }
+    foreach ($s in @($saved.sources)) { if ($s.id) { $SavedSources[$s.id] = $s } }
+    if ($saved.trending -and -not $saved.trending.demo) {
+      $script:TrendingAt = ConvertTo-IsoString $saved.trending.updatedAt
+      $script:Trending = @(foreach ($v in @($saved.trending.items)) { if ($v.id) { $v.publishedAt = ConvertTo-IsoString $v.publishedAt; $v } })
+    }
+    if ($saved.compare -and -not $saved.compare.demo) {
+      $script:CompareAt = ConvertTo-IsoString $saved.compare.updatedAt
+      $script:Compare = @(foreach ($c in @($saved.compare.items)) { if ($c.id) { $c.checkedAt = ConvertTo-IsoString $c.checkedAt; $c } })
+    }
+    if ($saved.viral -and -not $saved.viral.demo) {
+      $script:ViralAt = ConvertTo-IsoString $saved.viral.updatedAt
+      $fix = { param($list) @(foreach ($v in @($list)) { if ($v.id) { $v.publishedAt = ConvertTo-IsoString $v.publishedAt; $v } }) }
+      $script:Viral = [pscustomobject]@{ hot = (& $fix $saved.viral.hot); big = (& $fix $saved.viral.big); minViews = $saved.viral.minViews; bigDays = $saved.viral.bigDays }
+    }
+    Write-Log "저장된 핫딜 $($Store.Count)건을 불러왔습니다"
+  } catch { Write-Log "저장 파일을 읽지 못해 새로 시작합니다: $($_.Exception.Message)" }
+}
+
+$State = @{}
+foreach ($id in $Sources.Keys) {
+  $hasData = [bool]($Store.Values | Where-Object { $_.source -eq $id } | Select-Object -First 1)
+  $State[$id] = @{ lastRun = $null; lastOk = $null; lastError = $null; status = 'wait'; seeded = $hasData }
+  $prev = $SavedSources[$id]
+  if ($prev) {
+    try {
+      $State[$id].lastRun = ConvertTo-UtcDate $prev.lastRun
+      $State[$id].lastOk = ConvertTo-UtcDate $prev.lastOk
+    } catch { }
+    if ($prev.status) { $State[$id].status = $prev.status; $State[$id].lastError = $prev.error }
+  }
+}
+
+function Get-IsoOrNull($dt) { if ($dt) { return $dt.ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv) } return $null }
+
+if ($Demo) { Initialize-DemoPrices } else { Import-Prices }
+if ($Demo -and -not "$($Config.youtube.apiKey)".Trim()) { Initialize-DemoTrending; Initialize-DemoViral }
+if ($Demo -and -not "$($Config.naver.clientId)".Trim()) { Initialize-DemoCompare }
+
+function Get-CompareJson {
+  $items = if ($script:Compare.Count) { ConvertTo-Json -InputObject @($script:Compare) -Depth 5 -Compress } else { '[]' }
+  $at = if ($script:CompareAt) { '"' + $script:CompareAt + '"' } else { 'null' }
+  return '{"updatedAt":' + $at + ',"demo":' + "$($script:CompareDemo)".ToLower() + ',"items":' + $items + '}'
+}
+
+function Get-ViralJson {
+  $o = [pscustomobject]@{ updatedAt = $script:ViralAt; demo = $script:ViralDemo; minViews = $script:Viral.minViews; bigDays = $script:Viral.bigDays
+    hot = @($script:Viral.hot); big = @($script:Viral.big) }
+  return ConvertTo-Json -InputObject $o -Depth 4 -Compress
+}
+
+function Get-TrendingJson {
+  $items = if ($script:Trending.Count) { ConvertTo-Json -InputObject @($script:Trending) -Depth 3 -Compress } else { '[]' }
+  $at = if ($script:TrendingAt) { '"' + $script:TrendingAt + '"' } else { 'null' }
+  return '{"updatedAt":' + $at + ',"demo":' + "$($script:TrendDemo)".ToLower() + ',"items":' + $items + '}'
+}
+
+$script:DealsJson = $null
+$script:DropsJson = '[]'
+function Update-Drops {
+  $drops = @(Get-PriceDrops)
+  $script:DropsJson = if ($drops.Count) { ConvertTo-Json -InputObject $drops -Depth 3 -Compress } else { '[]' }
+}
+function Get-PriceInfoJson {
+  $days = 0
+  foreach ($e in $Prices.Values) { if ($e.h.Count -gt $days) { $days = $e.h.Count } }
+  $enabled = $script:PriceDemo -or [bool]"$($Config.coupang.accessKey)".Trim()
+  return ConvertTo-Json -Compress -InputObject ([pscustomobject]@{
+    enabled = $enabled; demo = $script:PriceDemo; tracked = $Prices.Count; days = $days; threshold = $DropPct })
+}
+function Get-FeedJson {
+  $counts = @{}
+  foreach ($d in $Store.Values) { $counts[$d.source] = 1 + [int]$counts[$d.source] }
+  $srcs = foreach ($id in $Sources.Keys) {
+    $s = $State[$id]
+    [pscustomobject]@{
+      id = $id; name = $Sources[$id].name; kind = $Sources[$id].kind; status = $s.status
+      lastRun = (Get-IsoOrNull $s.lastRun); lastOk = (Get-IsoOrNull $s.lastOk); error = $s.lastError; count = [int]$counts[$id]
+    }
+  }
+  return '{"now":"' + (Get-UtcNowIso) + '","sources":' + (ConvertTo-Json -InputObject @($srcs) -Depth 3 -Compress) + ',"deals":' + $script:DealsJson + ',"drops":' + $script:DropsJson + ',"priceInfo":' + (Get-PriceInfoJson) + ',"trending":' + (Get-TrendingJson) + ',"viral":' + (Get-ViralJson) + ',"compare":' + (Get-CompareJson) + '}'
+}
+
+function Save-Store {
+  $list = @($Store.Values | Sort-Object postedAt -Descending | Select-Object -First $MaxDeals)
+  if ($Store.Count -gt $MaxDeals) {
+    $Store.Clear()
+    foreach ($d in $list) { $Store[$d.id] = $d }
+  }
+  $script:DealsJson = ConvertTo-Json -InputObject $list -Depth 5 -Compress
+  if ($list.Count -eq 0) { $script:DealsJson = '[]' }
+  Update-Drops
+  [IO.File]::WriteAllText($DataFile, (Get-FeedJson), (New-Object Text.UTF8Encoding $false))
+}
+
+# ---------------------------------------------------------------- 키워드 알림 (텔레그램)
+function Send-Telegram([string]$Text) {
+  $body = ConvertTo-Json -InputObject @{ chat_id = "$($Config.telegram.chatId)"; text = $Text } -Compress
+  Invoke-RestMethod -Method Post -Uri "https://api.telegram.org/bot$($Config.telegram.botToken)/sendMessage" `
+    -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) | Out-Null
+}
+
+function Send-Alerts($Deals) {
+  $kw = @($Config.alertKeywords | Where-Object { "$_".Trim() })
+  if ($kw.Count -eq 0 -or -not $Config.telegram.botToken -or -not $Config.telegram.chatId) { return }
+  foreach ($d in $Deals) {
+    $hit = $kw | Where-Object { $d.title.IndexOf("$_".Trim(), [StringComparison]::OrdinalIgnoreCase) -ge 0 } | Select-Object -First 1
+    if (-not $hit) { continue }
+    $priceTxt = if ($d.price) { ' / ' + ([long]$d.price).ToString('N0', $Inv) + '원' } else { '' }
+    $text = "🔔 [$hit] $($d.title)$priceTxt`n$($Sources[$d.source].name) · $($d.url)"
+    if ($d.affiliate) { $text += "`n(쿠팡 파트너스 활동의 일환으로 수수료를 제공받을 수 있습니다)" }
+    try { Send-Telegram $text; Write-Log "텔레그램 알림 전송: $hit" } catch { Write-Log "텔레그램 전송 실패: $($_.Exception.Message)" }
+  }
+}
+
+# ---------------------------------------------------------------- 수집 스케줄러
+function Invoke-Collector([string]$Id) {
+  $src = $Sources[$Id]; $st = $State[$Id]
+  $st.lastRun = [DateTime]::UtcNow
+  try {
+    $deals = @(& $src.fetch)
+    $new = New-Object Collections.ArrayList
+    foreach ($d in $deals) {
+      if ($d -and -not $Store.ContainsKey($d.id)) { $Store[$d.id] = $d; [void]$new.Add($d) }
+    }
+    $st.lastOk = [DateTime]::UtcNow; $st.lastError = $null; $st.status = 'ok'
+    if ($st.seeded -and $new.Count -gt 0) { Send-Alerts $new }
+    $st.seeded = $true
+    if ($new.Count -gt 0) { Write-Log "$($src.name): 새 글 $($new.Count)건" }
+    return $new.Count
+  } catch {
+    $msg = "$($_.Exception.Message)"
+    if ($msg -like 'SKIP:*') { $st.status = 'setup'; $st.lastError = $msg.Substring(5).Trim() }
+    else { $st.status = 'error'; $st.lastError = $msg; Write-Log "$($src.name) 수집 실패: $msg" }
+    return 0
+  }
+}
+
+function Invoke-DueCollectors {
+  $added = 0
+  foreach ($id in @($Sources.Keys)) {
+    $cfg = $Config.sources.$id
+    if ($cfg -and $cfg.enabled -eq $false) { $State[$id].status = 'off'; continue }
+    $interval = [double]$Sources[$id].minInterval
+    if ($cfg -and $cfg.intervalMinutes) { $interval = [Math]::Max($interval, [double]$cfg.intervalMinutes) }
+    if ($Once) { $interval -= 2 }  # 예약 실행이 몇 분씩 밀려도 한 번 건너뛰지 않도록 여유를 둡니다
+    $last = $State[$id].lastRun
+    if ($null -eq $last -or ([DateTime]::UtcNow - $last).TotalMinutes -ge $interval) {
+      $added += Invoke-Collector $id
+      if ($id -in @('coupang', 'youtube', 'viral', 'compare')) { $added++ }  # 새 글이 없어도 가격, 순위가 바뀌었을 수 있으니 저장
+    }
+  }
+  if ($added -gt 0 -or $null -eq $script:DealsJson) { Save-Store }
+}
+
+if ($Once) {
+  Invoke-DueCollectors
+  Save-Store
+  Write-Log "수집 완료: 총 $($Store.Count)건 → $DataFile"
+  exit 0
+}
+
+# ---------------------------------------------------------------- 웹 서버
+$Mime = @{
+  '.html' = 'text/html; charset=utf-8'; '.js' = 'application/javascript; charset=utf-8'
+  '.css' = 'text/css; charset=utf-8'; '.json' = 'application/json; charset=utf-8'
+  '.svg' = 'image/svg+xml'; '.png' = 'image/png'; '.webmanifest' = 'application/manifest+json'
+}
+
+function Send-Response($Ctx, [int]$Code, [string]$ContentType, [byte[]]$Bytes) {
+  $res = $Ctx.Response
+  $res.StatusCode = $Code
+  $res.ContentType = $ContentType
+  $res.Headers['Cache-Control'] = 'no-store'
+  $res.ContentLength64 = $Bytes.Length
+  $res.OutputStream.Write($Bytes, 0, $Bytes.Length)
+  $res.OutputStream.Close()
+}
+
+function Invoke-Request($Ctx) {
+  $path = $Ctx.Request.Url.AbsolutePath
+  try {
+    if ($path -eq '/api/deals' -or $path -eq '/deals.json') {
+      Send-Response $Ctx 200 'application/json; charset=utf-8' ([Text.Encoding]::UTF8.GetBytes((Get-FeedJson)))
+      return
+    }
+    if ($path -eq '/') { $path = '/index.html' }
+    $file = [IO.Path]::GetFullPath((Join-Path $PublicDir ($path.TrimStart('/') -replace '/', '\')))
+    if (-not $file.StartsWith($PublicDir + '\', [StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path -LiteralPath $file -PathType Leaf)) {
+      Send-Response $Ctx 404 'text/plain; charset=utf-8' ([Text.Encoding]::UTF8.GetBytes('Not found'))
+      return
+    }
+    $ct = $Mime[[IO.Path]::GetExtension($file).ToLower()]
+    if (-not $ct) { $ct = 'application/octet-stream' }
+    Send-Response $Ctx 200 $ct ([IO.File]::ReadAllBytes($file))
+  } catch {
+    Write-Log "요청 처리 오류 ($path): $($_.Exception.Message)"
+    try { Send-Response $Ctx 500 'text/plain; charset=utf-8' ([Text.Encoding]::UTF8.GetBytes('Server error')) } catch { }
+  }
+}
+
+$listener = New-Object Net.HttpListener
+$listener.Prefixes.Add("http://localhost:$Port/")
+try { $listener.Start() } catch {
+  Write-Host "포트 $Port 을(를) 열 수 없습니다. 이미 실행 중이거나 다른 프로그램이 쓰고 있어요. config.json의 port를 바꿔보세요."
+  exit 1
+}
+Write-Log "핫딜장인 실행 중: http://localhost:$Port/  (끄려면 Ctrl+C)"
+try {
+  Invoke-DueCollectors
+  while ($listener.IsListening) {
+    $task = $listener.GetContextAsync()
+    while (-not $task.AsyncWaitHandle.WaitOne(1000)) { Invoke-DueCollectors }
+    Invoke-Request $task.Result
+  }
+} finally {
+  $listener.Stop(); $listener.Close()
+}

@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /newsletter.html
+
+Sitemap: https://hotdealjangin.com/sitemap.xml

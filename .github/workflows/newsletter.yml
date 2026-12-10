@@ -1,0 +1,38 @@
+# 매일 아침 9시(한국 시간)에 "어제보다 싸진 상품 TOP 10" 메일을 구독자에게 보냅니다.
+# GitHub의 예약 실행은 몇 분씩 늦어질 수 있어요.
+name: 가격 하락 메일 발송
+
+on:
+  schedule:
+    - cron: '0 0 * * *'   # UTC 0시 = 한국 오전 9시
+  workflow_dispatch:
+    inputs:
+      test_to:
+        description: '테스트로 받을 이메일 (비워두면 구독자 전체에게 발송)'
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 오늘 데이터 가져오기
+        run: |
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          curl -fsSL "https://${GITHUB_REPOSITORY_OWNER}.github.io/${REPO_NAME}/deals.json" -o public/deals.json
+
+      - name: 메일 발송
+        shell: pwsh
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          BREVO_LIST_ID: ${{ vars.BREVO_LIST_ID }}
+          NEWSLETTER_SENDER_EMAIL: ${{ vars.NEWSLETTER_SENDER_EMAIL }}
+          CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+          TEST_TO: ${{ github.event.inputs.test_to }}
+        run: |
+          if ($env:TEST_TO) { ./newsletter.ps1 -TestTo $env:TEST_TO } else { ./newsletter.ps1 -Send }

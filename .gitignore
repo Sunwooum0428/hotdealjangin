@@ -1,0 +1,21 @@
+# 수집 데이터 (GitHub Actions가 매번 새로 만듦)
+data/
+public/deals.json
+public/prices.json
+public/newsletter.html
+
+# 비밀키, 환경변수 파일 (절대 올리지 않기)
+.env
+.env.*
+*.env
+*.pem
+*.key
+secrets.json
+config.local.json
+
+# OS, 편집기 찌꺼기
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+*.log

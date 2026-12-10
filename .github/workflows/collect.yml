@@ -1,0 +1,68 @@
+# 10분마다 핫딜을 모아서 GitHub Pages에 올립니다.
+# GitHub의 예약 실행은 몇 분씩 늦어질 수 있어요.
+name: 핫딜 수집 및 배포
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:      # Actions 탭에서 "Run workflow"로 바로 실행
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  collect-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # 지난번에 모은 데이터를 현재 사이트에서 받아와 이어서 씁니다 (첫 실행 땐 없어도 괜찮아요)
+      - name: 이전 데이터 가져오기
+        run: |
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          curl -fsSL "https://${GITHUB_REPOSITORY_OWNER}.github.io/${REPO_NAME}/deals.json" -o public/deals.json \
+            || echo "이전 데이터 없음, 새로 시작"
+          curl -fsSL "https://${GITHUB_REPOSITORY_OWNER}.github.io/${REPO_NAME}/prices.json" -o public/prices.json \
+            || echo "이전 가격 기록 없음, 새로 시작"
+
+      - name: 핫딜 수집
+        shell: pwsh
+        env:
+          COUPANG_ACCESS_KEY: ${{ secrets.COUPANG_ACCESS_KEY }}
+          COUPANG_SECRET_KEY: ${{ secrets.COUPANG_SECRET_KEY }}
+          COUPANG_SUB_ID: ${{ secrets.COUPANG_SUB_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
+          NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+          ALERT_KEYWORDS: ${{ vars.ALERT_KEYWORDS }}
+        run: ./server.ps1 -Once
+
+      - name: 메일 미리보기 만들기
+        shell: pwsh
+        env:
+          CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+        run: ./newsletter.ps1 -OutFile public/newsletter.html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: 배포
+        id: deployment
+        uses: actions/deploy-pages@v4

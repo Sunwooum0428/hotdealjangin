@@ -1,0 +1,43 @@
+{
+  "port": 8787,
+  "maxDeals": 600,
+  "sources": {
+    "ppomppu":  { "enabled": true, "intervalMinutes": 5 },
+    "ppomppu4": { "enabled": true, "intervalMinutes": 10 },
+    "ruliweb":  { "enabled": true, "intervalMinutes": 5 },
+    "clien":    { "enabled": true, "intervalMinutes": 10 },
+    "coupang":  { "enabled": true, "intervalMinutes": 60 },
+    "youtube":  { "enabled": true, "intervalMinutes": 360 },
+    "viral":    { "enabled": true, "intervalMinutes": 180 },
+    "compare":  { "enabled": true, "intervalMinutes": 180 }
+  },
+  "naver": {
+    "clientId": "",
+    "clientSecret": "",
+    "maxProducts": 40,
+    "keywords": ["에어팟 프로 2", "다이슨 에어랩", "닌텐도 스위치 2", "갤럭시 버즈3 프로", "아이패드 에어", "로보락 로봇청소기", "LG 스탠바이미", "쿠쿠 전기밥솥"]
+  },
+  "youtube": {
+    "apiKey": "",
+    "days": 7,
+    "bigMinViews": 10000000,
+    "bigDays": 30,
+    "queries": ["쿠팡 추천템", "다이소 꿀템", "살림템 추천", "자취템 추천", "생활 꿀템"]
+  },
+  "coupang": {
+    "accessKey": "",
+    "secretKey": "",
+    "subId": "",
+    "categories": [1012, 1014, 1013, 1016, 1024, 1029, 1011, 1010]
+  },
+  "priceDrop": {
+    "minPercent": 3
+  },
+  "telegram": {
+    "botToken": "",
+    "chatId": ""
+  },
+  "alertKeywords": ["에어팟", "닌텐도", "다이슨"]
+,
+  "newsletter": {"siteUrl": "https://hotdealjangin.com/", "senderName": "핫딜장인", "senderEmail": "", "contactEmail": "", "topN": 10}
+}

@@ -1,0 +1,14 @@
+:root { --bg: #f5f3fa; --card: #fff; --text: #191f28; --muted: #6b7684; --line: #e5e8eb; --accent: #7B2FF7; }
+@media (prefers-color-scheme: dark) { :root { --bg: #101214; --card: #1a1d21; --text: #e9ecef; --muted: #9aa3ad; --line: #2a2f35; --accent: #a774ff; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.75 "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; }
+header { background: #7B2FF7; padding: 16px; }
+header a { font-family: "Jua", "Pretendard Variable", sans-serif; font-size: 26px; text-decoration: none; color: #fff; }
+header a span { color: #FFD43B; }
+main { max-width: 780px; margin: 24px auto 60px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 28px 30px; }
+h1 { font-size: 24px; margin: 0 0 4px; }
+h2 { font-size: 17px; margin: 28px 0 6px; }
+.date { color: var(--muted); font-size: 13px; }
+ul { padding-left: 20px; }
+a { color: var(--accent); }
+.box { background: var(--bg); border-radius: 10px; padding: 14px 16px; }
