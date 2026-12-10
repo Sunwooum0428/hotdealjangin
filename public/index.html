@@ -363,7 +363,11 @@
 
 <div class="wrap layout">
   <main>
-    <a class="panel banner" id="banner" target="_blank" rel="noopener noreferrer sponsored"></a>
+    <section class="panel pad ytsec" id="ytSec">
+      <h2 class="sec-h">📺 유튜브 차트 <small id="ytInfo"></small></h2>
+      <div class="chips" id="ytTabs" style="margin-bottom:14px"></div>
+      <div class="hscroll v" id="ytList"></div>
+    </section>
 
     <section class="panel" id="mainPanel">
       <div class="tabs" id="tabs" role="tablist"></div>
@@ -379,12 +383,6 @@
       <div class="content" id="list"></div>
       <button class="more" id="more" type="button" hidden>더 보기</button>
       <div style="height:6px"></div>
-    </section>
-
-    <section class="panel pad ytsec" id="ytSec">
-      <h2 class="sec-h">📺 유튜브 차트 <small id="ytInfo"></small></h2>
-      <div class="chips" id="ytTabs" style="margin-bottom:14px"></div>
-      <div class="hscroll v" id="ytList"></div>
     </section>
   </main>
 
@@ -580,6 +578,7 @@
   /* ---------- 배너: 오늘 가장 많이 내린 상품 ---------- */
   function renderBanner() {
     const b = $('banner');
+    if (!b) return; // 큰 가격하락 배너는 뺐습니다 (2026-12-10)
     const top = st.drops[0];
     if (top) {
       b.href = safeUrl(top.url);
