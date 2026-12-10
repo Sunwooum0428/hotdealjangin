@@ -612,6 +612,17 @@
     $('tools').hidden = st.filter === 'trend' || st.filter === 'compare';
   }
 
+  // 11번가 특가(링크프라이스)는 수집할 때마다 새 글처럼 잡혀 맨 위를 덮으므로,
+  // 전체 목록에서는 커뮤니티·쿠팡 핫딜 5개마다 1개씩만 끼워 넣고 남는 건 뒤로 보냅니다
+  const MIX_EVERY = 5;
+  function mixFeeds(list) {
+    const main = list.filter((d) => d.source !== 'linkprice'), side = list.filter((d) => d.source === 'linkprice');
+    if (!main.length || !side.length) return list;
+    const out = [];
+    main.forEach((d, i) => { out.push(d); if ((i + 1) % MIX_EVERY === 0 && side.length) out.push(side.shift()); });
+    return out.concat(side);
+  }
+
   function sortByPrice(list) {
     if (st.sort === 'new') return list;
     const dir = st.sort === 'low' ? 1 : -1;
@@ -763,6 +774,7 @@
         if (!keywords.length) html = '<div class="empty">오른쪽에서 관심 키워드를 추가해보세요.</div>';
       }
       list = sortByPrice(list);
+      if (st.filter === 'all' && st.sort === 'new') list = mixFeeds(list);
       total = list.length;
       if (list.length) html += list.slice(0, st.shown).map(dealRow).join('');
       else if (!html) html = '<div class="empty">조건에 맞는 핫딜이 없어요.</div>';
