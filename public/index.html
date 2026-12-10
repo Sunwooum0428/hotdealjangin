@@ -99,7 +99,7 @@
   .links i svg { width: 14px; height: 14px; fill: currentColor; }
 
   /* 본문 2단 */
-  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; padding: 18px 0 40px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 18px; padding: 18px 0 40px; }
   .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
   .pad { padding: 16px 18px; }
   .ptitle { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; margin: 0 0 10px; }
@@ -279,6 +279,16 @@
   .ytp .nfo p { margin: 4px 0; color: var(--muted); font-size: 14px; }
   .ytp .nfo .big { font-size: 22px; font-weight: 900; color: var(--err); }
   .ytp .nfo a { display: inline-block; margin-top: 10px; font-size: 13px; color: var(--brand); font-weight: 700; text-decoration: none; }
+  /* 오른쪽 칸 유튜브 차트: 큰 플레이어 + 2열 목록 */
+  .side .ytp { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .side .ytp .nfo h3 { font-size: 16px; margin-bottom: 4px; }
+  .side .ytp .nfo .big { font-size: 18px; }
+  .ytgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .ytgrid .vc .t { font-size: 13px; }
+  .ytgrid.chs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 1100px) and (min-width: 901px) { .layout { grid-template-columns: minmax(0, 1fr) 380px; } }
+  @media (max-width: 900px) { .ytgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .ytgrid, .ytgrid.chs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   /* 구독자 TOP 20 */
   .hscroll.chs { grid-auto-columns: 150px; }
   .ch { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: inherit; text-decoration: none; text-align: center; }
@@ -382,7 +392,6 @@
     <a href="#catSec">카테고리</a>
     <a href="#travelSec">여행 핫딜</a>
     <a href="#boardSec">커뮤니티별</a>
-    <button type="button" data-go="kw">내 키워드</button>
   </div></nav>
   <div class="ticker"><div class="wrap"><em>실시간 하락</em><a id="tick" target="_blank" rel="noopener noreferrer sponsored"></a></div></div>
   <div class="wrap">
@@ -406,12 +415,6 @@
       <div class="tdots" id="topDots"></div>
     </section>
 
-    <section class="panel pad ytsec" id="ytSec">
-      <h2 class="sec-h">📺 유튜브 차트 <small id="ytInfo"></small></h2>
-      <div class="chips" id="ytTabs" style="margin-bottom:14px"></div>
-      <div class="ytplayer" id="ytPlayer"></div>
-      <div class="hscroll v" id="ytList"></div>
-    </section>
 
     <section class="panel" id="mainPanel">
       <div class="tabs" id="tabs" role="tablist"></div>
@@ -431,25 +434,13 @@
   </main>
 
   <aside class="side">
-    <section class="panel pad">
-      <h2 class="ptitle">🔔 키워드 알림</h2>
-      <form class="kw-row" id="kwForm">
-        <input type="text" id="kwInput" placeholder="예: 에어팟, 기저귀" maxlength="30">
-        <button class="btn primary" type="submit">추가</button>
-      </form>
-      <div class="kws" id="kws"></div>
-      <button class="btn wide" id="notifBtn" type="button">브라우저 알림 켜기</button>
-      <div class="hint">키워드가 들어간 새 핫딜이나 가격 하락이 생기면 강조하고 알림을 보내요. 이 페이지를 열어둔 동안 작동해요.</div>
+    <section class="panel pad ytsec" id="ytSec">
+      <h2 class="sec-h">📺 유튜브 차트</h2>
+      <div class="hint" id="ytInfo" style="margin:-6px 0 10px"></div>
+      <div class="chips" id="ytTabs" style="margin-bottom:12px"></div>
+      <div class="ytplayer" id="ytPlayer"></div>
+      <div class="ytgrid" id="ytList"></div>
     </section>
-
-    <section class="panel pad" id="mailBox">
-      <h2 class="ptitle">💌 가격 하락 메일 알림</h2>
-      <div class="hint" style="margin:0 0 10px">매일 아침 9시, 어제보다 싸진 상품 TOP 10을 메일로 보내드려요. 회원가입 없이 이메일만 있으면 돼요.</div>
-      <a class="btn primary wide" id="mailSub" href="#" target="_blank" rel="noopener noreferrer">메일로 받기</a>
-      <a class="btn wide" href="newsletter.html" target="_blank" rel="noopener">메일 미리보기</a>
-      <div class="hint">신청하면 확인 메일이 가요. 언제든 메일 아래 수신거부로 그만 받을 수 있어요.</div>
-    </section>
-
 
     <section class="panel pad">
       <h2 class="ptitle">⚡ 방금 올라온 핫딜</h2>
@@ -527,18 +518,10 @@
   const baseTitle = document.title;
   const PAGE = 15;   // 처음엔 15개만 보여주고 "더 보기"로 펼침 (아래 유튜브 차트가 금방 보이도록)
   const $ = (id) => document.getElementById(id);
-  // Brevo에서 만든 메일 신청 폼 주소를 넣어주세요 (예: https://xxxx.sibforms.com/serve/...)
-  const SUBSCRIBE_URL = '';
-  (() => {
-    const a = document.getElementById('mailSub');
-    if (/^https:\/\//.test(SUBSCRIBE_URL)) a.href = SUBSCRIBE_URL;
-    else { a.removeAttribute('href'); a.textContent = '메일 알림 준비 중'; a.classList.remove('primary'); a.style.cursor = 'default'; }
-  })();
 
   const st = { deals: [], drops: [], priceInfo: {}, trend: { items: [] }, viral: {}, yt: 'hot', compare: {}, cmpMap: {}, cmpF: 'all', sources: [], filter: 'all', q: '', sort: 'new', cat: '전체',
     shown: PAGE, seen: new Set(), fresh: new Set(), first: true, unread: 0 };
-  let keywords = [];
-  try { keywords = JSON.parse(localStorage.getItem(KW_KEY) || '[]'); } catch (e) { keywords = []; }
+  const keywords = []; // 키워드 알림 기능은 뺐습니다 (2026-12-10)
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '#');
@@ -605,7 +588,6 @@
       ['all', '🛒', '핫딜보기', 0],
       ['drop', '📉', '가격하락', st.drops.length],
       ['compare', '💰', '가격비교', 0],
-      ['kw', '🔔', '내 키워드', kwCount],
     ].concat(st.sources.filter((s) => s.kind === 'community' || s.kind === 'api')
       .filter((s) => s.status !== 'off').map((s) => [s.id, ICONS[s.id] || '•', s.name.replace(' 골드박스', ''), 0]));
     $('quick').innerHTML = items.map(([id, ic, name, n]) =>
@@ -638,7 +620,7 @@
   function renderTabs() {
     const kwCount = st.deals.filter(kwHit).length + st.drops.filter(kwHit).length;
     const tabs = [['all', '🛒 핫딜보기', st.deals.length], ['drop', '📉 어제보다 싸진 상품', st.drops.length],
-      ['compare', '💰 가격비교', (st.compare.items || []).length], ['kw', '🔔 내 키워드', kwCount]];
+      ['compare', '💰 가격비교', (st.compare.items || []).length]];
     const active = ['drop', 'compare', 'trend', 'kw'].includes(st.filter) ? st.filter : 'all';
     $('tabs').innerHTML = tabs.map(([id, name, n]) =>
       `<button class="tab ${active === id ? 'on' : ''}" type="button" role="tab" data-go="${id}">${name}${n ? `<small>${n}</small>` : ''}</button>`).join('');
@@ -822,14 +804,6 @@
 
   /* ---------- 오른쪽 사이드 ---------- */
   function renderSide() {
-    $('kws').innerHTML = keywords.map((k, i) =>
-      `<span class="kw">${esc(k)}<button type="button" data-del="${i}" aria-label="${esc(k)} 삭제">×</button></span>`).join('')
-      || '<span class="hint" style="margin:0">아직 등록한 키워드가 없어요.</span>';
-    const btn = $('notifBtn');
-    if (!('Notification' in window)) btn.hidden = true;
-    else if (Notification.permission === 'granted') { btn.textContent = '브라우저 알림 켜짐'; btn.disabled = true; }
-    else if (Notification.permission === 'denied') { btn.textContent = '알림 차단됨 (브라우저 설정에서 허용)'; btn.disabled = true; }
-
     const t = st.trend || {};
     if ($('sideTrend')) $('trendAt').textContent = t.updatedAt ? ago(t.updatedAt) + ' 갱신' : '';
     if ($('sideTrend')) $('sideTrend').innerHTML = (t.items || []).slice(0, 10).map((v, i) =>
@@ -1046,13 +1020,6 @@
   $('searchForm').addEventListener('submit', (e) => { e.preventDefault(); $('mainPanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('sort').addEventListener('change', (e) => { st.sort = e.target.value; renderMain(); });
   $('more').addEventListener('click', () => { st.shown += PAGE; renderMain(); });
-  $('kwForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const v = $('kwInput').value.trim();
-    if (v && !keywords.some((k) => k.toLowerCase() === v.toLowerCase())) { keywords.push(v); localStorage.setItem(KW_KEY, JSON.stringify(keywords)); }
-    $('kwInput').value = ''; render();
-  });
-  $('notifBtn').addEventListener('click', async () => { await Notification.requestPermission(); renderSide(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { st.unread = 0; document.title = baseTitle; } });
 
   load();
