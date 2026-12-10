@@ -23,6 +23,7 @@
     "days": 7,
     "bigMinViews": 10000000,
     "bigDays": 30,
+    "subsSeeds": ["@BLACKPINK", "@HYBELABELS", "@BANGTANTV", "@SMTOWN", "@jypentertainment", "@Pinkfong", "@StrayKids", "@TWICE", "@1theK", "@MnetKpop", "@KBSKpop", "@MBCkpop", "@officialpsy", "@BIGBANG", "@YGEntertainment", "@NewJeans_official", "@aespa", "@ENHYPEN", "@pledis17", "@JaneASMR", "@boramtube", "@ToyPuddingTV", "@starshipTV", "@ibighit", "@LESSERAFIM_official", "@IVEstarship", "@itzy", "@SBSKPOP", "@CuriousBean", "@hongyuASMR"],
     "queries": ["쿠팡 추천템", "다이소 꿀템", "살림템 추천", "자취템 추천", "생활 꿀템"]
   },
   "coupang": {

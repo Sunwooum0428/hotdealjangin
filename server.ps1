@@ -515,6 +515,8 @@ function Get-YouTubeViral {
 # 한국 채널 구독자 순위: 한국 지역 채널을 여러 주제로 검색해 후보를 모은 뒤, 공식 구독자 수로 줄 세웁니다
 $script:Subs = @()
 $script:SubsAt = $null
+$script:SubsVer = 0
+$SubsVersion = 2   # 고르는 방식을 바꾸면 올립니다 → 저장된 순위를 무시하고 바로 다시 뽑음
 function Update-YouTubeSubs([string]$k) {
   $ids = New-Object Collections.Generic.HashSet[string]
   foreach ($q in @('', '케이팝', '먹방', '키즈', '예능', '게임')) {
@@ -522,6 +524,18 @@ function Update-YouTubeSubs([string]$k) {
     $s = Get-WebText ("https://www.googleapis.com/youtube/v3/search?part=id&type=channel&order=viewCount&maxResults=50&regionCode=KR&relevanceLanguage=ko$qs&key=$k") | ConvertFrom-Json
     foreach ($it in @($s.items)) { if ($it.id.channelId) { [void]$ids.Add($it.id.channelId) } }
   }
+  # 검색만으로는 대형 채널이 빠지므로, config의 후보 핸들(@이름)도 공식 API로 찾아 넣습니다 (핸들당 1 유닛)
+  $miss = @()
+  $seedIds = New-Object Collections.Generic.HashSet[string]
+  foreach ($hd in @($Config.youtube.subsSeeds | Where-Object { $_ })) {
+    try {
+      $h = [Uri]::EscapeDataString("$hd".TrimStart('@'))
+      $r = Get-WebText ("https://www.googleapis.com/youtube/v3/channels?part=id&forHandle=$h&key=$k") | ConvertFrom-Json
+      $cid = @($r.items)[0].id
+      if ($cid) { [void]$ids.Add($cid); [void]$seedIds.Add($cid) } else { $miss += $hd }
+    } catch { $miss += $hd }
+  }
+  if ($miss.Count) { Write-Log "구독자 순위: 못 찾은 핸들 $($miss -join ', ')" }
   $all = @($ids)
   $chans = New-Object Collections.ArrayList
   for ($i = 0; $i -lt $all.Count; $i += 50) {
@@ -531,7 +545,7 @@ function Update-YouTubeSubs([string]$k) {
       if ($c.statistics.hiddenSubscriberCount) { continue }
       $country = "$($c.snippet.country)"
       $korean = $c.snippet.title -match '[가-힣]' -or "$($c.snippet.description)" -match '[가-힣]'
-      if ($country -ne 'KR' -and -not ($country -eq '' -and $korean)) { continue }
+      if (-not $seedIds.Contains($c.id) -and $country -ne 'KR' -and -not ($country -eq '' -and $korean)) { continue }
       $th = $c.snippet.thumbnails
       $handle = "$($c.snippet.customUrl)"
       [void]$chans.Add([pscustomobject]@{
@@ -545,6 +559,7 @@ function Update-YouTubeSubs([string]$k) {
   if ($chans.Count -ge 5) {
     $script:Subs = @($chans | Sort-Object subs -Descending | Select-Object -First 20)
     $script:SubsAt = Get-UtcNowIso
+    $script:SubsVer = $SubsVersion
     Write-Log "유튜브 구독자 순위 $($script:Subs.Count)개 갱신 (후보 $($all.Count)개)"
   }
 }
@@ -781,7 +796,7 @@ if (Test-Path $DataFile) {
       $script:ViralAt = ConvertTo-IsoString $saved.viral.updatedAt
       $fix = { param($list) @(foreach ($v in @($list)) { if ($v.id) { $v.publishedAt = ConvertTo-IsoString $v.publishedAt; $v } }) }
       $script:Viral = [pscustomobject]@{ hot = (& $fix $saved.viral.hot); big = (& $fix $saved.viral.big); minViews = $saved.viral.minViews; bigDays = $saved.viral.bigDays }
-      if ($saved.viral.subsAt) { $script:SubsAt = ConvertTo-IsoString $saved.viral.subsAt; $script:Subs = @($saved.viral.subs | Where-Object { $_.id }) }
+      if ($saved.viral.subsAt -and [int]("0" + $saved.viral.subsVer) -eq $SubsVersion) { $script:SubsAt = ConvertTo-IsoString $saved.viral.subsAt; $script:SubsVer = $SubsVersion; $script:Subs = @($saved.viral.subs | Where-Object { $_.id }) }
     }
     Write-Log "저장된 핫딜 $($Store.Count)건을 불러왔습니다"
   } catch { Write-Log "저장 파일을 읽지 못해 새로 시작합니다: $($_.Exception.Message)" }
@@ -816,7 +831,7 @@ function Get-CompareJson {
 
 function Get-ViralJson {
   $o = [pscustomobject]@{ updatedAt = $script:ViralAt; demo = $script:ViralDemo; minViews = $script:Viral.minViews; bigDays = $script:Viral.bigDays
-    hot = @($script:Viral.hot); big = @($script:Viral.big); subs = @($script:Subs); subsAt = $script:SubsAt }
+    hot = @($script:Viral.hot); big = @($script:Viral.big); subs = @($script:Subs); subsAt = $script:SubsAt; subsVer = $script:SubsVer }
   return ConvertTo-Json -InputObject $o -Depth 4 -Compress
 }
 
