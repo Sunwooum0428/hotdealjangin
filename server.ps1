@@ -919,7 +919,9 @@ function Invoke-DueCollectors {
     if ($Once) { $interval -= 2 }  # 예약 실행이 몇 분씩 밀려도 한 번 건너뛰지 않도록 여유를 둡니다
     $last = $State[$id].lastRun
     # 키가 없어 건너뛴(setup) 수집기는 키를 넣은 뒤 바로 다시 돌도록 간격을 기다리지 않습니다
-    if ($null -eq $last -or $State[$id].status -eq 'setup' -or ([DateTime]::UtcNow - $last).TotalMinutes -ge $interval) {
+    # 구독자 순위가 아직 없으면 유튜브 수집을 바로 한 번 돌립니다
+    $needSubs = ($id -eq 'viral' -and -not $script:SubsAt -and $State[$id].status -eq 'ok')
+    if ($null -eq $last -or $needSubs -or $State[$id].status -eq 'setup' -or ([DateTime]::UtcNow - $last).TotalMinutes -ge $interval) {
       $added += Invoke-Collector $id
       if ($id -in @('coupang', 'youtube', 'viral', 'compare')) { $added++ }  # 새 글이 없어도 가격, 순위가 바뀌었을 수 있으니 저장
     }
