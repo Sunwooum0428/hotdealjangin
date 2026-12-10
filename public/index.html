@@ -287,7 +287,17 @@
   .ytgrid .vc .t { font-size: 13px; }
   .ytgrid.chs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   @media (max-width: 1100px) and (min-width: 901px) { .layout { grid-template-columns: minmax(0, 1fr) 380px; } }
-  @media (max-width: 900px) { .ytgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 900px) {
+    .ytgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    /* 좁은 화면: 오른쪽 칸이 아래로 내려가지 않게 TOP 5 → 유튜브 차트 → 핫딜 목록 → 나머지 순서로 */
+    .layout { display: flex; flex-direction: column; gap: 18px; }
+    .layout > main, .layout > .side { display: contents; }
+    #topSec { order: 1; } #ytSec { order: 2; } #mainPanel { order: 3; } .side > section:not(#ytSec) { order: 4; }
+    /* 휴대폰: 영상은 처음 6개만, 나머지는 '더 보기'로 */
+    .ytgrid:not(.all) > :nth-child(n+7) { display: none; }
+    #ytMore { display: block; }
+  }
+  #ytMore { display: none; width: 100%; margin-top: 12px; }
   @media (max-width: 560px) { .ytgrid, .ytgrid.chs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   /* 구독자 TOP 20 */
   .hscroll.chs { grid-auto-columns: 150px; }
@@ -440,6 +450,7 @@
       <div class="chips" id="ytTabs" style="margin-bottom:12px"></div>
       <div class="ytplayer" id="ytPlayer"></div>
       <div class="ytgrid" id="ytList"></div>
+      <button class="btn" id="ytMore" type="button">영상 더 보기</button>
     </section>
 
     <section class="panel pad">
@@ -1020,6 +1031,7 @@
   $('searchForm').addEventListener('submit', (e) => { e.preventDefault(); $('mainPanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('sort').addEventListener('change', (e) => { st.sort = e.target.value; renderMain(); });
   $('more').addEventListener('click', () => { st.shown += PAGE; renderMain(); });
+  $('ytMore').addEventListener('click', () => { const open = $('ytList').classList.toggle('all'); $('ytMore').textContent = open ? '접기' : '영상 더 보기'; });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { st.unread = 0; document.title = baseTitle; } });
 
   load();
