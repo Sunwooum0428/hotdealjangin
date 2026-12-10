@@ -505,7 +505,48 @@ function Get-YouTubeViral {
   $script:Viral = [pscustomobject]@{ hot = $hot; big = $big; minViews = $minViews; bigDays = $bigDays }
   $script:ViralAt = Get-UtcNowIso
   Write-Log "유튜브 바이럴 $($hot.Count)개, 천만뷰 $($big.Count)개 갱신"
+  # 3) 구독자 TOP 20: 하루 한 번만 (검색 6번 = 약 600 유닛)
+  if (-not $script:SubsAt -or ([DateTime]::UtcNow - (ConvertTo-UtcDate $script:SubsAt)).TotalHours -ge 23) {
+    try { Update-YouTubeSubs $k } catch { Write-Log "구독자 순위 갱신 실패: $($_.Exception.Message)" }
+  }
   return @()
+}
+
+# 한국 채널 구독자 순위: 한국 지역 채널을 여러 주제로 검색해 후보를 모은 뒤, 공식 구독자 수로 줄 세웁니다
+$script:Subs = @()
+$script:SubsAt = $null
+function Update-YouTubeSubs([string]$k) {
+  $ids = New-Object Collections.Generic.HashSet[string]
+  foreach ($q in @('', '케이팝', '먹방', '키즈', '예능', '게임')) {
+    $qs = if ($q) { '&q=' + [Uri]::EscapeDataString($q) } else { '' }
+    $s = Get-WebText ("https://www.googleapis.com/youtube/v3/search?part=id&type=channel&order=viewCount&maxResults=50&regionCode=KR&relevanceLanguage=ko$qs&key=$k") | ConvertFrom-Json
+    foreach ($it in @($s.items)) { if ($it.id.channelId) { [void]$ids.Add($it.id.channelId) } }
+  }
+  $all = @($ids)
+  $chans = New-Object Collections.ArrayList
+  for ($i = 0; $i -lt $all.Count; $i += 50) {
+    $chunk = $all[$i..([Math]::Min($i + 49, $all.Count - 1))] -join ','
+    $r = Get-WebText ("https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=$chunk&key=$k") | ConvertFrom-Json
+    foreach ($c in @($r.items)) {
+      if ($c.statistics.hiddenSubscriberCount) { continue }
+      $country = "$($c.snippet.country)"
+      $korean = $c.snippet.title -match '[가-힣]' -or "$($c.snippet.description)" -match '[가-힣]'
+      if ($country -ne 'KR' -and -not ($country -eq '' -and $korean)) { continue }
+      $th = $c.snippet.thumbnails
+      $handle = "$($c.snippet.customUrl)"
+      [void]$chans.Add([pscustomobject]@{
+        id = $c.id; title = $c.snippet.title
+        thumb = $(if ($th.medium) { $th.medium.url } else { $th.default.url })
+        subs = [long]("0" + $c.statistics.subscriberCount); views = [long]("0" + $c.statistics.viewCount); videos = [long]("0" + $c.statistics.videoCount)
+        url = $(if ($handle -like '@*') { "https://www.youtube.com/$handle" } else { "https://www.youtube.com/channel/$($c.id)" })
+      })
+    }
+  }
+  if ($chans.Count -ge 5) {
+    $script:Subs = @($chans | Sort-Object subs -Descending | Select-Object -First 20)
+    $script:SubsAt = Get-UtcNowIso
+    Write-Log "유튜브 구독자 순위 $($script:Subs.Count)개 갱신 (후보 $($all.Count)개)"
+  }
 }
 
 function Initialize-DemoViral {
@@ -521,6 +562,9 @@ function Initialize-DemoViral {
     views = $v; likes = [long]($v / 25); perHour = 0; short = $false; publishedAt = $now.AddDays(-2 - $i * 3).ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv); url = 'https://www.youtube.com/' } })
   $script:Viral = [pscustomobject]@{ hot = $hot; big = $big; minViews = 10000000; bigDays = 30 }
   $script:ViralAt = Get-UtcNowIso
+  $script:Subs = @(for ($i = 0; $i -lt 20; $i++) { [pscustomobject]@{ id = "ds$i"; title = "[예시] 인기 채널 $($i + 1)"; thumb = $null
+    subs = [long](95000000 / (1 + $i * 0.45)); views = [long](3e10 / (1 + $i)); videos = 300 + $i * 40; url = 'https://www.youtube.com/' } })
+  $script:SubsAt = Get-UtcNowIso
 }
 
 # ---------------------------------------------------------------- 쿠팡 vs 네이버 최저가 비교 (네이버 쇼핑 검색 Open API 공식)
@@ -737,6 +781,7 @@ if (Test-Path $DataFile) {
       $script:ViralAt = ConvertTo-IsoString $saved.viral.updatedAt
       $fix = { param($list) @(foreach ($v in @($list)) { if ($v.id) { $v.publishedAt = ConvertTo-IsoString $v.publishedAt; $v } }) }
       $script:Viral = [pscustomobject]@{ hot = (& $fix $saved.viral.hot); big = (& $fix $saved.viral.big); minViews = $saved.viral.minViews; bigDays = $saved.viral.bigDays }
+      if ($saved.viral.subsAt) { $script:SubsAt = ConvertTo-IsoString $saved.viral.subsAt; $script:Subs = @($saved.viral.subs | Where-Object { $_.id }) }
     }
     Write-Log "저장된 핫딜 $($Store.Count)건을 불러왔습니다"
   } catch { Write-Log "저장 파일을 읽지 못해 새로 시작합니다: $($_.Exception.Message)" }
@@ -771,7 +816,7 @@ function Get-CompareJson {
 
 function Get-ViralJson {
   $o = [pscustomobject]@{ updatedAt = $script:ViralAt; demo = $script:ViralDemo; minViews = $script:Viral.minViews; bigDays = $script:Viral.bigDays
-    hot = @($script:Viral.hot); big = @($script:Viral.big) }
+    hot = @($script:Viral.hot); big = @($script:Viral.big); subs = @($script:Subs); subsAt = $script:SubsAt }
   return ConvertTo-Json -InputObject $o -Depth 4 -Compress
 }
 

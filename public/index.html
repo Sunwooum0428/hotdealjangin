@@ -279,6 +279,17 @@
   .ytp .nfo p { margin: 4px 0; color: var(--muted); font-size: 14px; }
   .ytp .nfo .big { font-size: 22px; font-weight: 900; color: var(--err); }
   .ytp .nfo a { display: inline-block; margin-top: 10px; font-size: 13px; color: var(--brand); font-weight: 700; text-decoration: none; }
+  /* 구독자 TOP 20 */
+  .hscroll.chs { grid-auto-columns: 150px; }
+  .ch { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: inherit; text-decoration: none; text-align: center; }
+  .ch:hover { border-color: var(--brand); }
+  .ch .cr { position: absolute; left: 8px; top: 8px; min-width: 24px; padding: 2px 6px; border-radius: 999px; background: rgba(0,0,0,.65); color: #fff; font-size: 12px; font-weight: 800; }
+  .ch .cr.top { background: var(--brand); color: var(--pop); }
+  .ch .ca { position: relative; width: 76px; height: 76px; border-radius: 50%; overflow: hidden; background: #ff0033; color: #fff; display: grid; place-items: center; font-size: 24px; }
+  .ch .ca img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .ch .cn { margin-top: 4px; font-size: 14px; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ch .cs { font-size: 13px; color: var(--muted); } .ch .cs b { color: var(--err); }
+  .ch .cv { font-size: 11px; color: var(--muted); }
   .vc.sel .th { outline: 3px solid var(--brand); outline-offset: -3px; }
   @media (max-width: 760px) { .ytp { grid-template-columns: 1fr; } .ytp .nfo h3 { font-size: 16px; } }
   .vc { display: block; text-decoration: none; min-width: 0; }
@@ -367,7 +378,6 @@
     <button type="button" data-go="all">핫딜보기</button>
     <button type="button" data-go="drop">가격하락</button>
     <button type="button" data-go="compare">가격비교</button>
-    <button type="button" data-go="trend">쇼츠 TOP 20</button>
     <a href="#ytSec">유튜브 차트</a>
     <a href="#catSec">카테고리</a>
     <a href="#travelSec">여행 핫딜</a>
@@ -440,11 +450,6 @@
       <div class="hint">신청하면 확인 메일이 가요. 언제든 메일 아래 수신거부로 그만 받을 수 있어요.</div>
     </section>
 
-    <section class="panel pad">
-      <h2 class="ptitle">🔥 쇼츠 인기템 <small id="trendAt"></small></h2>
-      <div id="sideTrend"></div>
-      <button class="btn wide" type="button" data-go="trend">TOP 20 전체 보기</button>
-    </section>
 
     <section class="panel pad">
       <h2 class="ptitle">⚡ 방금 올라온 핫딜</h2>
@@ -600,7 +605,6 @@
       ['all', '🛒', '핫딜보기', 0],
       ['drop', '📉', '가격하락', st.drops.length],
       ['compare', '💰', '가격비교', 0],
-      ['trend', '🔥', '쇼츠 인기', 0],
       ['kw', '🔔', '내 키워드', kwCount],
     ].concat(st.sources.filter((s) => s.kind === 'community' || s.kind === 'api')
       .filter((s) => s.status !== 'off').map((s) => [s.id, ICONS[s.id] || '•', s.name.replace(' 골드박스', ''), 0]));
@@ -634,7 +638,7 @@
   function renderTabs() {
     const kwCount = st.deals.filter(kwHit).length + st.drops.filter(kwHit).length;
     const tabs = [['all', '🛒 핫딜보기', st.deals.length], ['drop', '📉 어제보다 싸진 상품', st.drops.length],
-      ['compare', '💰 가격비교', (st.compare.items || []).length], ['trend', '🔥 쇼츠 TOP 20', 0], ['kw', '🔔 내 키워드', kwCount]];
+      ['compare', '💰 가격비교', (st.compare.items || []).length], ['kw', '🔔 내 키워드', kwCount]];
     const active = ['drop', 'compare', 'trend', 'kw'].includes(st.filter) ? st.filter : 'all';
     $('tabs').innerHTML = tabs.map(([id, name, n]) =>
       `<button class="tab ${active === id ? 'on' : ''}" type="button" role="tab" data-go="${id}">${name}${n ? `<small>${n}</small>` : ''}</button>`).join('');
@@ -827,8 +831,8 @@
     else if (Notification.permission === 'denied') { btn.textContent = '알림 차단됨 (브라우저 설정에서 허용)'; btn.disabled = true; }
 
     const t = st.trend || {};
-    $('trendAt').textContent = t.updatedAt ? ago(t.updatedAt) + ' 갱신' : '';
-    $('sideTrend').innerHTML = (t.items || []).slice(0, 10).map((v, i) =>
+    if ($('sideTrend')) $('trendAt').textContent = t.updatedAt ? ago(t.updatedAt) + ' 갱신' : '';
+    if ($('sideTrend')) $('sideTrend').innerHTML = (t.items || []).slice(0, 10).map((v, i) =>
       `<a class="mini" href="${esc(safeUrl(v.url))}" target="_blank" rel="noopener noreferrer"><b class="${i < 3 ? 'top' : ''}">${i + 1}</b><span>${esc(v.title)}</span><em>${views(v.views)}</em></a>`).join('')
       || '<div class="hint">유튜브 API 키를 연결하면 순위가 떠요.</div>';
 
@@ -929,6 +933,16 @@
         <a href="${esc(safeUrl(v.url))}" target="_blank" rel="noopener noreferrer">유튜브에서 보기 ↗</a></div></div>`;
   }
 
+  function chCard(c, i) {
+    return `<a class="ch" href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener noreferrer">
+      <span class="cr ${i < 3 ? 'top' : ''}">${i + 1}</span>
+      <span class="ca">${c.thumb ? img(c.thumb) : '▶'}</span>
+      <span class="cn">${esc(c.title)}</span>
+      <span class="cs">구독자 <b>${subsTxt(c.subs)}</b></span>
+      <span class="cv">영상 ${Number(c.videos || 0).toLocaleString('ko-KR')}개</span></a>`;
+  }
+  const subsTxt = (n) => n >= 1e8 ? (n / 1e8).toFixed(2).replace(/\.?0+$/, '') + '억명' : n >= 1e4 ? Math.round(n / 1e4).toLocaleString('ko-KR') + '만명' : Number(n || 0).toLocaleString('ko-KR') + '명';
+
   function videoCard(v, i, mode) {
     const sub = mode === 'hot' ? `<b>시간당 ${views(v.perHour)}</b> · ${ago(v.publishedAt)}`
       : `${esc(v.channel)} · ${ago(v.publishedAt)}`;
@@ -941,16 +955,21 @@
     const vr = st.viral || {}, tr = st.trend || {};
     const min = Number(vr.minViews) || 1e7, days = vr.bigDays || 30;
     const minTxt = min >= 1e8 ? (min / 1e8) + '억' : min === 1e7 ? '천만' : (min / 1e4) + '만';
-    const tabs = [['hot', '🔥 지금 바이럴', vr.hot || []], ['big', `👑 ${minTxt}뷰 이상`, vr.big || []], ['shop', '🛒 쇼핑 쇼츠', tr.items || []]];
+    const tabs = [['hot', '🔥 지금 바이럴', vr.hot || []], ['big', `👑 ${minTxt}뷰 이상`, vr.big || []], ['subs', '👥 구독자 TOP 20', vr.subs || []]];
     const cur = tabs.find((t) => t[0] === st.yt) || tabs[0];
     $('ytTabs').innerHTML = tabs.map(([id, name, l]) => `<button class="chip ${cur[0] === id ? 'on' : ''}" type="button" data-yt="${id}">${name}<small>${l.length}</small></button>`).join('');
-    const desc = { hot: '한국 인기 급상승 영상을 시간당 조회수 순으로', big: `최근 ${days}일 안에 올라와 조회수 ${minTxt}회를 넘긴 영상`, shop: '최근 7일 쇼핑 쇼츠 조회수 순위' }[cur[0]];
-    const demo = (cur[0] === 'shop' ? tr.demo : vr.demo) ? '<span class="tag demo">예시</span> ' : '';
-    const at = cur[0] === 'shop' ? tr.updatedAt : vr.updatedAt;
+    const desc = { hot: '한국 인기 급상승 영상을 시간당 조회수 순으로', big: `최근 ${days}일 안에 올라와 조회수 ${minTxt}회를 넘긴 영상`, subs: '한국 유튜브 채널 구독자 수 순위' }[cur[0]];
+    const demo = vr.demo ? '<span class="tag demo">예시</span> ' : '';
+    const at = cur[0] === 'subs' ? vr.subsAt : vr.updatedAt;
     $('ytInfo').innerHTML = `${demo}${desc}${at ? ' · ' + ago(at) + ' 갱신' : ''} · YouTube 제공`;
-    renderPlayer(cur[2].slice(0, 20), cur[0]);
-    $('ytList').innerHTML = cur[2].length ? cur[2].slice(0, 20).map((v, i) => videoCard(v, i, cur[0])).join('')
-      : '<div class="hint">유튜브 API 키를 연결하면 여기에 영상 순위가 떠요.</div>';
+    const isSubs = cur[0] === 'subs';
+    $('ytList').classList.toggle('chs', isSubs);
+    if (isSubs) { renderPlayer([], 'subs'); }
+    else renderPlayer(cur[2].slice(0, 20), cur[0]);
+    $('ytList').innerHTML = !cur[2].length
+      ? `<div class="hint">${isSubs ? '구독자 순위는 하루 한 번 갱신돼요. 곧 여기에 떠요.' : '유튜브 API 키를 연결하면 여기에 영상 순위가 떠요.'}</div>`
+      : isSubs ? cur[2].slice(0, 20).map(chCard).join('')
+      : cur[2].slice(0, 20).map((v, i) => videoCard(v, i, cur[0])).join('');
   }
 
   /* ---------- 하단부 ---------- */
