@@ -253,6 +253,14 @@
   .tnav { margin-left: auto; display: flex; gap: 6px; }
   .tnav button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line, #ddd); background: var(--card, #fff); color: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
   .tnav button:hover { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .tnav { align-items: center; }
+  .tpage { font-size: 13px; font-weight: 700; color: var(--muted); margin-right: 4px; }
+  .tboards { display: flex; gap: 6px; margin: -4px 0 12px; overflow-x: auto; scrollbar-width: none; }
+  .tboards button { flex: 0 0 auto; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line, #ddd); background: var(--card, #fff); color: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .tboards button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .tc.tgold { display: grid; place-items: center; text-align: center; background: linear-gradient(135deg, #c92a2a, #ff8787); }
+  .tc.tgold::after { display: none; }
+  .tc.tgold .gb { font-size: 54px; } .tc.tgold .gt { margin-top: 8px; font-size: 19px; font-weight: 900; line-height: 1.35; } .tc.tgold .gs { margin-top: 10px; display: inline-block; padding: 8px 16px; border-radius: 999px; background: #fff; color: #c92a2a; font-weight: 900; font-size: 14px; }
   .topcar { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 24px) / 3); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; }
   .topcar::-webkit-scrollbar { display: none; }
   .tc { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 16px; overflow: hidden; scroll-snap-align: start; color: #fff; text-decoration: none; background: linear-gradient(135deg, var(--brand), #ff6b6b); }
@@ -428,8 +436,9 @@
 <div class="wrap layout">
   <main>
     <section class="panel pad topsec" id="topSec" hidden>
-      <h2 class="sec-h">🏆 오늘의 핫딜 TOP 5 <small>반응 좋고 많이 깎인 딜만 골랐어요</small>
-        <span class="tnav"><button type="button" data-top="-1" aria-label="이전">‹</button><button type="button" data-top="1" aria-label="다음">›</button></span></h2>
+      <h2 class="sec-h"><span id="topTitle">🏆 오늘의 핫딜 TOP 5</span> <small id="topSub">반응 좋고 많이 깎인 딜만 골랐어요</small>
+        <span class="tnav"><span class="tpage" id="topPage"></span><button type="button" data-board="-1" aria-label="이전 묶음">‹</button><button type="button" data-board="1" aria-label="다음 묶음">›</button></span></h2>
+      <div class="tboards" id="topBoards"></div>
       <div class="topcar" id="topCar"></div>
       <div class="tdots" id="topDots"></div>
     </section>
@@ -887,21 +896,54 @@
     }
     return out;
   }
-  let topTimer = null, topHold = false;
+  // 쿠팡 핫딜: 쿠팡 API 상품(승인 후) + 커뮤니티에 올라온 [쿠팡] 딜. 마지막 칸은 골드박스(파트너스 링크)
+  function pickCoupang() {
+    const now = Date.now();
+    const api = st.deals.filter((d) => d.source === 'coupang');
+    const comm = st.deals.filter((d) => d.source !== 'coupang' && /쿠팡/.test((d.shop || '') + ' ' + (d.title || '').slice(0, 12)))
+      .filter((d) => now - Date.parse(d.postedAt) < 72 * 36e5)
+      .map((d) => [topScore(d, now - 0) + (d.thumb ? 0 : -50), d]).sort((a, b) => b[0] - a[0]).map((a) => a[1]);
+    return [...api, ...comm].slice(0, 4);
+  }
+  function pickFeed(src) {
+    return st.deals.filter((d) => d.source === src && d.thumb).slice(0, 5);
+  }
+  function topBoards() {
+    const b = [{ id: 'top', tab: '🏆 TOP 5', title: '🏆 오늘의 핫딜 TOP 5', sub: '반응 좋고 많이 깎인 딜만 골랐어요', list: pickTop(), rank: true }];
+    const cp = pickCoupang();
+    if (cp.length || CP_LINK) b.push({ id: 'coupang', tab: '🚀 쿠팡', title: '🚀 쿠팡 핫딜', sub: '지금 올라온 쿠팡 특가', list: cp, gold: !!CP_LINK });
+    const ali = pickFeed('ali');
+    if (ali.length >= 3) b.push({ id: 'ali', tab: '🌏 알리', title: '🌏 알리 특가', sub: '한국 배송되는 인기 할인 상품', list: ali });
+    const lp = pickFeed('linkprice');
+    if (lp.length >= 3) b.push({ id: 'linkprice', tab: '🏷️ 11번가', title: '🏷️ 11번가 특가', sub: '오늘의 11번가 할인 상품', list: lp });
+    return b;
+  }
+  let topTimer = null, topHold = false, topBoard = 0;
   function renderTop() {
-    const list = pickTop();
-    $('topSec').hidden = list.length < 3;
-    const key = list.map((d) => d.id).join('|');
-    if (list.length < 3 || $('topCar').dataset.k === key) return;
+    const boards = topBoards().filter((b) => b.list.length >= 3 || b.gold);
+    $('topSec').hidden = !boards.length || boards[0].id !== 'top';
+    if ($('topSec').hidden) return;
+    if (topBoard >= boards.length) topBoard = 0;
+    const bd = boards[topBoard];
+    $('topTitle').textContent = bd.title; $('topSub').textContent = bd.sub;
+    $('topPage').textContent = `${topBoard + 1} / ${boards.length}`;
+    $('topBoards').innerHTML = boards.map((b, i) => `<button type="button" data-bpick="${i}" class="${i === topBoard ? 'on' : ''}">${b.tab}</button>`).join('');
+    const list = bd.list;
+    const key = bd.id + ':' + list.map((d) => d.id).join('|');
+    if ($('topCar').dataset.k === key) return;
     $('topCar').dataset.k = key;
-    $('topCar').innerHTML = list.map((d, i) => {
+    let html = list.map((d, i) => {
       const why = topWhy(d);
       return `<a class="tc" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer">
         ${d.thumb ? img(d.thumb) : `<div class="nothumb">${ICONS[d.source] || '🛒'}</div>`}
-        <span class="tr">TOP ${i + 1}</span>${why ? `<span class="tw">${esc(why)}</span>` : ''}
+        <span class="tr">${bd.rank ? 'TOP ' + (i + 1) : esc(d.shop || srcName(d.source))}</span>${why ? `<span class="tw">${esc(why)}</span>` : ''}
         <div class="tb"><div class="tt">${esc(d.title)}</div>${d.price ? `<div class="tp">${won(d.price)}</div>` : ''}
-        <div class="ts">${esc(srcName(d.source))}${d.shop && d.source !== 'coupang' ? ' · ' + esc(d.shop) : ''} · ${ago(d.postedAt)}</div></div></a>`;
+        <div class="ts">${esc(srcName(d.source))}${d.shop && !['coupang', 'linkprice', 'ali'].includes(d.source) ? ' · ' + esc(d.shop) : ''} · ${ago(d.postedAt)}</div></div></a>`;
     }).join('');
+    if (bd.gold) html += `<a class="tc tgold" href="${esc(CP_LINK)}" target="_blank" rel="noopener noreferrer sponsored"><div><div class="gb">🚀</div><div class="gt">쿠팡 골드박스<br>오늘의 특가 전체 보기</div><span class="gs">쿠팡에서 보기 ›</span></div></a>`;
+    $('topCar').innerHTML = html;
+    $('topCar').scrollLeft = 0;
+    $('topDots').innerHTML = [...$('topCar').children].map((_, i) => `<button type="button" data-tdot="${i}" aria-label="${i + 1}번째"></button>`).join('');
     $('topDots').innerHTML = list.map((_, i) => `<button type="button" data-tdot="${i}" aria-label="${i + 1}번째"></button>`).join('');
     topDots();
     if (!topTimer) topTimer = setInterval(() => { if (!topHold && !document.hidden && !$('topSec').hidden) topGo(1, true); }, 5000);
@@ -1040,6 +1082,8 @@
     if (ys && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); st.ytSel = +ys.dataset.ysel; st.ytPlay = true; renderYt(); $('ytPlayer').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
     if (e.target.closest('[data-ytplay]')) { st.ytPlay = true; renderYt(); return; }
     const tn = e.target.closest('[data-top]'); if (tn) { topGo(+tn.dataset.top, true); return; }
+    const bn = e.target.closest('[data-board]'); if (bn) { const n = $('topBoards').children.length || 1; topBoard = (topBoard + +bn.dataset.board + n) % n; renderTop(); return; }
+    const bp = e.target.closest('[data-bpick]'); if (bp) { topBoard = +bp.dataset.bpick; renderTop(); return; }
     const td = e.target.closest('[data-tdot]'); if (td) { topGo(0, false, +td.dataset.tdot); return; }
     if (y) { st.yt = y.dataset.yt; st.ytSel = 0; st.ytPlay = false; renderYt(); if (y.tagName === 'A') { e.preventDefault(); $('ytSec').scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
     const ct = e.target.closest('[data-cat]'); if (ct) { st.cat = ct.dataset.cat; renderLower(); return; }
