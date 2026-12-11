@@ -251,6 +251,7 @@
   .ytsec { border: 2px solid var(--brand); }
   /* 오늘의 핫딜 TOP 5 */
   .topsec .sec-h { flex-wrap: wrap; }
+  #ytSec .sec-h { align-items: center; }
   .tnav { margin-left: auto; display: flex; gap: 6px; }
   .tnav button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line, #ddd); background: var(--card, #fff); color: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
   .tnav button:hover { background: var(--brand); color: #fff; border-color: var(--brand); }
@@ -428,7 +429,7 @@
     .layout { gap: 12px; padding-top: 10px; }
     #ytSec { order: 1; } #ytBridge { order: 2; } #topSec { order: 3; } #mainPanel { order: 4; } #travelSec { order: 4; } .side > section:not(#ytSec) { order: 5; }
     #ytSec { padding: 14px 12px; }
-    #ytSec .sec-h { margin-bottom: 8px; } #ytInfo { display: none; }
+    #ytSec .sec-h { margin-bottom: 8px; flex-wrap: wrap; } #ytSec .sec-h small { display: none; } #ytInfo { display: none; }
     #ytTabs { margin-bottom: 10px !important; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     /* 대표 영상은 화면 가득, 설명은 제목만 짧게 */
     .ytplayer { margin-bottom: 10px; }
@@ -560,7 +561,7 @@
 
   <aside class="side">
     <section class="panel pad ytsec" id="ytSec">
-      <h2 class="sec-h">📺 <span class="m-only">핫딜장인 </span>유튜브 차트<small class="m-only">지금 뜨는 영상</small></h2>
+      <h2 class="sec-h">📺 <span class="m-only">핫딜장인 </span>유튜브 차트<small class="m-only">지금 뜨는 영상</small><span class="tnav"><span class="tpage" id="ytPage"></span><button type="button" data-ytstep="-1" aria-label="이전 차트">‹</button><button type="button" data-ytstep="1" aria-label="다음 차트">›</button></span></h2>
       <div class="hint" id="ytInfo" style="margin:-6px 0 10px"></div>
       <div class="chips" id="ytTabs" style="margin-bottom:12px"></div>
       <div class="ytplayer" id="ytPlayer"></div>
@@ -1101,6 +1102,8 @@
     const demo = vr.demo ? '<span class="tag demo">예시</span> ' : '';
     const at = cur[0] === 'subs' ? vr.subsAt : vr.updatedAt;
     $('ytInfo').innerHTML = `${demo}${desc}${at ? ' · ' + ago(at) + ' 갱신' : ''} · YouTube 제공`;
+    $('ytPage').textContent = (tabs.indexOf(cur) + 1) + ' / ' + tabs.length;
+    window._ytTabs = tabs.map((t) => t[0]); window._ytCur = cur[0];
     const isSubs = cur[0] === 'subs';
     $('ytList').classList.toggle('chs', isSubs);
     $('ytList').classList.toggle('vert', cur[0] === 'shorts');
@@ -1207,6 +1210,7 @@
     if (ys && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); st.ytSel = +ys.dataset.ysel; st.ytPlay = true; renderYt(); $('ytPlayer').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
     if (e.target.closest('[data-ytplay]')) { st.ytPlay = true; renderYt(); return; }
     const tn = e.target.closest('[data-top]'); if (tn) { topGo(+tn.dataset.top, true); return; }
+    const ysb = e.target.closest('[data-ytstep]'); if (ysb) { const ids = window._ytTabs || []; const cur = Math.max(0, ids.indexOf(window._ytCur)); st.yt = ids[(cur + +ysb.dataset.ytstep + ids.length) % ids.length]; st.ytSel = 0; st.ytPlay = false; renderYt(); const on = document.querySelector('#ytTabs .on'), bar = $('ytTabs'); if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2; return; }
     const bn = e.target.closest('[data-board]'); if (bn) { const n = $('topBoards').children.length || 1; topBoard = (topBoard + +bn.dataset.board + n) % n; renderTop(); return; }
     const bp = e.target.closest('[data-bpick]'); if (bp) { topBoard = +bp.dataset.bpick; renderTop(); return; }
     const td = e.target.closest('[data-tdot]'); if (td) { topGo(0, false, +td.dataset.tdot); return; }
