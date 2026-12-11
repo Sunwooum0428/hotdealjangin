@@ -65,6 +65,9 @@
     padding: 11px 14px 9px; text-decoration: none; cursor: pointer; white-space: nowrap; opacity: .92; }
   .menubar button:hover, .menubar a:hover { opacity: 1; }
   .menubar .on { border-bottom-color: var(--pop); opacity: 1; }
+  .menubar button, .menubar a { display: inline-flex; align-items: center; gap: 7px; }
+  .menubar .mi { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 9px; background: var(--c, #fff); font-style: normal; font-size: 15px; line-height: 1; box-shadow: 0 1px 3px rgba(0,0,0,.18); transition: transform .15s; }
+  .menubar button:hover .mi, .menubar a:hover .mi, .menubar .on .mi { transform: translateY(-2px) scale(1.08); }
   .ticker { border-bottom: 1px solid var(--line); }
   .ticker .wrap { display: flex; align-items: center; gap: 10px; height: 42px; font-size: 14px; }
   .ticker em { flex: 0 0 auto; font-style: normal; font-weight: 800; font-size: 12px; background: var(--accent-soft); color: var(--accent); padding: 2px 8px; border-radius: 6px; }
@@ -367,7 +370,8 @@
     .logo { font-size: 34px; }
     .search { width: 100%; flex: none; height: 48px; }
     .menubar .wrap { justify-content: flex-start; }
-    .menubar button, .menubar a { font-size: 14px; padding: 10px 11px 8px; }
+    .menubar button, .menubar a { font-size: 14px; padding: 10px 11px 8px; gap: 5px; }
+    .menubar .mi { width: 22px; height: 22px; font-size: 13px; border-radius: 7px; }
     .live { color: rgba(255,255,255,.85); }
     .quick { justify-content: flex-start; }
     .links { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
@@ -397,15 +401,15 @@
     </div>
   </div></div>
   <nav class="menubar" aria-label="메인 메뉴"><div class="wrap">
-    <button type="button" data-go="all">핫딜보기</button>
-    <button type="button" data-go="coupang">쿠팡 특가</button>
-    <button type="button" data-go="linkprice">11번가 특가</button>
-    <button type="button" data-go="drop">가격하락</button>
-    <button type="button" data-go="compare">가격비교</button>
-    <a href="#ytSec">유튜브 차트</a>
-    <a href="#catSec">카테고리</a>
-    <a href="#travelSec">여행 핫딜</a>
-    <a href="#boardSec">커뮤니티별</a>
+    <button type="button" data-go="all"><i class="mi" style="--c:#ffe066">🛒</i>핫딜보기</button>
+    <button type="button" data-go="coupang"><i class="mi" style="--c:#ffc9c9">🚀</i>쿠팡 특가</button>
+    <button type="button" data-go="linkprice"><i class="mi" style="--c:#ffd8e8">🏷️</i>11번가 특가</button>
+    <button type="button" data-go="drop"><i class="mi" style="--c:#d0ebff">📉</i>가격하락</button>
+    <button type="button" data-go="compare"><i class="mi" style="--c:#d3f9d8">💰</i>가격비교</button>
+    <a href="#ytSec"><i class="mi" style="--c:#ffe3e3">📺</i>유튜브 차트</a>
+    <a href="#catSec"><i class="mi" style="--c:#e5dbff">🗂️</i>카테고리</a>
+    <a href="#travelSec"><i class="mi" style="--c:#c5f6fa">✈️</i>여행 핫딜</a>
+    <a href="#boardSec"><i class="mi" style="--c:#fff3bf">🗞️</i>커뮤니티별</a>
   </div></nav>
   <div class="ticker"><div class="wrap"><em>실시간 하락</em><a id="tick" target="_blank" rel="noopener noreferrer sponsored"></a></div></div>
   <div class="wrap">
