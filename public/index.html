@@ -260,6 +260,7 @@
   .tboards button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
   .tc.tgold { display: grid; place-items: center; text-align: center; background: linear-gradient(135deg, #c92a2a, #ff8787); }
   .tc.tgold::after { display: none; }
+  .tc.tsoon { background: linear-gradient(135deg, #ff7a00, #ffb347); } .tc.tsoon .gs { color: #e8590c; }
   .tc.tgold .gb { font-size: 54px; } .tc.tgold .gt { margin-top: 8px; font-size: 19px; font-weight: 900; line-height: 1.35; } .tc.tgold .gs { margin-top: 10px; display: inline-block; padding: 8px 16px; border-radius: 999px; background: #fff; color: #c92a2a; font-weight: 900; font-size: 14px; }
   .topcar { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 24px) / 3); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; }
   .topcar::-webkit-scrollbar { display: none; }
@@ -909,19 +910,21 @@
     return st.deals.filter((d) => d.source === src && d.thumb).slice(0, 5);
   }
   function topBoards() {
-    const b = [{ id: 'top', tab: '🏆 TOP 5', title: '🏆 오늘의 핫딜 TOP 5', sub: '반응 좋고 많이 깎인 딜만 골랐어요', list: pickTop(), rank: true }];
+    const b = [];
+    const top = pickTop();
+    if (top.length >= 3) b.push({ id: 'top', tab: '🏆 핫딜 TOP 5', title: '🏆 오늘의 핫딜 TOP 5', sub: '반응 좋고 많이 깎인 딜만 골랐어요', list: top, rank: true });
     const cp = pickCoupang();
     if (cp.length || CP_LINK) b.push({ id: 'coupang', tab: '🚀 쿠팡', title: '🚀 쿠팡 핫딜', sub: '지금 올라온 쿠팡 특가', list: cp, gold: !!CP_LINK });
-    const ali = pickFeed('ali');
-    if (ali.length >= 3) b.push({ id: 'ali', tab: '🌏 알리', title: '🌏 알리 특가', sub: '한국 배송되는 인기 할인 상품', list: ali });
     const lp = pickFeed('linkprice');
     if (lp.length >= 3) b.push({ id: 'linkprice', tab: '🏷️ 11번가', title: '🏷️ 11번가 특가', sub: '오늘의 11번가 할인 상품', list: lp });
+    const ali = pickFeed('ali');
+    b.push({ id: 'ali', tab: '🌏 알리', title: '🌏 알리 특가', sub: '한국 배송되는 인기 할인 상품', list: ali, soon: ali.length < 3 });
     return b;
   }
   let topTimer = null, topHold = false, topBoard = 0;
   function renderTop() {
-    const boards = topBoards().filter((b) => b.list.length >= 3 || b.gold);
-    $('topSec').hidden = !boards.length || boards[0].id !== 'top';
+    const boards = topBoards().filter((b) => b.list.length >= 3 || b.gold || b.soon);
+    $('topSec').hidden = boards.length < 2;
     if ($('topSec').hidden) return;
     if (topBoard >= boards.length) topBoard = 0;
     const bd = boards[topBoard];
@@ -940,6 +943,7 @@
         <div class="tb"><div class="tt">${esc(d.title)}</div>${d.price ? `<div class="tp">${won(d.price)}</div>` : ''}
         <div class="ts">${esc(srcName(d.source))}${d.shop && !['coupang', 'linkprice', 'ali'].includes(d.source) ? ' · ' + esc(d.shop) : ''} · ${ago(d.postedAt)}</div></div></a>`;
     }).join('');
+    if (bd.soon) html = `<div class="tc tgold tsoon"><div><div class="gb">🌏</div><div class="gt">알리익스프레스 특가<br>곧 열려요!</div><span class="gs">준비 중</span></div></div>`;
     if (bd.gold) html += `<a class="tc tgold" href="${esc(CP_LINK)}" target="_blank" rel="noopener noreferrer sponsored"><div><div class="gb">🚀</div><div class="gt">쿠팡 골드박스<br>오늘의 특가 전체 보기</div><span class="gs">쿠팡에서 보기 ›</span></div></a>`;
     $('topCar').innerHTML = html;
     $('topCar').scrollLeft = 0;
