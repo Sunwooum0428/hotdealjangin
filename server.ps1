@@ -542,9 +542,21 @@ function Get-YouTubeViral {
     $big = @(foreach ($v in @($r2.items)) { $it = ConvertTo-VideoItem $v; if ($it.views -ge $minViews) { $it } })
     $big = @($big | Sort-Object views -Descending | Select-Object -First 20)
   }
-  $script:Viral = [pscustomobject]@{ hot = $hot; big = $big; minViews = $minViews; bigDays = $bigDays }
+  # 3) 인기 쇼츠: 최근 7일 한국 쇼츠 조회수 상위 (101 유닛). 제목이나 채널명에 한글이 있는 것만 → 해외 쇼츠 제외
+  $shorts = @()
+  try {
+    $after7 = [Uri]::EscapeDataString([DateTime]::UtcNow.AddDays(-7).ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv))
+    $s3 = Get-WebText ("https://www.googleapis.com/youtube/v3/search?part=id&type=video&videoDuration=short&order=viewCount&maxResults=50&regionCode=KR&relevanceLanguage=ko&publishedAfter=$after7&key=$k") | ConvertFrom-Json
+    $sids = @($s3.items | ForEach-Object { $_.id.videoId } | Where-Object { $_ } | Select-Object -Unique)
+    if ($sids.Count) {
+      $r3 = Get-WebText ("https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=$($sids -join ',')&key=$k") | ConvertFrom-Json
+      $shorts = @(foreach ($v in @($r3.items)) { $it = ConvertTo-VideoItem $v; if ($it.short -and ("$($it.title) $($it.channel)" -match '[가-힣]')) { $it } })
+      $shorts = @($shorts | Sort-Object views -Descending | Select-Object -First 30)
+    }
+  } catch { Write-Log "인기 쇼츠 갱신 실패: $($_.Exception.Message)" }
+  $script:Viral = [pscustomobject]@{ hot = $hot; big = $big; shorts = $shorts; minViews = $minViews; bigDays = $bigDays }
   $script:ViralAt = Get-UtcNowIso
-  Write-Log "유튜브 바이럴 $($hot.Count)개, 천만뷰 $($big.Count)개 갱신"
+  Write-Log "유튜브 바이럴 $($hot.Count)개, 천만뷰 $($big.Count)개, 한국 쇼츠 $($shorts.Count)개 갱신"
   # 3) 구독자 TOP 20: 하루 한 번만 (검색 6번 = 약 600 유닛)
   if (-not $script:SubsAt -or ([DateTime]::UtcNow - (ConvertTo-UtcDate $script:SubsAt)).TotalHours -ge 23) {
     try { Update-YouTubeSubs $k } catch { Write-Log "구독자 순위 갱신 실패: $($_.Exception.Message)" }
@@ -615,7 +627,9 @@ function Initialize-DemoViral {
     views = $v; likes = [long]($v / 30); perHour = [long]($v / $h); short = ($i % 3 -eq 2); publishedAt = $now.AddHours(-$h).ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv); url = 'https://www.youtube.com/' } })
   $big = @(for ($i = 0; $i -lt $bigT.Count; $i++) { $v = [long](52000000 / (1 + $i * 0.55)); [pscustomobject]@{ id = "db$i"; title = '[예시] ' + $bigT[$i]; channel = '예시 채널'; thumb = $null
     views = $v; likes = [long]($v / 25); perHour = 0; short = $false; publishedAt = $now.AddDays(-2 - $i * 3).ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv); url = 'https://www.youtube.com/' } })
-  $script:Viral = [pscustomobject]@{ hot = $hot; big = $big; minViews = 10000000; bigDays = 30 }
+  $shorts = @(for ($i = 0; $i -lt 8; $i++) { $v = [long](3600000 / ($i + 1)); [pscustomobject]@{ id = "dsh$i"; title = "[예시] 요즘 뜨는 한국 쇼츠 $($i + 1)"; channel = '예시 채널'; thumb = $null
+    views = $v; likes = [long]($v / 20); perHour = [long]($v / 30); short = $true; publishedAt = $now.AddHours(-30).ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv); url = 'https://www.youtube.com/' } })
+  $script:Viral = [pscustomobject]@{ hot = $hot; big = $big; shorts = $shorts; minViews = 10000000; bigDays = 30 }
   $script:ViralAt = Get-UtcNowIso
   $script:Subs = @(for ($i = 0; $i -lt 20; $i++) { [pscustomobject]@{ id = "ds$i"; title = "[예시] 인기 채널 $($i + 1)"; thumb = $null
     subs = [long](95000000 / (1 + $i * 0.45)); views = [long](3e10 / (1 + $i)); videos = 300 + $i * 40; url = 'https://www.youtube.com/' } })
@@ -836,7 +850,7 @@ if (Test-Path $DataFile) {
     if ($saved.viral -and -not $saved.viral.demo) {
       $script:ViralAt = ConvertTo-IsoString $saved.viral.updatedAt
       $fix = { param($list) @(foreach ($v in @($list)) { if ($v.id) { $v.publishedAt = ConvertTo-IsoString $v.publishedAt; $v } }) }
-      $script:Viral = [pscustomobject]@{ hot = (& $fix $saved.viral.hot); big = (& $fix $saved.viral.big); minViews = $saved.viral.minViews; bigDays = $saved.viral.bigDays }
+      $script:Viral = [pscustomobject]@{ hot = (& $fix $saved.viral.hot); big = (& $fix $saved.viral.big); shorts = (& $fix $saved.viral.shorts); minViews = $saved.viral.minViews; bigDays = $saved.viral.bigDays }
       if ($saved.viral.subsAt -and [int]("0" + $saved.viral.subsVer) -eq $SubsVersion) { $script:SubsAt = ConvertTo-IsoString $saved.viral.subsAt; $script:SubsVer = $SubsVersion; $script:Subs = @($saved.viral.subs | Where-Object { $_.id }) }
     }
     Write-Log "저장된 핫딜 $($Store.Count)건을 불러왔습니다"
@@ -872,7 +886,7 @@ function Get-CompareJson {
 
 function Get-ViralJson {
   $o = [pscustomobject]@{ updatedAt = $script:ViralAt; demo = $script:ViralDemo; minViews = $script:Viral.minViews; bigDays = $script:Viral.bigDays
-    hot = @($script:Viral.hot); big = @($script:Viral.big); subs = @($script:Subs); subsAt = $script:SubsAt; subsVer = $script:SubsVer }
+    hot = @($script:Viral.hot); big = @($script:Viral.big); shorts = @($script:Viral.shorts | Where-Object { $_ }); subs = @($script:Subs); subsAt = $script:SubsAt; subsVer = $script:SubsVer }
   return ConvertTo-Json -InputObject $o -Depth 4 -Compress
 }
 

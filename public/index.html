@@ -1096,7 +1096,7 @@
     const vr = st.viral || {}, tr = st.trend || {};
     const min = Number(vr.minViews) || 1e7, days = vr.bigDays || 30;
     const minTxt = min >= 1e8 ? (min / 1e8) + '억' : min === 1e7 ? '천만' : (min / 1e4) + '만';
-    const seen = new Set(), shorts = [...(vr.hot || []), ...(vr.big || [])].filter((v) => v.short && !seen.has(v.url) && seen.add(v.url))
+    const KO = /[가-힣]/, seen = new Set(), shorts = [...(vr.shorts || []), ...(vr.hot || []), ...(vr.big || [])].filter((v) => v.short && KO.test((v.title || '') + (v.channel || '')) && !seen.has(v.id || v.url) && seen.add(v.id || v.url))
       .sort((x, y) => (y.perHour || 0) - (x.perHour || 0) || (y.views || 0) - (x.views || 0));
     const tabs = [['shorts', '📱 인기 쇼츠', shorts], ['hot', '🔥 지금 바이럴', vr.hot || []], ['big', `👑 ${minTxt}뷰 이상`, vr.big || []], ['subs', '👥 구독자 TOP 20', vr.subs || []]];
     const cur = tabs.find((t) => t[0] === st.yt && (t[2].length || t[0] !== 'shorts')) || tabs[1];
