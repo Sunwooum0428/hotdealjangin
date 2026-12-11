@@ -260,6 +260,8 @@
   .tboards button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
   .tc.tgold { display: grid; place-items: center; text-align: center; background: linear-gradient(135deg, #c92a2a, #ff8787); }
   .tc.tgold::after { display: none; }
+  .tc .tcb { display: inline-block; margin-top: 8px; padding: 5px 11px; border-radius: 999px; background: #fff; color: #c92a2a; font-size: 12px; font-weight: 800; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+  .tc .tcb.lp { color: #ff0038; } .tc .tcb:hover { background: var(--pop); color: #222; }
   .tc.tsoon { background: linear-gradient(135deg, #ff7a00, #ffb347); } .tc.tsoon .gs { color: #e8590c; }
   .tc.tgold .gb { font-size: 54px; } .tc.tgold .gt { margin-top: 8px; font-size: 19px; font-weight: 900; line-height: 1.35; } .tc.tgold .gs { margin-top: 10px; display: inline-block; padding: 8px 16px; border-radius: 999px; background: #fff; color: #c92a2a; font-weight: 900; font-size: 14px; }
   .topcar { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 24px) / 3); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; }
@@ -542,6 +544,11 @@
 (() => {
   // 쿠팡 파트너스 간편 링크(골드박스). 이 링크로 들어간 방문자가 쿠팡에서 사면 수수료가 잡힙니다
   const CP_LINK = 'https://link.coupang.com/a/jmvFjAwuBw';
+  // 링크프라이스 딥링크: 11번가 검색 결과로 보내되 링크프라이스를 거쳐 수수료가 잡히게
+  const LP_AFF = 'A100711551';
+  const lpKw = (t) => String(t || '').replace(/\[[^\]]*\]|\([^)]*\)|[\d,]+원|\d+%|무료|무배|배송/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 3).join(' ');
+  const lpLink = (t) => 'https://click.linkprice.com/click.php?m=11st&a=' + LP_AFF + '&l=9999&l_cd1=3&l_cd2=0&tu=' + encodeURIComponent('https://search.11st.co.kr/Search.tmall?kwd=' + encodeURIComponent(lpKw(t)));
+  const is11 = (d) => /11번가|11st/i.test((d.shop || '') + ' ' + String(d.title || '').slice(0, 10));
   const COLORS = { ppomppu: '#e8590c', ppomppu4: '#f08c00', ruliweb: '#0b7285', clien: '#5f3dc4', coupang: '#c92a2a', ali: '#ff4747', linkprice: '#ff0038' };
   const ICONS = { ppomppu: '🛍️', ppomppu4: '✈️', ruliweb: '🎮', clien: '💻', coupang: '🚀', ali: '🌏', linkprice: '🏷️' };
   const KW_KEY = 'hdm.keywords';
@@ -921,6 +928,12 @@
     b.push({ id: 'ali', tab: '🌏 알리', title: '🌏 알리 특가', sub: '한국 배송되는 인기 할인 상품', list: ali, soon: ali.length < 3 });
     return b;
   }
+  // TOP 카드 아래 제휴 버튼: 11번가 딜은 링크프라이스 경유 11번가 검색, 그 밖의 커뮤니티 딜은 쿠팡 골드박스
+  function tcBtn(d) {
+    if (['coupang', 'linkprice', 'ali'].includes(d.source)) return '';
+    if (is11(d)) return `<span class="tcb lp" role="link" tabindex="0" data-lp="${esc(d.title)}">🏷️ 11번가에서 보기</span>`;
+    return CP_LINK ? '<span class="tcb" role="link" tabindex="0" data-cp="1">🚀 쿠팡 특가 보기</span>' : '';
+  }
   let topTimer = null, topHold = false, topBoard = 0;
   function renderTop() {
     const boards = topBoards().filter((b) => b.list.length >= 3 || b.gold || b.soon);
@@ -941,7 +954,7 @@
         ${d.thumb ? img(d.thumb) : `<div class="nothumb">${ICONS[d.source] || '🛒'}</div>`}
         <span class="tr">${bd.rank ? 'TOP ' + (i + 1) : esc(d.shop || srcName(d.source))}</span>${why ? `<span class="tw">${esc(why)}</span>` : ''}
         <div class="tb"><div class="tt">${esc(d.title)}</div>${d.price ? `<div class="tp">${won(d.price)}</div>` : ''}
-        <div class="ts">${esc(srcName(d.source))}${d.shop && !['coupang', 'linkprice', 'ali'].includes(d.source) ? ' · ' + esc(d.shop) : ''} · ${ago(d.postedAt)}</div></div></a>`;
+        <div class="ts">${esc(srcName(d.source))}${d.shop && !['coupang', 'linkprice', 'ali'].includes(d.source) ? ' · ' + esc(d.shop) : ''} · ${ago(d.postedAt)}</div>${tcBtn(d)}</div></a>`;
     }).join('');
     if (bd.soon) html = `<div class="tc tgold tsoon"><div><div class="gb">🌏</div><div class="gt">알리익스프레스 특가<br>곧 열려요!</div><span class="gs">준비 중</span></div></div>`;
     if (bd.gold) html += `<a class="tc tgold" href="${esc(CP_LINK)}" target="_blank" rel="noopener noreferrer sponsored"><div><div class="gb">🚀</div><div class="gt">쿠팡 골드박스<br>오늘의 특가 전체 보기</div><span class="gs">쿠팡에서 보기 ›</span></div></a>`;
@@ -1078,6 +1091,8 @@
   document.addEventListener('click', (e) => {
     const cpb = e.target.closest('[data-cp]');
     if (cpb) { e.preventDefault(); e.stopPropagation(); window.open(CP_LINK, '_blank', 'noopener'); return; }
+    const lpb = e.target.closest('[data-lp]');
+    if (lpb) { e.preventDefault(); e.stopPropagation(); window.open(lpLink(lpb.dataset.lp), '_blank', 'noopener'); return; }
     const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go, !g.classList.contains('tab')); return; }
     const c = e.target.closest('[data-f]'); if (c) { go(c.dataset.f, false); return; }
     const cf = e.target.closest('[data-cf]'); if (cf) { st.cmpF = cf.dataset.cf; st.shown = PAGE; renderMain(); return; }
