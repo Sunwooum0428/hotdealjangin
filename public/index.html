@@ -308,7 +308,7 @@
     /* 좁은 화면: 오른쪽 칸이 아래로 내려가지 않게 TOP 5 → 유튜브 차트 → 핫딜 목록 → 나머지 순서로 */
     .layout { display: flex; flex-direction: column; gap: 18px; }
     .layout > main, .layout > .side { display: contents; }
-    #topSec { order: 1; } #ytSec { order: 2; } #mainPanel { order: 3; } .side > section:not(#ytSec) { order: 4; }
+    #topSec { order: 1; } #ytSec { order: 2; } #mainPanel { order: 3; } #travelSec { order: 3; } .side > section:not(#ytSec) { order: 4; }
     /* 휴대폰: 영상은 처음 6개만, 나머지는 '더 보기'로 */
     .ytgrid:not(.all) > :nth-child(n+7) { display: none; }
     #ytMore { display: block; }
@@ -462,6 +462,33 @@
       <button class="more" id="more" type="button" hidden>더 보기</button>
       <div style="height:6px"></div>
     </section>
+  <section class="panel pad" id="travelSec">
+    <h2 class="sec-h">✈️ 해외여행 · 숙소 핫딜 <small>항공권, 호텔, 여행 특가 모음</small></h2>
+    <div class="travel">
+      <div>
+        <div class="cath">커뮤니티에 올라온 여행 핫딜</div>
+        <div id="travelDeals"></div>
+      </div>
+      <div>
+        <div class="cath">여행사 특가 바로가기</div>
+        <div class="partners">
+          <a class="pc" href="https://click.linkprice.com/click.php?m=klook&amp;a=A100711551&amp;l=9999&amp;l_cd1=3&amp;l_cd2=0&amp;tu=https%3A%2F%2Fwww.klook.com%2Fko%2Ftetris%2Fpromo%2Flinkprice%2F" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#ff5b00">K</i><div><b>클룩 할인코드</b><span>입장권, 투어, 교통패스 특가</span></div></a>
+          <a class="pc" href="https://click.linkprice.com/click.php?m=klook&amp;a=A100711551&amp;l=9999&amp;l_cd1=3&amp;l_cd2=0&amp;tu=https%3A%2F%2Fwww.klook.com%2Fko%2Fdestination%2Fc29-osaka%2F" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#ff5b00">🎢</i><div><b>클룩 오사카</b><span>유니버설, 주유패스</span></div></a>
+          <a class="pc" href="https://click.linkprice.com/click.php?m=klook&amp;a=A100711551&amp;l=9999&amp;l_cd1=3&amp;l_cd2=0&amp;tu=https%3A%2F%2Fwww.klook.com%2Fko%2Fdestination%2Fc28-tokyo%2F" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#ff5b00">🗼</i><div><b>클룩 도쿄</b><span>디즈니, 스카이트리</span></div></a>
+          <a class="pc" href="https://click.linkprice.com/click.php?m=klook&amp;a=A100711551&amp;l=9999&amp;l_cd1=3&amp;l_cd2=0&amp;tu=https%3A%2F%2Fwww.klook.com%2Fko%2Fesim%2F" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#ff5b00">📶</i><div><b>클룩 eSIM</b><span>해외 데이터 유심</span></div></a>
+          <a class="pc" href="https://www.agoda.com/ko-kr/deals" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#5392f9">A</i><div><b>아고다</b><span>호텔 특가, 할인 쿠폰</span></div></a>
+          <a class="pc" href="https://kr.trip.com/sale/deals/" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#287dfa">T</i><div><b>트립닷컴</b><span>항공, 호텔 프로모션</span></div></a>
+          <a class="pc" href="https://www.booking.com/deals/index.ko.html" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#003580">B</i><div><b>부킹닷컴</b><span>호텔 특가</span></div></a>
+          <a class="pc" href="https://kr.hotels.com/" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#d32f2f">H</i><div><b>호텔스닷컴</b><span>회원 할인가</span></div></a>
+          <a class="pc" href="https://www.expedia.co.kr/" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#191e3b">E</i><div><b>익스피디아</b><span>항공 + 호텔 묶음</span></div></a>
+          <a class="pc" href="https://www.myrealtrip.com/" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#2b96ed">M</i><div><b>마이리얼트립</b><span>투어, 숙소, 항공</span></div></a>
+          <a class="pc" href="https://nol.yanolja.com/" target="_blank" rel="noopener noreferrer"><i style="background:#ff3478">N</i><div><b>NOL (야놀자)</b><span>국내외 숙소 특가</span></div></a>
+          <a class="pc" href="https://flight.naver.com/" target="_blank" rel="noopener noreferrer"><i style="background:#03c75a">✈</i><div><b>네이버 항공권</b><span>항공권 최저가 비교</span></div></a>
+          <a class="pc" href="https://www.skyscanner.co.kr/" target="_blank" rel="noopener noreferrer"><i style="background:#0062e3">S</i><div><b>스카이스캐너</b><span>어디든지 최저가</span></div></a>
+        </div>
+      </div>
+    </div>
+  </section>
   </main>
 
   <aside class="side">
@@ -492,33 +519,6 @@
     <div id="catRows"></div>
   </section>
 
-  <section class="panel pad" id="travelSec">
-    <h2 class="sec-h">✈️ 해외여행 · 숙소 핫딜 <small>항공권, 호텔, 여행 특가 모음</small></h2>
-    <div class="travel">
-      <div>
-        <div class="cath">커뮤니티에 올라온 여행 핫딜</div>
-        <div id="travelDeals"></div>
-      </div>
-      <div>
-        <div class="cath">여행사 특가 바로가기</div>
-        <div class="partners">
-          <a class="pc" href="https://click.linkprice.com/click.php?m=klook&amp;a=A100711551&amp;l=9999&amp;l_cd1=3&amp;l_cd2=0&amp;tu=https%3A%2F%2Fwww.klook.com%2Fko%2Ftetris%2Fpromo%2Flinkprice%2F" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#ff5b00">K</i><div><b>클룩 할인코드</b><span>입장권, 투어, 교통패스 특가</span></div></a>
-          <a class="pc" href="https://click.linkprice.com/click.php?m=klook&amp;a=A100711551&amp;l=9999&amp;l_cd1=3&amp;l_cd2=0&amp;tu=https%3A%2F%2Fwww.klook.com%2Fko%2Fdestination%2Fc29-osaka%2F" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#ff5b00">🎢</i><div><b>클룩 오사카</b><span>유니버설, 주유패스</span></div></a>
-          <a class="pc" href="https://click.linkprice.com/click.php?m=klook&amp;a=A100711551&amp;l=9999&amp;l_cd1=3&amp;l_cd2=0&amp;tu=https%3A%2F%2Fwww.klook.com%2Fko%2Fdestination%2Fc28-tokyo%2F" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#ff5b00">🗼</i><div><b>클룩 도쿄</b><span>디즈니, 스카이트리</span></div></a>
-          <a class="pc" href="https://click.linkprice.com/click.php?m=klook&amp;a=A100711551&amp;l=9999&amp;l_cd1=3&amp;l_cd2=0&amp;tu=https%3A%2F%2Fwww.klook.com%2Fko%2Fesim%2F" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#ff5b00">📶</i><div><b>클룩 eSIM</b><span>해외 데이터 유심</span></div></a>
-          <a class="pc" href="https://www.agoda.com/ko-kr/deals" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#5392f9">A</i><div><b>아고다</b><span>호텔 특가, 할인 쿠폰</span></div></a>
-          <a class="pc" href="https://kr.trip.com/sale/deals/" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#287dfa">T</i><div><b>트립닷컴</b><span>항공, 호텔 프로모션</span></div></a>
-          <a class="pc" href="https://www.booking.com/deals/index.ko.html" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#003580">B</i><div><b>부킹닷컴</b><span>호텔 특가</span></div></a>
-          <a class="pc" href="https://kr.hotels.com/" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#d32f2f">H</i><div><b>호텔스닷컴</b><span>회원 할인가</span></div></a>
-          <a class="pc" href="https://www.expedia.co.kr/" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#191e3b">E</i><div><b>익스피디아</b><span>항공 + 호텔 묶음</span></div></a>
-          <a class="pc" href="https://www.myrealtrip.com/" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#2b96ed">M</i><div><b>마이리얼트립</b><span>투어, 숙소, 항공</span></div></a>
-          <a class="pc" href="https://nol.yanolja.com/" target="_blank" rel="noopener noreferrer"><i style="background:#ff3478">N</i><div><b>NOL (야놀자)</b><span>국내외 숙소 특가</span></div></a>
-          <a class="pc" href="https://flight.naver.com/" target="_blank" rel="noopener noreferrer"><i style="background:#03c75a">✈</i><div><b>네이버 항공권</b><span>항공권 최저가 비교</span></div></a>
-          <a class="pc" href="https://www.skyscanner.co.kr/" target="_blank" rel="noopener noreferrer"><i style="background:#0062e3">S</i><div><b>스카이스캐너</b><span>어디든지 최저가</span></div></a>
-        </div>
-      </div>
-    </div>
-  </section>
 
   <section class="panel pad" id="boardSec">
     <h2 class="sec-h">🗞️ 커뮤니티별 핫딜 <small>각 커뮤니티 최신 글</small></h2>
@@ -557,7 +557,8 @@
   const ICONS = { ppomppu: '🛍️', ppomppu4: '✈️', ruliweb: '🎮', clien: '💻', coupang: '🚀', ali: '🌏', linkprice: '🏷️' };
   const KW_KEY = 'hdm.keywords';
   const baseTitle = document.title;
-  const PAGE = 15;   // 처음엔 15개만 보여주고 "더 보기"로 펼침 (아래 유튜브 차트가 금방 보이도록)
+  const PAGE = 10;   // 처음엔 10개만 보여주고 "더 보기"로 20개씩 펼침 (아래 여행 핫딜이 금방 보이도록)
+  const MORE = 20;
   const $ = (id) => document.getElementById(id);
 
   const st = { deals: [], drops: [], priceInfo: {}, trend: { items: [] }, viral: {}, yt: 'hot', compare: {}, cmpMap: {}, cmpF: 'all', sources: [], filter: 'all', q: '', sort: 'new', cat: '전체',
@@ -851,6 +852,7 @@
     }
     $('list').innerHTML = html;
     $('more').hidden = total <= st.shown;
+    $('more').textContent = `더 보기 (${Math.min(MORE, total - st.shown)}개 더 · 남은 ${Math.max(0, total - st.shown)}개)`;
   }
 
   /* ---------- 오른쪽 사이드 ---------- */
@@ -1116,7 +1118,7 @@
   $('q').addEventListener('input', (e) => { st.q = e.target.value; st.shown = PAGE; renderMain(); });
   $('searchForm').addEventListener('submit', (e) => { e.preventDefault(); $('mainPanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('sort').addEventListener('change', (e) => { st.sort = e.target.value; renderMain(); });
-  $('more').addEventListener('click', () => { st.shown += PAGE; renderMain(); });
+  $('more').addEventListener('click', () => { st.shown += MORE; renderMain(); });
   $('ytMore').addEventListener('click', () => { const open = $('ytList').classList.toggle('all'); $('ytMore').textContent = open ? '접기' : '영상 더 보기'; });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { st.unread = 0; document.title = baseTitle; } });
 
