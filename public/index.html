@@ -489,6 +489,8 @@
         <div class="cath">여행사 특가 바로가기</div>
         <div class="partners">
           <a class="pc" href="https://click.linkprice.com/click.php?m=hcombine2&amp;a=A100711551&amp;l=9999&amp;l_cd1=3&amp;l_cd2=0&amp;tu=https%3A%2F%2Fwww.hotelscombined.co.kr%2F" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#ff6f00">H</i><div><b>호텔스컴바인</b><span>호텔 최저가 한 번에 비교</span></div></a>
+          <a class="pc" href="https://click.linkprice.com/click.php?m=myrealtrip&amp;a=A100711551&amp;l=9999&amp;l_cd1=3&amp;l_cd2=0&amp;tu=https%3A%2F%2Fwww.myrealtrip.com%2Fmysim" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#2b96ed">📶</i><div><b>해외 eSIM</b><span>마이리얼트립 해외이심</span></div></a>
+          <a class="pc" href="https://click.linkprice.com/click.php?m=myrealtrip&amp;a=A100711551&amp;l=9999&amp;l_cd1=3&amp;l_cd2=0&amp;tu=https%3A%2F%2Fwww.myrealtrip.com%2Fpromotions%2Fnow" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#2b96ed">🔥</i><div><b>마이리얼트립 지금특가</b><span>이번 주 여행 할인</span></div></a>
           <a class="pc" href="https://click.linkprice.com/click.php?m=klook&amp;a=A100711551&amp;l=9999&amp;l_cd1=3&amp;l_cd2=0&amp;tu=https%3A%2F%2Fwww.klook.com%2Fko%2Ftetris%2Fpromo%2Flinkprice%2F" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#ff5b00">K</i><div><b>클룩 할인코드</b><span>입장권, 투어, 교통패스 특가</span></div></a>
           <a class="pc" href="https://click.linkprice.com/click.php?m=klook&amp;a=A100711551&amp;l=9999&amp;l_cd1=3&amp;l_cd2=0&amp;tu=https%3A%2F%2Fwww.klook.com%2Fko%2Fdestination%2Fc29-osaka%2F" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#ff5b00">🎢</i><div><b>클룩 오사카</b><span>유니버설, 주유패스</span></div></a>
           <a class="pc" href="https://click.linkprice.com/click.php?m=klook&amp;a=A100711551&amp;l=9999&amp;l_cd1=3&amp;l_cd2=0&amp;tu=https%3A%2F%2Fwww.klook.com%2Fko%2Fdestination%2Fc28-tokyo%2F" target="_blank" rel="noopener noreferrer sponsored"><i style="background:#ff5b00">🗼</i><div><b>클룩 도쿄</b><span>디즈니, 스카이트리</span></div></a>
@@ -1079,10 +1081,11 @@
     $('destChips').innerHTML = DESTS.map(([e, n], i) => `<button type="button" class="${i === destPick ? 'on' : ''}" data-dest="${i}">${e} ${n}</button>`).join('');
     const n = DESTS[destPick][1];
     const go = [
-      ['✈️', `${n} 최저가 항공`, '마이리얼트립 항공권 비교', lpGo('myrealtrip', 'https://flights.myrealtrip.com/')],
       ['🏨', `${n} 최저가 호텔`, '호텔스컴바인 가격 비교', lpGo('hcombine2', 'https://www.hotelscombined.co.kr/hotels')],
+      n === '제주' ? ['🏡', '제주 숙소 특가', 'NOL(야놀자) 국내 숙소', lpGo('yanolja', 'https://nol.yanolja.com/')]
+        : ['📶', `${n} eSIM`, '마이리얼트립 해외이심', lpGo('myrealtrip', 'https://www.myrealtrip.com/mysim')],
       ['🎫', `${n} 입장권 · 투어`, '클룩 할인 상품', lpGo('klook', 'https://www.klook.com/ko/search/result/?query=' + encodeURIComponent(n))],
-      ['📶', n === '제주' ? '국내 여행 숙소' : `${n} eSIM · 유심`, n === '제주' ? 'NOL(야놀자) 숙소 특가' : '유심사 데이터', n === '제주' ? lpGo('yanolja', 'https://nol.yanolja.com/') : lpGo('usimsa', 'https://www.usimsa.com/')],
+      ['✈️', `${n} 항공권`, '마이리얼트립 항공권 비교', lpGo('myrealtrip', 'https://flights.myrealtrip.com/')],
     ];
     $('destGo').innerHTML = go.map(([i, t, s, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer sponsored"><i>${i}</i><div><b>${esc(t)}</b><span>${esc(s)} ›</span></div></a>`).join('');
   }
