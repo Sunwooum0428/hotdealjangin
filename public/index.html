@@ -406,6 +406,47 @@
     .banner .t2 { font-size: 16px; }
     .grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
   }
+  .bridge, .m-only { display: none; }
+  /* ===== 휴대폰 첫 화면: 영상 → (연결 띠) → TOP 핫딜 → 핫딜 목록 ===== */
+  @media (max-width: 900px) {
+    .band { padding: 10px 0 12px; }
+    .topbar { flex-direction: row; align-items: center; gap: 10px; }
+    .logo { font-size: 24px; gap: 4px; } .logo svg { width: 26px; height: 26px; }
+    .search { flex: 1 1 auto; width: auto; height: 42px; }
+    .live { position: static; justify-content: flex-start; width: auto; margin: 0 0 6px; font-size: 11px; }
+    .quick, .links { display: none; }
+    .m-only { display: inline; }
+    .top { padding-bottom: 0; margin-bottom: 0; }
+    .logo { font-size: 28px; } .logo svg { width: 30px; height: 30px; }
+    .bridge em { font-style: normal; font-weight: 900; color: var(--pop); }
+    .layout { gap: 12px; padding-top: 10px; }
+    #ytSec { order: 1; } #ytBridge { order: 2; } #topSec { order: 3; } #mainPanel { order: 4; } #travelSec { order: 4; } .side > section:not(#ytSec) { order: 5; }
+    #ytSec { padding: 14px 12px; }
+    #ytSec .sec-h { margin-bottom: 8px; } #ytInfo { display: none; }
+    #ytTabs { margin-bottom: 10px !important; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    /* 대표 영상은 화면 가득, 설명은 제목만 짧게 */
+    .ytplayer { margin-bottom: 10px; }
+    .ytp { gap: 8px; }
+    .ytp .scr { border-radius: 12px; }
+    .ytp .nfo { display: flex; align-items: center; gap: 8px; }
+    .ytp .nfo .rkb { margin: 0; flex: 0 0 auto; }
+    .ytp .nfo h3 { margin: 0; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .ytp .nfo > :not(.rkb):not(h3) { display: none; }
+    /* 나머지 영상은 쇼츠처럼 세로 카드로 옆으로 넘기기 */
+    .ytgrid, .ytgrid.chs { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 34%; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 2px; }
+    .ytgrid::-webkit-scrollbar { display: none; }
+    .ytgrid:not(.all) > :nth-child(n+7) { display: block; }
+    .ytgrid > * { scroll-snap-align: start; }
+    .ytgrid .vc .th { aspect-ratio: 9 / 14; border-radius: 12px; }
+    .ytgrid .vc .t { font-size: 12px; -webkit-line-clamp: 2; }
+    .ytgrid .vc .m, .ytgrid .vc .s { display: none; }
+    .ytgrid.chs { grid-auto-columns: 40%; }
+    #ytMore { display: none !important; }
+    /* 영상 아래 연결 띠: 자연스럽게 핫딜로 */
+    .bridge { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-radius: 14px; background: linear-gradient(90deg, var(--brand), #ff6b6b); color: #fff; text-decoration: none; font-size: 13px; box-shadow: 0 4px 14px rgba(123,47,247,.25); }
+    .bridge b { flex: 0 0 auto; padding: 6px 10px; border-radius: 999px; background: var(--pop); color: #222; font-size: 12px; font-weight: 900; animation: nudge 1.6s ease-in-out infinite; }
+    @keyframes nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+  }
 </style>
 </head>
 <body>
@@ -513,13 +554,14 @@
 
   <aside class="side">
     <section class="panel pad ytsec" id="ytSec">
-      <h2 class="sec-h">📺 유튜브 차트</h2>
+      <h2 class="sec-h">📺 <span class="m-only">핫딜장인 </span>유튜브 차트<small class="m-only">지금 뜨는 영상</small></h2>
       <div class="hint" id="ytInfo" style="margin:-6px 0 10px"></div>
       <div class="chips" id="ytTabs" style="margin-bottom:12px"></div>
       <div class="ytplayer" id="ytPlayer"></div>
       <div class="ytgrid" id="ytList"></div>
       <button class="btn" id="ytMore" type="button">영상 더 보기</button>
     </section>
+    <a class="bridge" id="ytBridge" href="#topSec"><span><em>핫딜장인</em>이 고른 오늘의 최저가 🔥</span><b>핫딜 보기 ↓</b></a>
 
     <section class="panel pad">
       <h2 class="ptitle">⚡ 방금 올라온 핫딜</h2>
