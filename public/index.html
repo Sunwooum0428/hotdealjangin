@@ -419,7 +419,10 @@
     .band { padding: 10px 0 12px; }
     .topbar { flex-direction: row; align-items: center; gap: 10px; }
     .logo { font-size: 24px; gap: 4px; } .logo svg { width: 26px; height: 26px; }
-    .search { flex: 1 1 auto; width: auto; height: 42px; }
+    .topbar { justify-content: flex-start; }
+    .logo { flex: 0 0 auto; }
+    .search { flex: 1 1 0; min-width: 0; width: auto; max-width: none; height: 42px; }
+    .search input { min-width: 0; width: 100%; }
     .live { position: static; justify-content: flex-start; width: auto; margin: 0 0 6px; font-size: 11px; }
     .quick, .links { display: none; }
     .m-only { display: inline; }
