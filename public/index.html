@@ -159,6 +159,7 @@
   .cpempty { display: grid; gap: 12px; justify-items: center; } .cpempty .btn { padding: 10px 22px; }
   .cpempty small { color: var(--muted); font-size: 12px; }
   .cpbtn:hover { background: #c92a2a; color: #fff; border-color: #c92a2a; }
+  .trbtn { border-color: #a5d8ff; background: #e7f5ff; color: #1864ab; } .trbtn:hover { background: #1c7ed6; border-color: #1c7ed6; color: #fff; }
   .tag.low { background: #2f9e44; } .tag.rocket { background: #4c6ef5; } .tag.demo { background: #868e96; }
   .tag.drop { background: var(--down); }
 
@@ -340,6 +341,16 @@
   .vc .m b { color: var(--err); }
   .vc:hover .t { color: var(--accent); }
   .travel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 18px; }
+  .dest { margin: 0 0 16px; padding: 14px; border-radius: 14px; background: linear-gradient(135deg, #e7f5ff, #f3f0ff); }
+  .dest-q { font-weight: 800; font-size: 16px; margin-bottom: 10px; } .dest-q small { font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 6px; }
+  .dest-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+  .dest-chips button { flex: 0 0 auto; padding: 7px 12px; border-radius: 999px; border: 1px solid #d0bfff; background: #fff; color: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .dest-chips button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .dest-go { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .dest-go a { display: flex; gap: 8px; align-items: center; padding: 10px; border-radius: 12px; background: #fff; color: inherit; text-decoration: none; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .dest-go a:hover { box-shadow: 0 3px 10px rgba(123,47,247,.25); }
+  .dest-go i { font-style: normal; font-size: 22px; } .dest-go b { display: block; font-size: 13px; } .dest-go span { font-size: 11px; color: var(--muted); }
+  @media (max-width: 760px) { .dest-go { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .partners { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; align-content: start; }
   .pc { display: flex; gap: 10px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 12px; text-decoration: none; background: var(--card); }
   .pc:hover { border-color: var(--accent); }
@@ -464,6 +475,11 @@
     </section>
   <section class="panel pad" id="travelSec">
     <h2 class="sec-h">✈️ 해외여행 · 숙소 핫딜 <small>항공권, 호텔, 여행 특가 모음</small></h2>
+    <div class="dest">
+      <div class="dest-q">어디로 떠나세요? <small>여행지를 고르면 최저가 검색으로 바로 가요</small></div>
+      <div class="dest-chips" id="destChips"></div>
+      <div class="dest-go" id="destGo"></div>
+    </div>
     <div class="travel">
       <div>
         <div class="cath">커뮤니티에 올라온 여행 핫딜</div>
@@ -785,7 +801,7 @@
           ${d.shop && d.source !== 'coupang' ? `<span>· ${esc(d.shop)}</span>` : ''}
           ${d.category ? `<span>· ${esc(d.category)}</span>` : ''}
           <span>· ${ago(d.postedAt)}</span>
-          ${CP_LINK && !['coupang', 'linkprice', 'ali'].includes(d.source) ? '<span class="cpbtn" role="link" tabindex="0" data-cp="1">🚀 쿠팡 특가 보기</span>' : ''}
+          ${['coupang', 'linkprice', 'ali'].includes(d.source) ? '' : isTravel(d) ? (([n, u]) => `<span class="cpbtn trbtn" role="link" tabindex="0" data-tr="${esc(u)}">${n}</span>`)(trBtn(d)) : CP_LINK ? '<span class="cpbtn" role="link" tabindex="0" data-cp="1">🚀 쿠팡 특가 보기</span>' : ''}
         </div>
       </div>
     </a>`;
@@ -1045,6 +1061,31 @@
 
   /* ---------- 하단부 ---------- */
   const TRAVEL_RE = /항공|비행기|호텔|숙박|숙소|리조트|여행|투어|패키지|렌터카|렌트카|크루즈|아고다|트립닷컴|익스피디아|호텔스닷컴|부킹닷컴|야놀자|여기어때|에어텔|이심|eSIM|유심|면세/i;
+  const NOT_TRAVEL = /김치|육수|수건|타월|침구|베개|이불|매트리스|샴푸|바디|어댑터|충전기|케이블|밀키트|라면/;
+  const isTravel = (d) => TRAVEL_RE.test(d.title || '') && !NOT_TRAVEL.test(d.title || '');
+  // 여행 글 옆 제휴 버튼: 항공 → 마이리얼트립 항공, 숙소 → 호텔스컴바인, 그 밖(투어·입장권·eSIM 등) → 클룩 검색
+  const lpGo = (m, u) => 'https://click.linkprice.com/click.php?m=' + m + '&a=' + LP_AFF + '&l=9999&l_cd1=3&l_cd2=0&tu=' + encodeURIComponent(u);
+  function trBtn(d) {
+    const t = d.title || '';
+    if (/항공|비행기|에어텔|땡처리|왕복|편도/.test(t)) return ['✈️ 항공권 최저가', lpGo('myrealtrip', 'https://flights.myrealtrip.com/')];
+    if (/호텔|숙박|숙소|리조트|펜션|풀빌라|료칸/.test(t)) return ['🏨 호텔 최저가 비교', lpGo('hcombine2', 'https://www.hotelscombined.co.kr/hotels')];
+    return ['🎫 클룩에서 찾기', lpGo('klook', 'https://www.klook.com/ko/search/result/?query=' + encodeURIComponent(lpKw(t)))];
+  }
+  // 목적지별 최저가 찾기: 버튼은 전부 링크프라이스 제휴 링크(항공 마이리얼트립, 호텔 호텔스컴바인, 투어 클룩, 데이터 유심사)
+  const DESTS = [['🏯', '오사카'], ['🗼', '도쿄'], ['🍜', '후쿠오카'], ['⛄', '삿포로'], ['🏝️', '오키나와'], ['🍊', '제주'], ['🌴', '다낭'], ['🛕', '방콕'], ['🐠', '세부'], ['🏖️', '괌'], ['🧋', '타이베이'], ['🦁', '싱가포르']];
+  let destPick = 0;
+  function renderDest() {
+    if (!$('destChips')) return;
+    $('destChips').innerHTML = DESTS.map(([e, n], i) => `<button type="button" class="${i === destPick ? 'on' : ''}" data-dest="${i}">${e} ${n}</button>`).join('');
+    const n = DESTS[destPick][1];
+    const go = [
+      ['✈️', `${n} 최저가 항공`, '마이리얼트립 항공권 비교', lpGo('myrealtrip', 'https://flights.myrealtrip.com/')],
+      ['🏨', `${n} 최저가 호텔`, '호텔스컴바인 가격 비교', lpGo('hcombine2', 'https://www.hotelscombined.co.kr/hotels')],
+      ['🎫', `${n} 입장권 · 투어`, '클룩 할인 상품', lpGo('klook', 'https://www.klook.com/ko/search/result/?query=' + encodeURIComponent(n))],
+      ['📶', n === '제주' ? '국내 여행 숙소' : `${n} eSIM · 유심`, n === '제주' ? 'NOL(야놀자) 숙소 특가' : '유심사 데이터', n === '제주' ? lpGo('yanolja', 'https://nol.yanolja.com/') : lpGo('usimsa', 'https://www.usimsa.com/')],
+    ];
+    $('destGo').innerHTML = go.map(([i, t, s, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer sponsored"><i>${i}</i><div><b>${esc(t)}</b><span>${esc(s)} ›</span></div></a>`).join('');
+  }
   function renderLower() {
     const groups = {};
     st.drops.forEach((d) => { const c = d.category || '기타'; (groups[c] = groups[c] || []).push(d); });
@@ -1056,8 +1097,7 @@
       .map(([c, n]) => `<button class="chip ${st.cat === c ? 'on' : ''}" type="button" data-cat="${esc(c)}">${esc(c)}<small>${n}</small></button>`).join('')}</div>
       <div class="hscroll">${(list || []).slice(0, 20).map(tile).join('')}</div>`;
 
-    const NOT_TRAVEL = /김치|육수|수건|타월|침구|베개|이불|매트리스|샴푸|바디|어댑터|충전기|케이블|밀키트|라면/;
-    const travel = st.deals.filter((d) => TRAVEL_RE.test(d.title || '') && !NOT_TRAVEL.test(d.title || '')).slice(0, 8);
+    const travel = st.deals.filter(isTravel).slice(0, 8);
     $('travelDeals').innerHTML = travel.length ? travel.map(dealRow).join('')
       : '<div class="hint">지금은 커뮤니티에 올라온 여행 핫딜이 없어요. 항공권, 호텔 특가가 올라오면 여기에 모여요.</div>';
 
@@ -1088,7 +1128,7 @@
 
   function render() {
     if (st.updated) $('status').textContent = '업데이트 ' + ago(st.updated);
-    renderQuick(); renderBanner(); renderTop(); renderTabs(); renderMain(); renderSide(); renderYt(); renderLower(); renderTicker();
+    renderQuick(); renderBanner(); renderTop(); renderTabs(); renderMain(); renderSide(); renderYt(); renderLower(); renderDest(); renderTicker();
     document.querySelectorAll('.menubar [data-go]').forEach((b) => b.classList.toggle('on', b.dataset.go === st.filter));
   }
 
@@ -1100,6 +1140,9 @@
   document.addEventListener('click', (e) => {
     const cpb = e.target.closest('[data-cp]');
     if (cpb) { e.preventDefault(); e.stopPropagation(); window.open(CP_LINK, '_blank', 'noopener'); return; }
+    const ds = e.target.closest('[data-dest]'); if (ds) { destPick = +ds.dataset.dest; renderDest(); return; }
+    const trb = e.target.closest('[data-tr]');
+    if (trb) { e.preventDefault(); e.stopPropagation(); window.open(trb.dataset.tr, '_blank', 'noopener'); return; }
     const lpb = e.target.closest('[data-lp]');
     if (lpb) { e.preventDefault(); e.stopPropagation(); window.open(lpLink(lpb.dataset.lp), '_blank', 'noopener'); return; }
     const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go, !g.classList.contains('tab')); return; }
