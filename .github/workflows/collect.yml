@@ -49,6 +49,9 @@ jobs:
           NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
           NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
           ELEVENST_API_KEY: ${{ secrets.ELEVENST_API_KEY }}
+          ALI_APP_KEY: ${{ secrets.ALI_APP_KEY }}
+          ALI_APP_SECRET: ${{ secrets.ALI_APP_SECRET }}
+          ALI_TRACKING_ID: ${{ secrets.ALI_TRACKING_ID }}
           ALERT_KEYWORDS: ${{ vars.ALERT_KEYWORDS }}
         run: ./server.ps1 -Once
 

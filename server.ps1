@@ -35,6 +35,10 @@ if ($env:NAVER_CLIENT_ID)     { $Config.naver.clientId = $env:NAVER_CLIENT_ID }
 if ($env:NAVER_CLIENT_SECRET) { $Config.naver.clientSecret = $env:NAVER_CLIENT_SECRET }
 if (-not $Config.elevenst) { $Config | Add-Member -NotePropertyName elevenst -NotePropertyValue ([pscustomobject]@{ apiKey = '' }) }
 if ($env:ELEVENST_API_KEY)    { $Config.elevenst.apiKey = $env:ELEVENST_API_KEY }
+if (-not $Config.ali) { $Config | Add-Member -NotePropertyName ali -NotePropertyValue ([pscustomobject]@{ appKey = ''; appSecret = ''; trackingId = ''; maxItems = 60 }) }
+if ($env:ALI_APP_KEY)     { $Config.ali.appKey = $env:ALI_APP_KEY }
+if ($env:ALI_APP_SECRET)  { $Config.ali.appSecret = $env:ALI_APP_SECRET }
+if ($env:ALI_TRACKING_ID) { $Config.ali.trackingId = $env:ALI_TRACKING_ID }
 # 11번가 응답은 EUC-KR이라 .NET Core(pwsh)에서는 코드페이지 인코딩을 따로 켜야 합니다
 try { [Text.Encoding]::RegisterProvider([Text.CodePagesEncodingProvider]::Instance) } catch { }
 if ($env:ALERT_KEYWORDS)   { $Config.alertKeywords = @($env:ALERT_KEYWORDS -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
@@ -368,6 +372,42 @@ function Get-LinkpriceDeals {
     }
   }
   return @($out | Where-Object { $_.url })
+}
+
+# 알리익스프레스 공식 제휴(Affiliate) API: 한국 배송 가능한 인기 할인 상품. 링크가 제휴 링크(promotion_link)라 구매 시 수수료가 생깁니다
+function Invoke-AliApi([string]$Method, [hashtable]$Params) {
+  $ak = "$($Config.ali.appKey)".Trim(); $sk = "$($Config.ali.appSecret)".Trim()
+  if (-not $ak -or -not $sk -or -not "$($Config.ali.trackingId)".Trim()) { throw 'SKIP: 알리익스프레스 제휴 키(ALI_APP_KEY, ALI_APP_SECRET, ALI_TRACKING_ID)를 넣으면 켜집니다' }
+  $p = @{ method = $Method; app_key = $ak; sign_method = 'sha256'; timestamp = [string][long]([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) }
+  foreach ($k in $Params.Keys) { $p[$k] = [string]$Params[$k] }
+  # 서명: 이름순으로 정렬한 '이름값' 을 이어 붙여 App Secret으로 HMAC-SHA256 → 대문자 16진수
+  $sb = New-Object Text.StringBuilder
+  $keys = [string[]]@($p.Keys); [Array]::Sort($keys, [StringComparer]::Ordinal)
+  foreach ($k in $keys) { [void]$sb.Append($k).Append($p[$k]) }
+  $h = New-Object Security.Cryptography.HMACSHA256 (,[Text.Encoding]::UTF8.GetBytes($sk))
+  $p.sign = (-join ($h.ComputeHash([Text.Encoding]::UTF8.GetBytes($sb.ToString())) | ForEach-Object { $_.ToString('X2') }))
+  $q = ($p.Keys | ForEach-Object { [Uri]::EscapeDataString($_) + '=' + [Uri]::EscapeDataString($p[$_]) }) -join '&'
+  return (Get-WebText "https://api-sg.aliexpress.com/sync?$q" | ConvertFrom-Json)
+}
+function Get-AliDeals {
+  $max = if ($Config.ali.maxItems) { [int]$Config.ali.maxItems } else { 60 }
+  $r = Invoke-AliApi 'aliexpress.affiliate.hotproduct.query' @{
+    tracking_id = "$($Config.ali.trackingId)".Trim(); page_no = 1; page_size = 50
+    target_currency = 'KRW'; target_language = 'KO'; ship_to_country = 'KR'; sort = 'LAST_VOLUME_DESC'
+    fields = 'product_id,product_title,target_sale_price,target_original_price,discount,product_main_image_url,promotion_link,first_level_category_name,lastest_volume,evaluate_rate'
+  }
+  if ($r.error_response) { throw "알리 API 오류: $($r.error_response.code) $($r.error_response.msg)" }
+  $res = $r.aliexpress_affiliate_hotproduct_query_response.resp_result
+  if ("$($res.resp_code)" -ne '200') { throw "알리 API 응답: $($res.resp_code) $($res.resp_msg)" }
+  $now = Get-UtcNowIso
+  $out = @(foreach ($pr in @($res.result.products.product)) {
+    if (-not $pr.product_id -or -not $pr.promotion_link) { continue }
+    $price = [long][Math]::Round([double]("0" + ("$($pr.target_sale_price)" -replace '[^\d.]', '')))
+    New-Deal -Source 'ali' -Key $pr.product_id -Title (ConvertTo-PlainText $pr.product_title) -Url (Get-SafeLink $pr.promotion_link) `
+      -Thumb (Get-SafeLink $pr.product_main_image_url) -Category $pr.first_level_category_name -PostedAt $now -Price $price -Shop '알리익스프레스' -Affiliate $true `
+      -Extra @{ discount = "$($pr.discount)"; sold = [long]("0" + $pr.lastest_volume) }
+  })
+  return @($out | Where-Object { $_.url } | Select-Object -First $max)
 }
 
 function Get-CoupangDeals {
@@ -753,6 +793,7 @@ $Sources = [ordered]@{
   ruliweb  = @{ name = '루리웹';         kind = 'community'; minInterval = 3;  fetch = { Get-RuliwebDeals } }
   clien    = @{ name = '클리앙';         kind = 'community'; minInterval = 5;  fetch = { Get-ClienDeals } }
   coupang  = @{ name = '쿠팡 골드박스';  kind = 'api';       minInterval = 30; fetch = { Get-CoupangDeals } }
+  ali      = @{ name = '알리 특가';     kind = 'api';       minInterval = 30; fetch = { Get-AliDeals } }
   linkprice = @{ name = '11번가 특가';   kind = 'api';       minInterval = 30; fetch = { Get-LinkpriceDeals } }
   youtube  = @{ name = '유튜브 쇼츠';    kind = 'trend';     minInterval = 180; fetch = { Get-YouTubeTrending } }
   viral    = @{ name = '유튜브 바이럴';  kind = 'trend';     minInterval = 180; fetch = { Get-YouTubeViral } }

@@ -7,6 +7,7 @@
     "ruliweb":  { "enabled": true, "intervalMinutes": 5 },
     "clien":    { "enabled": true, "intervalMinutes": 10 },
     "coupang":  { "enabled": true, "intervalMinutes": 60 },
+    "ali":      { "enabled": true, "intervalMinutes": 60 },
     "linkprice": { "enabled": true, "intervalMinutes": 60 },
     "youtube":  { "enabled": true, "intervalMinutes": 360 },
     "viral":    { "enabled": true, "intervalMinutes": 180 },
