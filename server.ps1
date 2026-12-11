@@ -551,7 +551,13 @@ function Get-YouTubeViral {
     if ($sids.Count) {
       $r3 = Get-WebText ("https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=$($sids -join ',')&key=$k") | ConvertFrom-Json
       $shorts = @(foreach ($v in @($r3.items)) { $it = ConvertTo-VideoItem $v; if ($it.short -and ("$($it.title) $($it.channel)" -match '[가-힣]')) { $it } })
-      $shorts = @($shorts | Sort-Object views -Descending | Select-Object -First 30)
+      # 조회수 1위, 좋아요 1위, 조회수 2위, 좋아요 2위… 번갈아 섞기 (겹치면 한 번만)
+      $byViews = @($shorts | Sort-Object views -Descending); $byLikes = @($shorts | Sort-Object likes -Descending)
+      $seen = @{}; $mix = New-Object Collections.Generic.List[object]
+      for ($i = 0; $i -lt $shorts.Count -and $mix.Count -lt 30; $i++) {
+        foreach ($c in @($byViews[$i], $byLikes[$i])) { if ($c -and -not $seen.ContainsKey($c.id) -and $mix.Count -lt 30) { $seen[$c.id] = 1; $c | Add-Member -NotePropertyName hot -NotePropertyValue $(if ($c.likes -ge [long]($c.views / 20)) { 'like' } else { 'view' }) -Force; $mix.Add($c) } }
+      }
+      $shorts = @($mix)
     }
   } catch { Write-Log "인기 쇼츠 갱신 실패: $($_.Exception.Message)" }
   $script:Viral = [pscustomobject]@{ hot = $hot; big = $big; shorts = $shorts; minViews = $minViews; bigDays = $bigDays }

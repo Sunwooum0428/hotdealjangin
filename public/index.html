@@ -298,7 +298,8 @@
   .ytp.vert .scr { aspect-ratio: 9 / 16; }
   .ytgrid.vert .vc .th { aspect-ratio: 9 / 16; }
   .ytgrid.vert { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  @media (max-width: 900px) { .ytp.vert { grid-template-columns: 1fr; } .ytp.vert .scr { width: 72%; margin: 0 auto; } }
+  .vc .lk { position: absolute; left: 6px; bottom: 6px; z-index: 1; padding: 2px 7px; border-radius: 6px; background: rgba(255,51,102,.9); color: #fff; font-size: 11px; font-weight: 800; }
+  @media (max-width: 900px) { .ytp.vert { grid-template-columns: 1fr; } .ytp.vert .scr { width: 72%; max-width: 320px; margin: 0 auto; } }
   .ytp .nfo .rkb { display: inline-block; margin-bottom: 8px; padding: 3px 10px; border-radius: 999px; background: var(--brand); color: var(--pop); font-weight: 900; font-size: 13px; }
   .ytp .nfo p { margin: 4px 0; color: var(--muted); font-size: 14px; }
   .ytp .nfo .big { font-size: 22px; font-weight: 900; color: var(--err); }
@@ -1088,7 +1089,7 @@
     const sub = mode === 'hot' ? `<b>시간당 ${views(v.perHour)}</b> · ${ago(v.publishedAt)}`
       : `${esc(v.channel)} · ${ago(v.publishedAt)}`;
     return `<a class="vc ${i === (st.ytSel || 0) ? 'sel' : ''}" data-ysel="${i}" href="${esc(safeUrl(v.url))}" target="_blank" rel="noopener noreferrer">
-      <div class="th">${img(v.thumb) || '▶'}<span class="rk ${i < 3 ? 'top' : ''}">${i + 1}</span>${v.short ? '<span class="sh">쇼츠</span>' : ''}<span class="vw">${views(v.views)}</span></div>
+      <div class="th">${img(v.thumb) || '▶'}<span class="rk ${i < 3 ? 'top' : ''}">${i + 1}</span>${v.short ? '<span class="sh">쇼츠</span>' : ''}<span class="vw">${views(v.views)}</span>${mode === 'shorts' && v.likes ? `<span class="lk">❤️ ${views(v.likes).replace('회', '')}</span>` : ''}</div>
       <div class="t">${esc(v.title)}</div>
       <div class="m">${mode === 'hot' ? esc(v.channel) + ' · ' : ''}${sub}</div></a>`;
   }
@@ -1096,8 +1097,8 @@
     const vr = st.viral || {}, tr = st.trend || {};
     const min = Number(vr.minViews) || 1e7, days = vr.bigDays || 30;
     const minTxt = min >= 1e8 ? (min / 1e8) + '억' : min === 1e7 ? '천만' : (min / 1e4) + '만';
-    const KO = /[가-힣]/, seen = new Set(), shorts = [...(vr.shorts || []), ...(vr.hot || []), ...(vr.big || [])].filter((v) => v.short && KO.test((v.title || '') + (v.channel || '')) && !seen.has(v.id || v.url) && seen.add(v.id || v.url))
-      .sort((x, y) => (y.perHour || 0) - (x.perHour || 0) || (y.views || 0) - (x.views || 0));
+    const nS = (vr.shorts || []).length, KO = /[가-힣]/, seen = new Set(), shorts = [...(vr.shorts || []), ...(vr.hot || []), ...(vr.big || [])].filter((v) => v.short && KO.test((v.title || '') + (v.channel || '')) && !seen.has(v.id || v.url) && seen.add(v.id || v.url))
+      .map((v, i) => [v, i]).sort((a, b) => (a[1] < nS && b[1] < nS) ? a[1] - b[1] : a[1] < nS ? -1 : b[1] < nS ? 1 : (b[0].perHour || 0) - (a[0].perHour || 0)).map((p) => p[0]);
     const tabs = [['shorts', '📱 인기 쇼츠', shorts], ['hot', '🔥 지금 바이럴', vr.hot || []], ['big', `👑 ${minTxt}뷰 이상`, vr.big || []], ['subs', '👥 구독자 TOP 20', vr.subs || []]];
     const cur = tabs.find((t) => t[0] === st.yt && (t[2].length || t[0] !== 'shorts')) || tabs[1];
     $('ytTabs').innerHTML = tabs.map(([id, name, l]) => `<button class="chip ${cur[0] === id ? 'on' : ''}" type="button" data-yt="${id}">${name}<small>${l.length}</small></button>`).join('');
