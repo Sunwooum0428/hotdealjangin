@@ -629,7 +629,7 @@
   const MORE = 20;
   const $ = (id) => document.getElementById(id);
 
-  const st = { deals: [], drops: [], priceInfo: {}, trend: { items: [] }, viral: {}, yt: 'hot', compare: {}, cmpMap: {}, cmpF: 'all', sources: [], filter: 'all', q: '', sort: 'new', cat: '전체',
+  const st = { deals: [], drops: [], priceInfo: {}, trend: { items: [] }, viral: {}, yt: 'shorts', compare: {}, cmpMap: {}, cmpF: 'all', sources: [], filter: 'all', q: '', sort: 'new', cat: '전체',
     shown: PAGE, seen: new Set(), fresh: new Set(), first: true, unread: 0 };
   const keywords = []; // 키워드 알림 기능은 뺐습니다 (2026-12-10)
 
@@ -1094,8 +1094,8 @@
     const minTxt = min >= 1e8 ? (min / 1e8) + '억' : min === 1e7 ? '천만' : (min / 1e4) + '만';
     const seen = new Set(), shorts = [...(vr.hot || []), ...(vr.big || [])].filter((v) => v.short && !seen.has(v.url) && seen.add(v.url))
       .sort((x, y) => (y.perHour || 0) - (x.perHour || 0) || (y.views || 0) - (x.views || 0));
-    const tabs = [['hot', '🔥 지금 바이럴', vr.hot || []], ['shorts', '📱 인기 쇼츠', shorts], ['big', `👑 ${minTxt}뷰 이상`, vr.big || []], ['subs', '👥 구독자 TOP 20', vr.subs || []]];
-    const cur = tabs.find((t) => t[0] === st.yt) || tabs[0];
+    const tabs = [['shorts', '📱 인기 쇼츠', shorts], ['hot', '🔥 지금 바이럴', vr.hot || []], ['big', `👑 ${minTxt}뷰 이상`, vr.big || []], ['subs', '👥 구독자 TOP 20', vr.subs || []]];
+    const cur = tabs.find((t) => t[0] === st.yt && (t[2].length || t[0] !== 'shorts')) || tabs[1];
     $('ytTabs').innerHTML = tabs.map(([id, name, l]) => `<button class="chip ${cur[0] === id ? 'on' : ''}" type="button" data-yt="${id}">${name}<small>${l.length}</small></button>`).join('');
     const desc = { shorts: '지금 많이 보는 유튜브 쇼츠, 세로 화면으로 바로 재생', hot: '한국 인기 급상승 영상을 시간당 조회수 순으로', big: `최근 ${days}일 안에 올라와 조회수 ${minTxt}회를 넘긴 영상`, subs: '한국 유튜브 채널 구독자 수 순위' }[cur[0]];
     const demo = vr.demo ? '<span class="tag demo">예시</span> ' : '';
