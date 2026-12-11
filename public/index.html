@@ -153,6 +153,8 @@
   .tag { border-radius: 5px; padding: 0 6px; font-size: 11px; font-weight: 700; color: #fff; line-height: 18px; }
   .tag.new { background: var(--err); } .tag.kwtag { background: #f59f00; } .tag.ad { background: var(--muted); }
   .cpbtn { margin-left: auto; padding: 2px 9px; border: 1px solid #f3c4c4; border-radius: 999px; background: #fff5f5; color: #c92a2a; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .cpempty { display: grid; gap: 12px; justify-items: center; } .cpempty .btn { padding: 10px 22px; }
+  .cpempty small { color: var(--muted); font-size: 12px; }
   .cpbtn:hover { background: #c92a2a; color: #fff; border-color: #c92a2a; }
   .tag.low { background: #2f9e44; } .tag.rocket { background: #4c6ef5; } .tag.demo { background: #868e96; }
   .tag.drop { background: var(--down); }
@@ -396,6 +398,8 @@
   </div></div>
   <nav class="menubar" aria-label="메인 메뉴"><div class="wrap">
     <button type="button" data-go="all">핫딜보기</button>
+    <button type="button" data-go="coupang">쿠팡 특가</button>
+    <button type="button" data-go="linkprice">11번가 특가</button>
     <button type="button" data-go="drop">가격하락</button>
     <button type="button" data-go="compare">가격비교</button>
     <a href="#ytSec">유튜브 차트</a>
@@ -597,9 +601,11 @@
     const kwCount = st.deals.filter(kwHit).length + st.drops.filter(kwHit).length;
     const items = [
       ['all', '🛒', '핫딜보기', 0],
+      ['coupang', '🚀', '쿠팡 특가', 0],
+      ['linkprice', '🏷️', '11번가 특가', 0],
       ['drop', '📉', '가격하락', st.drops.length],
       ['compare', '💰', '가격비교', 0],
-    ].concat(st.sources.filter((s) => s.kind === 'community' || s.kind === 'api')
+    ].concat(st.sources.filter((s) => (s.kind === 'community' || s.kind === 'api') && s.id !== 'coupang' && s.id !== 'linkprice')
       .filter((s) => s.status !== 'off').map((s) => [s.id, ICONS[s.id] || '•', s.name.replace(' 골드박스', ''), 0]));
     $('quick').innerHTML = items.map(([id, ic, name, n]) =>
       `<button class="qi ${st.filter === id ? 'on' : ''}" type="button" data-go="${esc(id)}">
@@ -630,9 +636,11 @@
   /* ---------- 메인 패널 ---------- */
   function renderTabs() {
     const kwCount = st.deals.filter(kwHit).length + st.drops.filter(kwHit).length;
-    const tabs = [['all', '🛒 핫딜보기', st.deals.length], ['drop', '📉 어제보다 싸진 상품', st.drops.length],
+    const cnt = (id) => st.deals.filter((d) => d.source === id).length;
+    const tabs = [['all', '🛒 핫딜보기', st.deals.length], ['coupang', '🚀 쿠팡 특가', cnt('coupang')], ['linkprice', '🏷️ 11번가 특가', cnt('linkprice')],
+      ['drop', '📉 어제보다 싸진 상품', st.drops.length],
       ['compare', '💰 가격비교', (st.compare.items || []).length]];
-    const active = ['drop', 'compare', 'trend', 'kw'].includes(st.filter) ? st.filter : 'all';
+    const active = ['coupang', 'linkprice', 'drop', 'compare', 'trend', 'kw'].includes(st.filter) ? st.filter : 'all';
     $('tabs').innerHTML = tabs.map(([id, name, n]) =>
       `<button class="tab ${active === id ? 'on' : ''}" type="button" role="tab" data-go="${id}">${name}${n ? `<small>${n}</small>` : ''}</button>`).join('');
     const showChips = isDealFilter() && st.filter !== 'kw';
@@ -807,6 +815,9 @@
       if (st.filter === 'all' && st.sort === 'new') list = mixFeeds(list);
       total = list.length;
       if (list.length) html += list.slice(0, st.shown).map(dealRow).join('');
+      else if (!html && st.filter === 'coupang' && CP_LINK) html = `<div class="empty cpempty">🚀 쿠팡 골드박스에서 오늘의 특가를 바로 볼 수 있어요
+        <a class="btn primary" href="${esc(CP_LINK)}" target="_blank" rel="noopener noreferrer sponsored">쿠팡 골드박스 보러가기 ›</a>
+        <small>쿠팡 상품을 여기서 바로 보여주는 기능은 쿠팡 파트너스 승인 후 켜져요</small></div>`;
       else if (!html) html = '<div class="empty">조건에 맞는 핫딜이 없어요.</div>';
     }
     $('list').innerHTML = html;
