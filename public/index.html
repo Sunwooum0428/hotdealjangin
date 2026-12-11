@@ -292,6 +292,12 @@
   .ytp .scr:hover .play { transform: translate(-50%, -50%) scale(1.1); }
   .ytp .play::before { content: ''; border-left: 20px solid #fff; border-top: 12px solid transparent; border-bottom: 12px solid transparent; margin-left: 4px; }
   .ytp .nfo h3 { margin: 0 0 8px; font-size: 18px; line-height: 1.4; }
+  /* 쇼츠: 세로 플레이어 */
+  .ytp.vert { grid-template-columns: 240px minmax(0, 1fr); }
+  .ytp.vert .scr { aspect-ratio: 9 / 16; }
+  .ytgrid.vert .vc .th { aspect-ratio: 9 / 16; }
+  .ytgrid.vert { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 900px) { .ytp.vert { grid-template-columns: 1fr; } .ytp.vert .scr { width: 72%; margin: 0 auto; } }
   .ytp .nfo .rkb { display: inline-block; margin-bottom: 8px; padding: 3px 10px; border-radius: 999px; background: var(--brand); color: var(--pop); font-weight: 900; font-size: 13px; }
   .ytp .nfo p { margin: 4px 0; color: var(--muted); font-size: 14px; }
   .ytp .nfo .big { font-size: 22px; font-weight: 900; color: var(--err); }
@@ -1056,7 +1062,7 @@
     const scr = st.ytPlay && id
       ? `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1" title="${esc(v.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`
       : `${img(poster)}<span class="play"></span>`;
-    box.innerHTML = `<div class="ytp"><div class="scr" ${st.ytPlay && id ? '' : 'data-ytplay="1" role="button" tabindex="0" aria-label="영상 재생"'}>${scr}</div>
+    box.innerHTML = `<div class="ytp ${mode === 'shorts' ? 'vert' : ''}"><div class="scr" ${st.ytPlay && id ? '' : 'data-ytplay="1" role="button" tabindex="0" aria-label="영상 재생"'}>${scr}</div>
       <div class="nfo"><span class="rkb">${i + 1}위</span><h3>${esc(v.title)}</h3>
         <p class="big">${views(v.views)}</p>
         ${mode === 'hot' && v.perHour ? `<p>시간당 <b>${views(v.perHour)}</b></p>` : ''}
@@ -1086,15 +1092,18 @@
     const vr = st.viral || {}, tr = st.trend || {};
     const min = Number(vr.minViews) || 1e7, days = vr.bigDays || 30;
     const minTxt = min >= 1e8 ? (min / 1e8) + '억' : min === 1e7 ? '천만' : (min / 1e4) + '만';
-    const tabs = [['hot', '🔥 지금 바이럴', vr.hot || []], ['big', `👑 ${minTxt}뷰 이상`, vr.big || []], ['subs', '👥 구독자 TOP 20', vr.subs || []]];
+    const seen = new Set(), shorts = [...(vr.hot || []), ...(vr.big || [])].filter((v) => v.short && !seen.has(v.url) && seen.add(v.url))
+      .sort((x, y) => (y.perHour || 0) - (x.perHour || 0) || (y.views || 0) - (x.views || 0));
+    const tabs = [['hot', '🔥 지금 바이럴', vr.hot || []], ['shorts', '📱 인기 쇼츠', shorts], ['big', `👑 ${minTxt}뷰 이상`, vr.big || []], ['subs', '👥 구독자 TOP 20', vr.subs || []]];
     const cur = tabs.find((t) => t[0] === st.yt) || tabs[0];
     $('ytTabs').innerHTML = tabs.map(([id, name, l]) => `<button class="chip ${cur[0] === id ? 'on' : ''}" type="button" data-yt="${id}">${name}<small>${l.length}</small></button>`).join('');
-    const desc = { hot: '한국 인기 급상승 영상을 시간당 조회수 순으로', big: `최근 ${days}일 안에 올라와 조회수 ${minTxt}회를 넘긴 영상`, subs: '한국 유튜브 채널 구독자 수 순위' }[cur[0]];
+    const desc = { shorts: '지금 많이 보는 유튜브 쇼츠, 세로 화면으로 바로 재생', hot: '한국 인기 급상승 영상을 시간당 조회수 순으로', big: `최근 ${days}일 안에 올라와 조회수 ${minTxt}회를 넘긴 영상`, subs: '한국 유튜브 채널 구독자 수 순위' }[cur[0]];
     const demo = vr.demo ? '<span class="tag demo">예시</span> ' : '';
     const at = cur[0] === 'subs' ? vr.subsAt : vr.updatedAt;
     $('ytInfo').innerHTML = `${demo}${desc}${at ? ' · ' + ago(at) + ' 갱신' : ''} · YouTube 제공`;
     const isSubs = cur[0] === 'subs';
     $('ytList').classList.toggle('chs', isSubs);
+    $('ytList').classList.toggle('vert', cur[0] === 'shorts');
     if (isSubs) { renderPlayer([], 'subs'); }
     else renderPlayer(cur[2].slice(0, 20), cur[0]);
     $('ytList').innerHTML = !cur[2].length
