@@ -542,10 +542,10 @@ function Get-YouTubeViral {
     $big = @(foreach ($v in @($r2.items)) { $it = ConvertTo-VideoItem $v; if ($it.views -ge $minViews) { $it } })
     $big = @($big | Sort-Object views -Descending | Select-Object -First 20)
   }
-  # 3) 인기 쇼츠: 최근 7일 한국 쇼츠 조회수 상위 (101 유닛). 제목이나 채널명에 한글이 있는 것만 → 해외 쇼츠 제외
+  # 3) 인기 쇼츠: 최근 3일 한국 쇼츠 조회수 상위 (101 유닛). 제목이나 채널명에 한글이 있는 것만 → 해외 쇼츠 제외
   $shorts = @()
   try {
-    $after7 = [Uri]::EscapeDataString([DateTime]::UtcNow.AddDays(-7).ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv))
+    $after7 = [Uri]::EscapeDataString([DateTime]::UtcNow.AddDays(-3).ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv))
     $s3 = Get-WebText ("https://www.googleapis.com/youtube/v3/search?part=id&type=video&videoDuration=short&order=viewCount&maxResults=50&regionCode=KR&relevanceLanguage=ko&publishedAfter=$after7&key=$k") | ConvertFrom-Json
     $sids = @($s3.items | ForEach-Object { $_.id.videoId } | Where-Object { $_ } | Select-Object -Unique)
     if ($sids.Count) {
