@@ -414,7 +414,64 @@
     .banner .t2 { font-size: 16px; }
     .grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
   }
-  .bridge, .m-only { display: none; }
+  /* ===== 핫딜점수 배지 (TOP 카드) ===== */
+  .tc .tsc { display: inline-block; margin-bottom: 6px; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.95); color: var(--brand); font-size: 12px; font-weight: 900; }
+  /* ===== 상품 상세 시트 ===== */
+  .dv { position: fixed; inset: 0; z-index: 100; background: rgba(20,10,40,.55); display: flex; align-items: flex-end; justify-content: center; }
+  .dv[hidden] { display: none; }
+  body.dvon { overflow: hidden; }
+  .dvbody { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; background: var(--bg, #f6f6f8); border-radius: 20px 20px 0 0; animation: dvup .22s ease-out; overscroll-behavior: contain; }
+  @keyframes dvup { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+  @media (min-width: 901px) { .dv { align-items: center; } .dvbody { border-radius: 20px; max-height: 88vh; } }
+  .dvtop { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; background: var(--card, #fff); border-bottom: 1px solid var(--line); }
+  .dvtop > b { font-family: "Jua", sans-serif; font-size: 22px; color: var(--brand); } .dvtop > b span { color: #f59f00; }
+  .dvi { width: 40px; height: 40px; border: 0; background: none; font-size: 22px; cursor: pointer; border-radius: 10px; color: inherit; }
+  .dvi:hover { background: rgba(0,0,0,.05); }
+  .dvhero { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 14px; align-items: center; padding: 16px; background: var(--card, #fff); }
+  .dvimg { position: relative; width: 130px; height: 130px; border-radius: 16px; overflow: hidden; display: grid; place-items: center; color: #fff; font-weight: 800; }
+  .dvimg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .dvimg.sm { width: 60px; height: 60px; border-radius: 12px; background: #eee; font-size: 22px; }
+  .dvhero h3 { margin: 0 0 8px; font-size: 17px; line-height: 1.4; word-break: keep-all; }
+  .dvshop { display: inline-block; padding: 3px 9px; border-radius: 6px; color: #fff; font-size: 12px; font-weight: 800; }
+  .dvmeta { margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .dvprice { margin-top: 8px; font-size: 24px; font-weight: 900; color: var(--brand); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .dvprice em { font-style: normal; font-size: 15px; padding: 2px 8px; border-radius: 8px; background: #ff3b5c; color: #fff; }
+  .dvprice small { font-size: 14px; color: var(--muted); font-weight: 600; }
+  .dvscore { margin: 10px 12px 0; padding: 16px; border-radius: 16px; background: linear-gradient(135deg, #f3ecff, #fff4e6); }
+  .dvscore .h { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-weight: 900; font-size: 16px; }
+  .dvscore .h span { padding: 3px 10px; border-radius: 999px; background: var(--brand); color: var(--pop); }
+  .dvscore .h small { margin-left: auto; font-size: 13px; color: var(--brand); }
+  .dvscore .bar { display: grid; grid-template-columns: 74px 1fr 44px; gap: 10px; align-items: center; padding: 4px 0; font-size: 13px; }
+  .dvscore .bar i { height: 8px; border-radius: 99px; background: #e3d6ff; overflow: hidden; }
+  .dvscore .bar i b { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--brand), #ff6b9d); }
+  .dvscore .bar em { font-style: normal; font-weight: 800; text-align: right; }
+  .dvscore p, .dvsec p { margin: 8px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .dvsec { margin-top: 10px; padding: 16px; background: var(--card, #fff); }
+  .dvsec h4 { margin: 0 0 6px; font-size: 17px; }
+  .dvmall { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; font-weight: 800; }
+  .dvmall small { display: block; font-weight: 500; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .dvmall b { flex: 0 0 auto; padding: 8px 12px; border-radius: 10px; background: #f1ebff; color: var(--brand); font-size: 13px; }
+  .dvmall b.main { background: var(--brand); color: var(--pop); }
+  .dvcta { position: sticky; bottom: 0; display: grid; grid-template-columns: 52px 1fr; gap: 10px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--card, #fff); border-top: 1px solid var(--line); }
+  .dvcta button { border: 1px solid var(--line); background: #fff; border-radius: 12px; font-size: 22px; cursor: pointer; }
+  .dvcta a { display: grid; place-items: center; height: 50px; border-radius: 12px; background: var(--brand); color: #fff; font-weight: 900; font-size: 16px; text-decoration: none; }
+  .wrow { display: grid; grid-template-columns: 60px 1fr 40px; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .wrow .wt { font-size: 14px; font-weight: 700; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  /* ===== 휴대폰 하단 탭바 ===== */
+  .tabbar { display: none; }
+  @media (max-width: 900px) {
+    .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; height: calc(60px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: rgba(255,255,255,.97); border-top: 1px solid var(--line); box-shadow: 0 -4px 16px rgba(0,0,0,.05); }
+    .tabbar button { position: relative; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: inherit; font-size: 11px; font-weight: 700; color: #555; cursor: pointer; }
+    .tabbar i { font-style: normal; font-size: 20px; line-height: 1; }
+    .tabbar b { position: absolute; top: 6px; left: 54%; min-width: 16px; padding: 1px 4px; border-radius: 99px; background: #ff3b5c; color: #fff; font-size: 10px; }
+    body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    /* 아이콘 8개 메뉴: 위쪽 메뉴 줄을 4칸 × 2줄 아이콘으로 */
+    .menubar .wrap { display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 6px; padding-top: 8px; padding-bottom: 10px; overflow: visible; }
+    .menubar button, .menubar a { flex-direction: column; justify-content: center; gap: 4px !important; padding: 8px 2px 7px !important; font-size: 12px !important; border-radius: 12px; background: rgba(255,255,255,.1); white-space: nowrap; }
+    .menubar button.on { background: rgba(255,255,255,.22); }
+    .menubar .mi { width: 30px !important; height: 30px !important; font-size: 17px !important; border-radius: 9px !important; }
+    .menubar a[href="#ytSec"], .menubar a[href="#catSec"] { display: none !important; }
+  }  .bridge, .m-only { display: none; }
   /* ===== 휴대폰 첫 화면: 영상 → (연결 띠) → TOP 핫딜 → 핫딜 목록 ===== */
   @media (max-width: 900px) {
     .band { padding: 10px 0 12px; }
@@ -617,7 +674,14 @@
     © 2026 핫딜장인. All rights reserved.
   </div>
 </footer>
-
+<div class="dv" id="dv" hidden><div class="dvbody" id="dvBody" role="dialog" aria-modal="true" aria-label="핫딜 상세"></div></div>
+<nav class="tabbar" aria-label="하단 메뉴">
+  <button type="button" data-tabgo="home"><i>🏠</i>홈</button>
+  <button type="button" data-tabgo="mainPanel"><i>🔥</i>핫딜</button>
+  <button type="button" data-tabgo="ytSec"><i>▶️</i>쇼츠</button>
+  <button type="button" data-tabgo="travelSec"><i>✈️</i>여행</button>
+  <button type="button" data-tabgo="wish"><i>💜</i>찜<b id="tabWishN" hidden>0</b></button>
+</nav>
 <script>
 (() => {
   // 쿠팡 파트너스 간편 링크(골드박스). 이 링크로 들어간 방문자가 쿠팡에서 사면 수수료가 잡힙니다
@@ -844,7 +908,7 @@
   function dealRow(d) {
     const k = kwHit(d);
     const color = COLORS[d.source] || '#868e96';
-    return `<a class="row ${k ? 'kwhit' : ''}" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer">
+    return `<a class="row ${k ? 'kwhit' : ''}" data-did="${esc(d.id)}" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer">
       <div class="thumb" style="background:${color}">${img(d.thumb) || esc(srcName(d.source).slice(0, 2))}</div>
       <div class="body">
         <div class="title">${esc(d.title)}</div>
@@ -1030,10 +1094,10 @@
     $('topCar').dataset.k = key;
     let html = list.map((d, i) => {
       const why = topWhy(d);
-      return `<a class="tc" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer">
+      return `<a class="tc" data-did="${esc(d.id)}" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer">
         ${d.thumb ? img(d.thumb) : `<div class="nothumb">${ICONS[d.source] || '🛒'}</div>`}
         <span class="tr">${bd.rank ? 'TOP ' + (i + 1) : esc(d.shop || srcName(d.source))}</span>${why ? `<span class="tw">${esc(why)}</span>` : ''}
-        <div class="tb"><div class="tt">${esc(d.title)}</div>${d.price ? `<div class="tp">${won(d.price)}</div>` : ''}
+        <div class="tb"><span class="tsc">🔥 핫딜점수 ${hdScore(d).score}</span><div class="tt">${esc(d.title)}</div>${d.price ? `<div class="tp">${won(d.price)}</div>` : ''}
         <div class="ts">${esc(srcName(d.source))}${d.shop && !['coupang', 'linkprice', 'ali'].includes(d.source) ? ' · ' + esc(d.shop) : ''} · ${ago(d.postedAt)}</div>${tcBtn(d)}</div></a>`;
     }).join('');
     if (bd.soon) html = `<div class="tc tgold tsoon"><div><div class="gb">🌏</div><div class="gt">알리익스프레스 특가<br>곧 열려요!</div><span class="gs">준비 중</span></div></div>`;
@@ -1199,6 +1263,82 @@
     if (scroll) $('mainPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  /* ---------- 상품 상세 (핫딜점수 · 쇼핑몰 버튼 · 찜) ---------- */
+  function hdScore(d) {
+    const t = d.title || '', x = d.extra || {}, pct = pctOf(t);
+    const hrs = Math.max(0, (Date.now() - Date.parse(d.postedAt || d.collectedAt)) / 36e5);
+    const free = !d.price && /무료|0원|공짜/.test(t.replace(/무료\s*배송|무배/g, ''));
+    const disc = free ? 40 : pct ? Math.min(40, Math.round(16 + pct * 0.45)) : (/반값|역대/.test(t) ? 34 : 22);
+    const sig = Math.min(30, 12 + (HOT_RE.test(t) ? 10 : 0) + (/무료|무배/.test(t) ? 5 : 0) + (d.affiliate ? 3 : 0) + (pct >= 30 ? 3 : 0));
+    const info = Math.min(20, (d.price ? 8 : 2) + (d.thumb ? 6 : 0) + Math.min(6, (x.likes || 0) + Math.round((x.comments || 0) / 3)));
+    const fresh = Math.max(0, Math.round(10 - hrs / 3.6));
+    return { pct, score: Math.min(99, disc + sig + info + fresh), parts: [['할인 정도', disc, 40], ['핫딜 신호', sig, 30], ['정보·반응', info, 20], ['최신성', fresh, 10]] };
+  }
+  const WISH_KEY = 'hdj-wish';
+  const wishes = () => { try { return JSON.parse(localStorage.getItem(WISH_KEY)) || []; } catch { return []; } };
+  function toggleWish(d) {
+    let w = wishes();
+    if (w.some((x) => x.id === d.id)) w = w.filter((x) => x.id !== d.id);
+    else w.unshift({ id: d.id, title: d.title, price: d.price, thumb: d.thumb, url: d.url, source: d.source, shop: d.shop, postedAt: d.postedAt });
+    try { localStorage.setItem(WISH_KEY, JSON.stringify(w.slice(0, 60))); } catch {}
+    updWishCount();
+  }
+  function updWishCount() { const n = wishes().length, b = $('tabWishN'); if (b) { b.textContent = n; b.hidden = !n; } }
+  function buyBtns(d) {
+    const k = lpKw(d.title), out = [];
+    if (isTravel(d)) { const [n, u] = trBtn(d); out.push([n, '제휴 여행사 최저가', u, true]); }
+    if (d.source === 'linkprice') out.push(['🏷️ 11번가', '제휴 링크로 바로 구매', d.url, true]);
+    else if (d.source === 'coupang') out.push(['🚀 쿠팡', '파트너스 링크로 바로 구매', d.url, true]);
+    if (CP_LINK && d.source !== 'coupang') out.push(['🚀 쿠팡', '오늘의 특가 모음', CP_LINK, !out.length]);
+    if (d.source !== 'linkprice') out.push(['🏷️ 11번가', `"${k}" 최저가 검색`, lpLink(d.title), false]);
+    out.push(['🌏 알리익스프레스', `"${k}" 검색`, 'https://ko.aliexpress.com/w/wholesale-' + encodeURIComponent(k) + '.html', false]);
+    return out;
+  }
+  let dvOpen = false;
+  function openDetail(id, fromWish) {
+    const d = st.deals.find((x) => x.id === id) || (fromWish ? wishes().find((x) => x.id === id) : null);
+    if (!d) return false;
+    const s = hdScore(d), w = wishes().some((x) => x.id === d.id), color = COLORS[d.source] || '#868e96';
+    const verdict = s.score >= 85 ? '지금 사기 좋은 가격!' : s.score >= 65 ? '괜찮은 가격이에요' : '조금 더 지켜봐도 돼요';
+    const ext = !['coupang', 'linkprice', 'ali'].includes(d.source);
+    $('dvBody').innerHTML = `
+      <div class="dvtop"><button type="button" class="dvi" data-dvclose aria-label="닫기">‹</button><b>핫딜<span>장인</span></b>
+        <span><button type="button" class="dvi" data-dvshare aria-label="공유">↗</button><button type="button" class="dvi" data-wish="${esc(d.id)}" aria-label="찜">${w ? '💜' : '🤍'}</button></span></div>
+      <div class="dvhero"><div class="dvimg" style="background:${color}">${img(d.thumb) || esc(srcName(d.source).slice(0, 2))}</div>
+        <div><h3>${esc(d.title)}</h3><span class="dvshop" style="background:${color}">${esc(d.shop || srcName(d.source))}</span>
+          <div class="dvmeta">${esc(srcName(d.source))} · ${ago(d.postedAt)}${(d.extra || {}).hits != null ? ` · 👀 ${d.extra.hits.toLocaleString()}` : ''}</div>
+          <div class="dvprice">${s.pct ? `<em>${s.pct}%↓</em>` : ''}${d.price ? won(d.price) : '<small>가격은 원문에서 확인</small>'}</div></div></div>
+      <div class="dvscore"><div class="h">🔥 핫딜점수 <span>${s.score}점</span><small>${verdict}</small></div>
+        ${s.parts.map((p) => `<div class="bar"><span>${p[0]}</span><i><b style="width:${Math.round(p[1] / p[2] * 100)}%"></b></i><em>${p[1]}/${p[2]}</em></div>`).join('')}
+        <p>제목의 할인율, 핫딜 키워드, 사진·가격 정보, 올라온 시간으로 계산해요.</p></div>
+      <div class="dvsec"><h4>🛒 쇼핑몰에서 사기</h4>
+        ${buyBtns(d).map((m) => `<a class="dvmall" href="${esc(m[2])}" target="_blank" rel="noopener sponsored"><span>${m[0]}<small>${esc(m[1])}</small></span><b class="${m[3] ? 'main' : ''}">구매하기 ›</b></a>`).join('')}
+        <p>쿠팡·11번가·여행 제휴 링크로 구매하면 핫딜장인에 수수료가 지급될 수 있어요.</p></div>
+      <div class="dvcta"><button type="button" data-wish="${esc(d.id)}" aria-label="찜">${w ? '💜' : '🤍'}</button>
+        <a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer${ext ? '' : ' sponsored'}">${ext ? '원문 보고 구매하러 가기 ›' : '상품 보러 가기 ›'}</a></div>`;
+    $('dv').dataset.id = d.id;
+    $('dv').hidden = false; document.body.classList.add('dvon');
+    $('dvBody').scrollTop = 0;
+    if (!dvOpen) { dvOpen = true; history.pushState({ dv: 1 }, ''); }
+    return true;
+  }
+  function closeDetail(fromPop) {
+    if ($('dv').hidden) return;
+    $('dv').hidden = true; document.body.classList.remove('dvon');
+    if (dvOpen) { dvOpen = false; if (!fromPop) history.back(); }
+  }
+  updWishCount();
+  window.addEventListener('popstate', () => { if (dvOpen) { dvOpen = false; closeDetail(true); } });
+  function openWish() {
+    const w = wishes();
+    $('dvBody').innerHTML = `<div class="dvtop"><button type="button" class="dvi" data-dvclose aria-label="닫기">‹</button><b>💜 찜한 핫딜</b><span></span></div>
+      <div class="dvsec">${w.length ? w.map((d) => `<div class="wrow" data-wopen="${esc(d.id)}"><div class="dvimg sm">${img(d.thumb) || '🛍️'}</div><div><div class="wt">${esc(d.title)}</div><div class="dvmeta">${d.price ? '찜할 때 ' + won(d.price) + ' · ' : ''}${ago(d.postedAt)}</div></div><button type="button" class="dvi" data-wdel="${esc(d.id)}" aria-label="빼기">×</button></div>`).join('')
+        : '<div class="hint" style="text-align:center;padding:30px 0">아직 찜한 핫딜이 없어요.<br>핫딜을 눌러 🤍를 누르면 여기 모여요.</div>'}
+        <p>찜 목록은 이 기기에만 저장돼요.</p></div>`;
+    $('dv').dataset.id = '';
+    $('dv').hidden = false; document.body.classList.add('dvon');
+    if (!dvOpen) { dvOpen = true; history.pushState({ dv: 1 }, ''); }
+  }
   document.addEventListener('click', (e) => {
     const cpb = e.target.closest('[data-cp]');
     if (cpb) { e.preventDefault(); e.stopPropagation(); window.open(CP_LINK, '_blank', 'noopener'); return; }
@@ -1207,7 +1347,13 @@
     if (trb) { e.preventDefault(); e.stopPropagation(); window.open(trb.dataset.tr, '_blank', 'noopener'); return; }
     const lpb = e.target.closest('[data-lp]');
     if (lpb) { e.preventDefault(); e.stopPropagation(); window.open(lpLink(lpb.dataset.lp), '_blank', 'noopener'); return; }
-    const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go, !g.classList.contains('tab')); return; }
+    if (e.target.closest('[data-dvclose]') || e.target.id === 'dv') { closeDetail(); return; }
+    const wb = e.target.closest('[data-wish]'); if (wb) { const d = st.deals.find((x) => x.id === wb.dataset.wish) || wishes().find((x) => x.id === wb.dataset.wish); if (d) { toggleWish(d); openDetail(d.id, true); } return; }
+    const wd = e.target.closest('[data-wdel]'); if (wd) { toggleWish({ id: wd.dataset.wdel }); openWish(); return; }
+    const wo = e.target.closest('[data-wopen]'); if (wo) { openDetail(wo.dataset.wopen, true); return; }
+    if (e.target.closest('[data-dvshare]')) { const d = st.deals.find((x) => x.id === $('dv').dataset.id); if (d && navigator.share) navigator.share({ title: d.title, text: '핫딜장인에서 찾은 핫딜', url: location.origin + location.pathname }).catch(() => {}); else if (d && navigator.clipboard) { navigator.clipboard.writeText(d.title + ' ' + location.origin + location.pathname); alert('링크를 복사했어요'); } return; }
+    const tbn = e.target.closest('[data-tabgo]'); if (tbn) { const v = tbn.dataset.tabgo; closeDetail(); if (v === 'wish') { openWish(); return; } if (v === 'home') window.scrollTo({ top: 0, behavior: 'smooth' }); else { const el = $(v); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 8, behavior: 'smooth' }); } return; }
+    const dd = e.target.closest('[data-did]'); if (dd && !e.ctrlKey && !e.metaKey && !e.shiftKey) { if (openDetail(dd.dataset.did)) { e.preventDefault(); return; } }    const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go, !g.classList.contains('tab')); return; }
     const c = e.target.closest('[data-f]'); if (c) { go(c.dataset.f, false); return; }
     const cf = e.target.closest('[data-cf]'); if (cf) { st.cmpF = cf.dataset.cf; st.shown = PAGE; renderMain(); return; }
     const y = e.target.closest('[data-yt]');
