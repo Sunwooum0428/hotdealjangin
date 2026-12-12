@@ -247,6 +247,52 @@ function Invoke-CoupangApi([string]$Path, [string]$Query) {
   return (Get-WebText $url @{ Authorization = $auth }) | ConvertFrom-Json
 }
 
+# ---------------------------------------------------------------- 쿠팡 딥링크: 커뮤니티 핫딜마다 '같은 상품명 쿠팡 검색' 제휴 링크 (승인 후 키가 있을 때만)
+function Invoke-CoupangPost([string]$Path, $Body) {
+  $ak = "$($Config.coupang.accessKey)".Trim(); $sk = "$($Config.coupang.secretKey)".Trim()
+  if (-not $ak -or -not $sk) { throw 'SKIP: 쿠팡 키 없음' }
+  $now = [DateTime]::UtcNow
+  $signed = $now.ToString('yyMMdd', $Inv) + 'T' + $now.ToString('HHmmss', $Inv) + 'Z'
+  $hmac = [Security.Cryptography.HMACSHA256]::new([Text.Encoding]::UTF8.GetBytes($sk))
+  $sig = -join ($hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes($signed + 'POST' + $Path)) | ForEach-Object { $_.ToString('x2') })
+  $json = ConvertTo-Json -InputObject $Body -Depth 4 -Compress
+  $r = Invoke-WebRequest -Uri ('https://api-gateway.coupang.com' + $Path) -Method Post -UseBasicParsing -TimeoutSec 20 `
+    -Headers @{ Authorization = "CEA algorithm=HmacSHA256, access-key=$ak, signed-date=$signed, signature=$sig" } `
+    -ContentType 'application/json;charset=UTF-8' -Body ([Text.Encoding]::UTF8.GetBytes($json))
+  $txt = [Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray())
+  return $txt | ConvertFrom-Json
+}
+function Get-SearchKeyword([string]$Title) {
+  $s = $Title -replace '\[[^\]]*\]|\([^)]*\)|[\d,]+원|\d+%|무료|무배|배송|특가|할인|쿠폰', ' '
+  $s = ($s -replace '[/|~·]', ' ' -replace '\s+', ' ').Trim()
+  return (@($s -split ' ' | Where-Object { $_ }) | Select-Object -First 3) -join ' '
+}
+$script:CpLinkFail = $false
+function Add-CoupangLinks {
+  if ($script:CpLinkFail -or -not "$($Config.coupang.accessKey)".Trim() -or -not "$($Config.coupang.secretKey)".Trim()) { return }
+  $cut = [DateTime]::UtcNow.AddDays(-3)
+  $todo = @($Store.Values | Where-Object { $_.source -notin @('coupang', 'linkprice', 'ali') -and -not $_.PSObject.Properties['cp'] -and (ConvertTo-UtcDate $_.postedAt) -gt $cut } |
+    Sort-Object { $_.postedAt } -Descending | Select-Object -First 100)
+  if (-not $todo.Count) { return }
+  $made = 0
+  for ($i = 0; $i -lt $todo.Count; $i += 10) {
+    $batch = @($todo[$i..([Math]::Min($i + 9, $todo.Count - 1))])
+    $map = @{}
+    foreach ($d in $batch) { $kw = Get-SearchKeyword $d.title; if ($kw.Length -ge 2) { $map[$d.id] = 'https://www.coupang.com/np/search?q=' + [Uri]::EscapeDataString($kw) } }
+    if (-not $map.Count) { continue }
+    $body = @{ coupangUrls = @($map.Values | Select-Object -Unique) }
+    if ($Config.coupang.subId) { $body.subId = "$($Config.coupang.subId)" }
+    try { $res = Invoke-CoupangPost '/v2/providers/affiliate_open_api/apis/openapi/v1/deeplink' $body }
+    catch { $script:CpLinkFail = $true; Write-Log "쿠팡 딥링크 실패(이번 실행은 골드박스 링크 유지): $($_.Exception.Message)"; return }
+    $short = @{}; foreach ($x in @($res.data)) { if ($x.originalUrl -and $x.shortenUrl) { $short[$x.originalUrl] = $x.shortenUrl } }
+    foreach ($d in $batch) {
+      $u = $map[$d.id]; if (-not $u) { $d | Add-Member -NotePropertyName cp -NotePropertyValue '' -Force; continue }
+      $s = $short[$u]; if (-not $s) { $s = $short[[Uri]::UnescapeDataString($u)] }
+      if ($s) { $d | Add-Member -NotePropertyName cp -NotePropertyValue $s -Force; $made++ }
+    }
+  }
+  if ($made) { Write-Log "쿠팡 검색 딥링크 $made개 만듦" }
+}
 # ---------------------------------------------------------------- 쿠팡 가격 기록 (어제보다 n% 내려간 상품 찾기)
 # 상품마다 날짜별 [yyyyMMdd(한국 날짜), 그날 마지막 가격, 그날 최저가]를 최근 40일치 저장합니다.
 $CoupangCategoryNames = @{
@@ -1002,6 +1048,9 @@ function Invoke-DueCollectors {
       if ($id -in @('coupang', 'youtube', 'viral', 'compare')) { $added++ }  # 새 글이 없어도 가격, 순위가 바뀌었을 수 있으니 저장
     }
   }
+  $before = @($Store.Values | Where-Object { $_.PSObject.Properties['cp'] }).Count
+  try { Add-CoupangLinks } catch { Write-Log "쿠팡 딥링크 오류: $($_.Exception.Message)" }
+  if (@($Store.Values | Where-Object { $_.PSObject.Properties['cp'] }).Count -ne $before) { $added++ }
   if ($added -gt 0 -or $null -eq $script:DealsJson) { Save-Store }
 }
 
