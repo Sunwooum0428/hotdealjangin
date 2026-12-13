@@ -551,7 +551,7 @@
     <nav class="quick" id="quick" aria-label="바로가기"></nav>
     <nav class="links" aria-label="외부 바로가기">
       <div class="lg"><span class="lh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 3.5 6.5l5 4.5L12 3.5l3.5 7.5 5-4.5L22 19z"/></svg>유튜브 차트</span>
-        <a class="in" href="#ytSec" data-yt="big"><i style="background:#7B2FF7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 3.5 6.5l5 4.5L12 3.5l3.5 7.5 5-4.5L22 19z" fill="#FFD43B"/></svg></i>천만뷰 영상</a>
+        <a class="in" href="#ytSec" data-yt="issueHot"><i style="background:#7B2FF7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 3.5 6.5l5 4.5L12 3.5l3.5 7.5 5-4.5L22 19z" fill="#FFD43B"/></svg></i>이슈 급상승</a>
         <a href="https://playboard.co/youtube-ranking/most-subscribed-all-channels-in-south-korea-total" target="_blank" rel="noopener noreferrer"><i style="background:#7B2FF7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v2h3v3a4.5 4.5 0 0 1-4.3 4.5A6 6 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1a6 6 0 0 1-3.7-3.4A4.5 4.5 0 0 1 3 8V5h3zm0 4H5v1a2.5 2.5 0 0 0 1.2 2.1A6 6 0 0 1 6 9zm12 0v2c0 .4 0 .8-.2 1.1A2.5 2.5 0 0 0 19 8V7z" fill="#FFD43B"/></svg></i>한국 구독자 순위</a>
         <a href="https://kr.noxinfluencer.com/youtube-channel-rank/top-100-kr-all-youtuber-sorted-by-subs-weekly" target="_blank" rel="noopener noreferrer"><i style="background:#f76707"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.6 9.3 11.3l4 4L19.2 9.4 17 7.2h6v6l-2.2-2.2-7.5 7.5-4-4-4.7 4.7z"/></svg></i>주간 구독자 TOP100</a>
       </div>
@@ -1013,7 +1013,7 @@
       `<span title="${esc(s.error || '')}"><i class="${esc(s.status)}"></i>${esc(s.name)} · ${esc(label[s.status] || s.status)}</span>`).join('');
   }
 
-  /* ---------- 유튜브 차트: 지금 바이럴 / 천만뷰 / 쇼핑 쇼츠 ---------- */
+  /* ---------- 유튜브 차트: 인기 쇼츠 / 아이돌 쇼츠 / 이슈 급상승 / 구독자 ---------- */
   /* ---------- 오늘의 핫딜 TOP 5 ---------- */
   // 최근 36시간 글 중에서 반응(클리앙 공감·댓글·조회), 할인율, '역대가' 같은 말, 사진 유무로 점수를 매겨 고릅니다
   const HOT_RE = /역대가|역대급|최저가|반값|대란|품절|초특가|핫딜가|오픈런/;
@@ -1135,10 +1135,10 @@
     const scr = st.ytPlay && id
       ? `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1" title="${esc(v.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`
       : `${img(poster)}<span class="play"></span>`;
-    box.innerHTML = `<div class="ytp ${mode === 'shorts' ? 'vert' : ''}"><div class="scr" ${st.ytPlay && id ? '' : 'data-ytplay="1" role="button" tabindex="0" aria-label="영상 재생"'}>${scr}</div>
-      <div class="nfo"><span class="rkb">${i + 1}위</span><h3>${esc(v.title)}</h3>
+    box.innerHTML = `<div class="ytp ${VERT[mode] ? 'vert' : ''}"><div class="scr" ${st.ytPlay && id ? '' : 'data-ytplay="1" role="button" tabindex="0" aria-label="영상 재생"'}>${scr}</div>
+      <div class="nfo"><span class="rkb">${v._rk || i + 1}위</span><h3>${esc(v.title)}</h3>
         <p class="big">${views(v.views)}</p>
-        ${mode === 'hot' && v.perHour ? `<p>시간당 <b>${views(v.perHour)}</b></p>` : ''}
+        ${RISE[mode] && v.perHour ? `<p>시간당 <b>${views(v.perHour)}</b></p>` : ''}
         <p>${esc(v.channel || '')}${v.publishedAt ? ' · ' + ago(v.publishedAt) + ' 업로드' : ''}</p>
         <a href="${esc(safeUrl(v.url))}" target="_blank" rel="noopener noreferrer">유튜브에서 보기 ↗</a></div></div>`;
   }
@@ -1154,23 +1154,40 @@
   const subsTxt = (n) => n >= 1e8 ? (n / 1e8).toFixed(2).replace(/\.?0+$/, '') + '억명' : n >= 1e4 ? Math.round(n / 1e4).toLocaleString('ko-KR') + '만명' : Number(n || 0).toLocaleString('ko-KR') + '명';
 
   function videoCard(v, i, mode) {
-    const sub = mode === 'hot' ? `<b>시간당 ${views(v.perHour)}</b> · ${ago(v.publishedAt)}`
+    const sub = RISE[mode] ? `<b>시간당 ${views(v.perHour)}</b> · ${ago(v.publishedAt)}`
       : `${esc(v.channel)} · ${ago(v.publishedAt)}`;
     return `<a class="vc ${i === (st.ytSel || 0) ? 'sel' : ''}" data-ysel="${i}" href="${esc(safeUrl(v.url))}" target="_blank" rel="noopener noreferrer">
-      <div class="th">${img(v.thumb) || '▶'}<span class="rk ${i < 3 ? 'top' : ''}">${i + 1}</span>${v.short ? '<span class="sh">쇼츠</span>' : ''}<span class="vw">${views(v.views)}</span>${mode === 'shorts' && v.likes ? `<span class="lk">❤️ ${views(v.likes).replace('회', '')}</span>` : ''}</div>
+      <div class="th">${img(v.thumb) || '▶'}<span class="rk ${(v._rk || i + 1) <= 3 ? 'top' : ''}">${v._rk || i + 1}</span>${v.short ? '<span class="sh">쇼츠</span>' : ''}<span class="vw">${views(v.views)}</span>${VERT[mode] && v.likes ? `<span class="lk">❤️ ${views(v.likes).replace('회', '')}</span>` : ''}</div>
       <div class="t">${esc(v.title)}</div>
-      <div class="m">${mode === 'hot' ? esc(v.channel) + ' · ' : ''}${sub}</div></a>`;
+      <div class="m">${RISE[mode] ? esc(v.channel) + ' · ' : ''}${sub}</div></a>`;
   }
+  /* ---------- 📱 인기 쇼츠 랜덤 교체 ----------
+     1~100위 쇼츠 중에서 SHUF_MIN분마다 20개를 새로 뽑아 보여줌.
+     순위 숫자는 원래 순위 그대로, 뽑힌 영상은 순위순으로 정렬.
+     같은 시간대 안에서는 뽑힌 목록이 고정이라 30초/1분 자동 갱신에도 안 흔들림. */
+  const VERT = { shorts: 1, idol: 1, issueHot: 1 }; // 세로(쇼츠) 화면으로 보여줄 탭
+  const RISE = { hot: 1, issueHot: 1 }; // 시간당 조회수를 같이 보여줄 탭
+  const SHUF_MIN = 5, SHUF_MS = SHUF_MIN * 60 * 1000, SHUF_POOL = 100, SHUF_PICK = 20;
+  const shufSalt = (Math.random() * 4294967296) >>> 0; // 방문자마다 다른 조합
+  let shufSlot = Math.floor(Date.now() / SHUF_MS);
+  function pickShorts(list) {
+    const pool = list.slice(0, SHUF_POOL).map((v, i) => ({ ...v, _rk: i + 1 }));
+    let s = (shufSlot ^ shufSalt) | 0;
+    const rnd = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    return pool.slice(0, SHUF_PICK).sort((a, b) => a._rk - b._rk);
+  }
+
   function renderYt() {
     const vr = st.viral || {}, tr = st.trend || {};
     const min = Number(vr.minViews) || 1e7, days = vr.bigDays || 30;
     const minTxt = min >= 1e8 ? (min / 1e8) + '억' : min === 1e7 ? '천만' : (min / 1e4) + '만';
     const nS = (vr.shorts || []).length, KO = /[가-힣]/, seen = new Set(), shorts = [...(vr.shorts || []), ...(vr.hot || []), ...(vr.big || [])].filter((v) => v.short && KO.test((v.title || '') + (v.channel || '')) && !seen.has(v.id || v.url) && seen.add(v.id || v.url))
       .map((v, i) => [v, i]).sort((a, b) => (a[1] < nS && b[1] < nS) ? a[1] - b[1] : a[1] < nS ? -1 : b[1] < nS ? 1 : (b[0].perHour || 0) - (a[0].perHour || 0)).map((p) => p[0]);
-    const tabs = [['shorts', '📱 인기 쇼츠', shorts], ['hot', '🔥 지금 바이럴', vr.hot || []], ['big', `👑 ${minTxt}뷰 이상`, vr.big || []], ['subs', '👥 구독자 TOP 20', vr.subs || []]];
-    const cur = tabs.find((t) => t[0] === st.yt && (t[2].length || t[0] !== 'shorts')) || tabs[1];
+    const tabs = [['shorts', '📱 인기 쇼츠', pickShorts(shorts)], ['idol', '💃 아이돌 쇼츠', pickShorts(vr.idol || [])], ['issueHot', '📰 이슈 급상승', [...(vr.issueHot || [])].sort((a, b) => (b.perHour || 0) - (a.perHour || 0))], ['subs', '👥 구독자 TOP 20', vr.subs || []]];
+    const cur = tabs.find((t) => t[0] === st.yt && (t[2].length || t[0] !== 'shorts')) || tabs[2];
     $('ytTabs').innerHTML = tabs.map(([id, name, l]) => `<button class="chip ${cur[0] === id ? 'on' : ''}" type="button" data-yt="${id}">${name}<small>${l.length}</small></button>`).join('');
-    const desc = { shorts: '지금 많이 보는 유튜브 쇼츠, 세로 화면으로 바로 재생', hot: '한국 인기 급상승 영상을 시간당 조회수 순으로', big: `최근 ${days}일 안에 올라와 조회수 ${minTxt}회를 넘긴 영상`, subs: '한국 유튜브 채널 구독자 수 순위' }[cur[0]];
+    const desc = { shorts: '지금 많이 보는 유튜브 쇼츠, 세로 화면으로 바로 재생', idol: '지금 많이 보는 아이돌·K-POP 쇼츠, 세로 화면으로 바로 재생', issueHot: '오늘 화제인 이슈·뉴스 쇼츠를 조회수가 빠르게 오르는 순서로 (시간당 조회수)', subs: '한국 유튜브 채널 구독자 수 순위' }[cur[0]];
     const demo = vr.demo ? '<span class="tag demo">예시</span> ' : '';
     const at = cur[0] === 'subs' ? vr.subsAt : vr.updatedAt;
     $('ytInfo').innerHTML = `${demo}${desc}${at ? ' · ' + ago(at) + ' 갱신' : ''} · YouTube 제공`;
@@ -1178,11 +1195,11 @@
     window._ytTabs = tabs.map((t) => t[0]); window._ytCur = cur[0];
     const isSubs = cur[0] === 'subs';
     $('ytList').classList.toggle('chs', isSubs);
-    $('ytList').classList.toggle('vert', cur[0] === 'shorts');
+    $('ytList').classList.toggle('vert', !!VERT[cur[0]]);
     if (isSubs) { renderPlayer([], 'subs'); }
     else renderPlayer(cur[2].slice(0, 20), cur[0]);
     $('ytList').innerHTML = !cur[2].length
-      ? `<div class="hint">${isSubs ? '구독자 순위는 하루 한 번 갱신돼요. 곧 여기에 떠요.' : '유튜브 API 키를 연결하면 여기에 영상 순위가 떠요.'}</div>`
+      ? `<div class="hint">${isSubs ? '구독자 순위는 하루 한 번 갱신돼요. 곧 여기에 떠요.' : cur[0] === 'idol' ? '아이돌 쇼츠는 준비 중이에요. 곧 여기에 떠요.' : cur[0] === 'issueHot' ? '이슈 급상승은 준비 중이에요. 곧 여기에 떠요.' : '유튜브 API 키를 연결하면 여기에 영상 순위가 떠요.'}</div>`
       : isSubs ? cur[2].slice(0, 20).map(chCard).join('')
       : cur[2].slice(0, 20).map((v, i) => videoCard(v, i, cur[0])).join('');
   }
@@ -1382,6 +1399,16 @@
 
   load();
   setInterval(load, 30000);
+  setInterval(() => {
+    const slot = Math.floor(Date.now() / SHUF_MS);
+    if (slot === shufSlot || document.hidden) return;
+    // 쇼츠 재생 중이면 한 번은 건너뜀 → 늦어도 다음 시간대엔 교체
+    const mixTab = st.yt === 'shorts' || st.yt === 'idol'; // 랜덤 교체되는 탭
+    if (mixTab && st.ytPlay && slot - shufSlot < 2) return;
+    shufSlot = slot;
+    if (mixTab) { st.ytSel = 0; st.ytPlay = false; }
+    renderYt();
+  }, 10000);
   setInterval(() => { if (!document.hidden) render(); }, 60000);
 })();
 </script>

@@ -566,6 +566,27 @@ function ConvertTo-VideoItem($v) {
   }
 }
 
+# 한국 쇼츠 검색: 검색 결과를 pages쪽(50개씩)까지 받아 영상 정보로 바꿈 (쪽당 약 101 유닛)
+# 제목이나 채널명에 한글이 있는 쇼츠(3분 이하)만 → 해외 쇼츠 제외
+function Search-YouTubeShorts($k, [string]$q, [int]$days, [int]$pages) {
+  $after = [Uri]::EscapeDataString([DateTime]::UtcNow.AddDays(-$days).ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv))
+  $qs = if ($q) { '&q=' + [Uri]::EscapeDataString($q) } else { '' }
+  $ids = New-Object 'Collections.Generic.List[string]'; $tok = ''
+  for ($p = 0; $p -lt [Math]::Max(1, $pages); $p++) {
+    $s = Get-WebText ("https://www.googleapis.com/youtube/v3/search?part=id&type=video&videoDuration=short&order=viewCount&maxResults=50&regionCode=KR&relevanceLanguage=ko&publishedAfter=$after$qs$tok&key=$k") | ConvertFrom-Json
+    foreach ($it in @($s.items)) { $vid = $it.id.videoId; if ($vid -and -not $ids.Contains($vid)) { $ids.Add($vid) } }
+    if (-not $s.nextPageToken) { break }
+    $tok = '&pageToken=' + [Uri]::EscapeDataString($s.nextPageToken)
+  }
+  $out = New-Object Collections.ArrayList
+  for ($i = 0; $i -lt $ids.Count; $i += 50) {
+    $chunk = ($ids.GetRange($i, [Math]::Min(50, $ids.Count - $i))) -join ','
+    $r = Get-WebText ("https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=$chunk&key=$k") | ConvertFrom-Json
+    foreach ($v in @($r.items)) { $it = ConvertTo-VideoItem $v; if ($it.short -and ("$($it.title) $($it.channel)" -match '[가-힣]')) { [void]$out.Add($it) } }
+  }
+  return $out
+}
+
 function Get-YouTubeViral {
   $key = "$($Config.youtube.apiKey)".Trim()
   if (-not $key) { throw 'SKIP: config.json의 youtube apiKey를 입력하면 켜집니다' }
@@ -578,37 +599,44 @@ function Get-YouTubeViral {
   $hot = @(foreach ($v in @($r.items)) { ConvertTo-VideoItem $v })
   $hot = @($hot | Sort-Object perHour -Descending | Select-Object -First 20)
 
-  # 2) 천만뷰: 최근 N일 한국 지역 조회수 상위 50개 중 기준 이상만 (101 유닛)
-  $after = [Uri]::EscapeDataString([DateTime]::UtcNow.AddDays(-$bigDays).ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv))
-  $s = Get-WebText ("https://www.googleapis.com/youtube/v3/search?part=id&type=video&order=viewCount&maxResults=50&regionCode=KR&relevanceLanguage=ko&publishedAfter=$after&key=$k") | ConvertFrom-Json
-  $ids = @($s.items | ForEach-Object { $_.id.videoId } | Where-Object { $_ } | Select-Object -Unique)
-  $big = @()
-  if ($ids.Count) {
-    $r2 = Get-WebText ("https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=$($ids -join ',')&key=$k") | ConvertFrom-Json
-    $big = @(foreach ($v in @($r2.items)) { $it = ConvertTo-VideoItem $v; if ($it.views -ge $minViews) { $it } })
-    $big = @($big | Sort-Object views -Descending | Select-Object -First 20)
-  }
-  # 3) 인기 쇼츠: 최근 3일 한국 쇼츠 조회수 상위 (101 유닛). 제목이나 채널명에 한글이 있는 것만 → 해외 쇼츠 제외
+  $yt = $Config.youtube
+  $cfg = { param($name, $def) if ($null -ne $yt.$name -and "$($yt.$name)" -ne '') { $yt.$name } else { $def } }
+
+  # 2) 인기 쇼츠 1~100위: 최근 3일 한국 쇼츠 조회수 상위 (쪽당 101 유닛, 기본 3쪽)
+  #    사이트에서는 이 100개 중 20개를 5분마다 랜덤으로 뽑아 보여줌
   $shorts = @()
   try {
-    $after7 = [Uri]::EscapeDataString([DateTime]::UtcNow.AddDays(-3).ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv))
-    $s3 = Get-WebText ("https://www.googleapis.com/youtube/v3/search?part=id&type=video&videoDuration=short&order=viewCount&maxResults=50&regionCode=KR&relevanceLanguage=ko&publishedAfter=$after7&key=$k") | ConvertFrom-Json
-    $sids = @($s3.items | ForEach-Object { $_.id.videoId } | Where-Object { $_ } | Select-Object -Unique)
-    if ($sids.Count) {
-      $r3 = Get-WebText ("https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=$($sids -join ',')&key=$k") | ConvertFrom-Json
-      $shorts = @(foreach ($v in @($r3.items)) { $it = ConvertTo-VideoItem $v; if ($it.short -and ("$($it.title) $($it.channel)" -match '[가-힣]')) { $it } })
-      # 조회수 1위, 좋아요 1위, 조회수 2위, 좋아요 2위… 번갈아 섞기 (겹치면 한 번만)
-      $byViews = @($shorts | Sort-Object views -Descending); $byLikes = @($shorts | Sort-Object likes -Descending)
-      $seen = @{}; $mix = New-Object Collections.Generic.List[object]
-      for ($i = 0; $i -lt $shorts.Count -and $mix.Count -lt 30; $i++) {
-        foreach ($c in @($byViews[$i], $byLikes[$i])) { if ($c -and -not $seen.ContainsKey($c.id) -and $mix.Count -lt 30) { $seen[$c.id] = 1; $c | Add-Member -NotePropertyName hot -NotePropertyValue $(if ($c.likes -ge [long]($c.views / 20)) { 'like' } else { 'view' }) -Force; $mix.Add($c) } }
-      }
-      $shorts = @($mix)
+    $found = @(Search-YouTubeShorts $k '' 3 ([int](& $cfg 'shortsPages' 3)))
+    # 조회수 1위, 좋아요 1위, 조회수 2위, 좋아요 2위… 번갈아 섞기 (겹치면 한 번만)
+    $byViews = @($found | Sort-Object views -Descending); $byLikes = @($found | Sort-Object likes -Descending)
+    $seen = @{}; $mix = New-Object Collections.Generic.List[object]
+    for ($i = 0; $i -lt $found.Count -and $mix.Count -lt 100; $i++) {
+      foreach ($c in @($byViews[$i], $byLikes[$i])) { if ($c -and -not $seen.ContainsKey($c.id) -and $mix.Count -lt 100) { $seen[$c.id] = 1; $c | Add-Member -NotePropertyName hot -NotePropertyValue $(if ($c.likes -ge [long]($c.views / 20)) { 'like' } else { 'view' }) -Force; $mix.Add($c) } }
     }
+    $shorts = $mix.ToArray()
   } catch { Write-Log "인기 쇼츠 갱신 실패: $($_.Exception.Message)" }
-  $script:Viral = [pscustomobject]@{ hot = $hot; big = $big; shorts = $shorts; minViews = $minViews; bigDays = $bigDays }
+
+  # 3) 아이돌 쇼츠 1~100위: 최근 7일 아이돌·K-POP 쇼츠 조회수 상위 (기본 2쪽)
+  $idol = @()
+  try {
+    $q = & $cfg 'idolQuery' '아이돌|케이팝|kpop|직캠|챌린지|컴백'
+    $idol = @(Search-YouTubeShorts $k $q 7 ([int](& $cfg 'idolPages' 2)) | Sort-Object views -Descending | Select-Object -First 100)
+  } catch { Write-Log "아이돌 쇼츠 갱신 실패: $($_.Exception.Message)" }
+
+  # 4) 이슈 급상승: 최근 2일 이슈·뉴스 쇼츠를 시간당 조회수 순으로 (기본 1쪽)
+  #    자극적인 영상은 issueBlock(정규식)에 걸리면 뺌 — config.json에서 단어 추가 가능
+  $issueHot = @()
+  try {
+    $q = & $cfg 'issueQuery' '뉴스|이슈|속보|화제|논란'
+    $block = & $cfg 'issueBlock' '살인|시신|사체|자살|성폭|성범죄|성추행|강간|마약|19금|야동|노출|고어|잔혹|학대|혐오|도박|토토|카지노'
+    $issueHot = @(Search-YouTubeShorts $k $q 2 ([int](& $cfg 'issuePages' 1)) |
+      Where-Object { "$($_.title) $($_.channel)" -notmatch $block } |
+      Sort-Object perHour -Descending | Select-Object -First 30)
+  } catch { Write-Log "이슈 급상승 갱신 실패: $($_.Exception.Message)" }
+
+  $script:Viral = [pscustomobject]@{ hot = $hot; big = @(); shorts = $shorts; idol = $idol; issueHot = $issueHot; minViews = $minViews; bigDays = $bigDays }
   $script:ViralAt = Get-UtcNowIso
-  Write-Log "유튜브 바이럴 $($hot.Count)개, 천만뷰 $($big.Count)개, 한국 쇼츠 $($shorts.Count)개 갱신"
+  Write-Log "유튜브 바이럴 $($hot.Count)개, 인기 쇼츠 $($shorts.Count)개, 아이돌 쇼츠 $($idol.Count)개, 이슈 급상승 $($issueHot.Count)개 갱신"
   # 3) 구독자 TOP 20: 하루 한 번만 (검색 6번 = 약 600 유닛)
   if (-not $script:SubsAt -or ([DateTime]::UtcNow - (ConvertTo-UtcDate $script:SubsAt)).TotalHours -ge 23) {
     try { Update-YouTubeSubs $k } catch { Write-Log "구독자 순위 갱신 실패: $($_.Exception.Message)" }
@@ -681,7 +709,7 @@ function Initialize-DemoViral {
     views = $v; likes = [long]($v / 25); perHour = 0; short = $false; publishedAt = $now.AddDays(-2 - $i * 3).ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv); url = 'https://www.youtube.com/' } })
   $shorts = @(for ($i = 0; $i -lt 8; $i++) { $v = [long](3600000 / ($i + 1)); [pscustomobject]@{ id = "dsh$i"; title = "[예시] 요즘 뜨는 한국 쇼츠 $($i + 1)"; channel = '예시 채널'; thumb = $null
     views = $v; likes = [long]($v / 20); perHour = [long]($v / 30); short = $true; publishedAt = $now.AddHours(-30).ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv); url = 'https://www.youtube.com/' } })
-  $script:Viral = [pscustomobject]@{ hot = $hot; big = $big; shorts = $shorts; minViews = 10000000; bigDays = 30 }
+  $script:Viral = [pscustomobject]@{ hot = $hot; big = $big; shorts = $shorts; idol = $shorts; issueHot = @($shorts | Sort-Object perHour -Descending); minViews = 10000000; bigDays = 30 }
   $script:ViralAt = Get-UtcNowIso
   $script:Subs = @(for ($i = 0; $i -lt 20; $i++) { [pscustomobject]@{ id = "ds$i"; title = "[예시] 인기 채널 $($i + 1)"; thumb = $null
     subs = [long](95000000 / (1 + $i * 0.45)); views = [long](3e10 / (1 + $i)); videos = 300 + $i * 40; url = 'https://www.youtube.com/' } })
@@ -902,7 +930,7 @@ if (Test-Path $DataFile) {
     if ($saved.viral -and -not $saved.viral.demo) {
       $script:ViralAt = ConvertTo-IsoString $saved.viral.updatedAt
       $fix = { param($list) @(foreach ($v in @($list)) { if ($v.id) { $v.publishedAt = ConvertTo-IsoString $v.publishedAt; $v } }) }
-      $script:Viral = [pscustomobject]@{ hot = (& $fix $saved.viral.hot); big = (& $fix $saved.viral.big); shorts = (& $fix $saved.viral.shorts); minViews = $saved.viral.minViews; bigDays = $saved.viral.bigDays }
+      $script:Viral = [pscustomobject]@{ hot = (& $fix $saved.viral.hot); big = (& $fix $saved.viral.big); shorts = (& $fix $saved.viral.shorts); idol = (& $fix $saved.viral.idol); issueHot = (& $fix $saved.viral.issueHot); minViews = $saved.viral.minViews; bigDays = $saved.viral.bigDays }
       if ($saved.viral.subsAt -and [int]("0" + $saved.viral.subsVer) -eq $SubsVersion) { $script:SubsAt = ConvertTo-IsoString $saved.viral.subsAt; $script:SubsVer = $SubsVersion; $script:Subs = @($saved.viral.subs | Where-Object { $_.id }) }
     }
     Write-Log "저장된 핫딜 $($Store.Count)건을 불러왔습니다"
@@ -938,7 +966,7 @@ function Get-CompareJson {
 
 function Get-ViralJson {
   $o = [pscustomobject]@{ updatedAt = $script:ViralAt; demo = $script:ViralDemo; minViews = $script:Viral.minViews; bigDays = $script:Viral.bigDays
-    hot = @($script:Viral.hot); big = @($script:Viral.big); shorts = @($script:Viral.shorts | Where-Object { $_ }); subs = @($script:Subs); subsAt = $script:SubsAt; subsVer = $script:SubsVer }
+    hot = @($script:Viral.hot); big = @($script:Viral.big); shorts = @($script:Viral.shorts | Where-Object { $_ }); idol = @($script:Viral.idol | Where-Object { $_ }); issueHot = @($script:Viral.issueHot | Where-Object { $_ }); subs = @($script:Subs); subsAt = $script:SubsAt; subsVer = $script:SubsVer }
   return ConvertTo-Json -InputObject $o -Depth 4 -Compress
 }
 
