@@ -616,11 +616,11 @@ function Get-YouTubeViral {
     $shorts = $mix.ToArray()
   } catch { Write-Log "인기 쇼츠 갱신 실패: $($_.Exception.Message)" }
 
-  # 3) 아이돌 쇼츠 1~100위: 최근 7일 아이돌·K-POP 쇼츠 조회수 상위 (기본 2쪽)
+  # 3) 아이돌 쇼츠 1~100위: 최근 idolDays일(기본 14) 아이돌·K-POP 쇼츠 조회수 상위 (기본 3쪽)
   $idol = @()
   try {
     $q = & $cfg 'idolQuery' '아이돌|케이팝|kpop|직캠|챌린지|컴백'
-    $idol = @(Search-YouTubeShorts $k $q 7 ([int](& $cfg 'idolPages' 2)) | Sort-Object views -Descending | Select-Object -First 100)
+    $idol = @(Search-YouTubeShorts $k $q ([int](& $cfg 'idolDays' 14)) ([int](& $cfg 'idolPages' 3)) | Sort-Object views -Descending | Select-Object -First 100)
   } catch { Write-Log "아이돌 쇼츠 갱신 실패: $($_.Exception.Message)" }
 
   # 4) 이슈 급상승: 최근 2일 이슈·뉴스 쇼츠를 시간당 조회수 순으로 (기본 1쪽)

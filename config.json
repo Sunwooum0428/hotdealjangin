@@ -28,7 +28,8 @@
     "queries": ["쿠팡 추천템", "다이소 꿀템", "살림템 추천", "자취템 추천", "생활 꿀템"],
     "shortsPages": 3,
     "idolQuery": "아이돌|케이팝|kpop|직캠|챌린지|컴백",
-    "idolPages": 2,
+    "idolPages": 3,
+    "idolDays": 14,
     "issueQuery": "뉴스|이슈|속보|화제|논란",
     "issuePages": 1,
     "issueBlock": "살인|시신|사체|자살|성폭|성범죄|성추행|강간|마약|19금|야동|노출|고어|잔혹|학대|혐오|도박|토토|카지노"
