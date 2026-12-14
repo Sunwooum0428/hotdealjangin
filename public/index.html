@@ -986,8 +986,8 @@
       if (st.filter === 'all' && st.sort === 'new') list = mixFeeds(list);
       total = list.length;
       if (list.length) html += list.slice(0, st.shown).map(dealRow).join('');
-      else if (!html && st.filter === 'coupang' && CP_LINK) html = `<div class="empty cpempty">🚀 쿠팡 골드박스에서 오늘의 특가를 바로 볼 수 있어요
-        <a class="btn primary" href="${esc(CP_LINK)}" target="_blank" rel="noopener noreferrer sponsored">쿠팡 골드박스 보러가기 ›</a>
+      else if (!html && st.filter === 'coupang' && CP_LINK) html = `<div class="empty cpempty">🚀 쿠팡에서 오늘의 특가를 바로 볼 수 있어요
+        <a class="btn primary" href="${esc(CP_LINK)}" target="_blank" rel="noopener noreferrer sponsored">쿠팡 특가 보러가기 ›</a>
         <small>쿠팡 상품을 여기서 바로 보여주는 기능은 쿠팡 파트너스 승인 후 켜져요</small></div>`;
       else if (!html && st.filter === 'ali') html = '<div class="empty">🌏 알리익스프레스 특가를 준비하고 있어요. 곧 여기에 한국 배송되는 인기 할인 상품이 떠요.</div>';
       else if (!html) html = '<div class="empty">조건에 맞는 핫딜이 없어요.</div>';
@@ -1105,7 +1105,7 @@
         <div class="ts">${esc(srcName(d.source))}${d.shop && !['coupang', 'linkprice', 'ali'].includes(d.source) ? ' · ' + esc(d.shop) : ''} · ${ago(d.postedAt)}</div>${tcBtn(d)}</div></a>`;
     }).join('');
     if (bd.soon) html = `<div class="tc tgold tsoon"><div><div class="gb">🌏</div><div class="gt">알리익스프레스 특가<br>곧 열려요!</div><span class="gs">준비 중</span></div></div>`;
-    if (bd.gold) html += `<a class="tc tgold" href="${esc(CP_LINK)}" target="_blank" rel="noopener noreferrer sponsored"><div><div class="gb">🚀</div><div class="gt">쿠팡 골드박스<br>오늘의 특가 전체 보기</div><span class="gs">쿠팡에서 보기 ›</span></div></a>`;
+    if (bd.gold) html += `<a class="tc tgold" href="${esc(CP_LINK)}" target="_blank" rel="noopener noreferrer sponsored"><div><div class="gb">🚀</div><div class="gt">쿠팡 특가<br>오늘의 특가 전체 보기</div><span class="gs">쿠팡에서 보기 ›</span></div></a>`;
     $('topCar').innerHTML = html;
     $('topCar').scrollLeft = 0;
     $('topDots').innerHTML = [...$('topCar').children].map((_, i) => `<button type="button" data-tdot="${i}" aria-label="${i + 1}번째"></button>`).join('');
