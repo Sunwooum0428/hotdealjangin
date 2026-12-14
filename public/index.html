@@ -467,9 +467,10 @@
     .tabbar b { position: absolute; top: 6px; left: 54%; min-width: 16px; padding: 1px 4px; border-radius: 99px; background: #ff3b5c; color: #fff; font-size: 10px; }
     body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
     /* 메뉴 6개: 휴대폰에서는 아이콘 + 짧은 이름으로 한 줄에 */
-    .menubar .wrap { display: grid !important; grid-template-columns: repeat(6, 1fr); gap: 4px; padding-top: 8px; padding-bottom: 10px; overflow: visible; }
+    .menubar .wrap { display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding-left: 8px !important; padding-right: 8px !important; padding-top: 8px; padding-bottom: 10px; overflow: visible; }
     .menubar .sf { display: none; }
-    .menubar button, .menubar a { flex-direction: column; justify-content: center; gap: 4px !important; padding: 7px 1px 6px !important; font-size: 11px !important; border-radius: 12px; background: rgba(255,255,255,.1); white-space: nowrap; }
+    .menubar button { min-width: 0; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.3px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    .menubar button, .menubar a { flex-direction: column; justify-content: center; gap: 4px !important; padding: 7px 1px 6px !important; font-size: 10.5px !important; border-radius: 12px; background: rgba(255,255,255,.1); white-space: nowrap; }
     .menubar { background: var(--card, #fff); border-bottom: 1px solid var(--line); }
     .menubar button, .menubar a { opacity: 1 !important; color: #222 !important; background: #fff !important; border: 1px solid #ece8f5 !important; box-shadow: 0 2px 6px rgba(80,40,160,.06); font-weight: 800 !important; }
     .menubar button.on { border-color: var(--brand) !important; color: var(--brand) !important; background: #f5efff !important; }
