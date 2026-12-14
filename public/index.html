@@ -687,8 +687,8 @@
 </nav>
 <script>
 (() => {
-  // 쿠팡 파트너스 간편 링크(골드박스). 이 링크로 들어간 방문자가 쿠팡에서 사면 수수료가 잡힙니다
-  const CP_LINK = 'https://link.coupang.com/a/jmvFjAwuBw';
+  // 쿠팡 파트너스 간편 링크(쿠팡 홈). 이 링크로 들어간 방문자가 쿠팡에서 사면 수수료가 잡힙니다
+  const CP_LINK = 'https://link.coupang.com/a/jsQkM2RJ8K';
   // 링크프라이스 딥링크: 11번가 검색 결과로 보내되 링크프라이스를 거쳐 수수료가 잡히게
   const LP_AFF = 'A100711551';
   const lpKw = (t) => String(t || '').replace(/\[[^\]]*\]|\([^)]*\)|[\d,]+원|\d+%|무료|무배|배송/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 3).join(' ');
@@ -1052,7 +1052,7 @@
     }
     return out;
   }
-  // 쿠팡 핫딜: 쿠팡 API 상품(승인 후) + 커뮤니티에 올라온 [쿠팡] 딜. 마지막 칸은 골드박스(파트너스 링크)
+  // 쿠팡 핫딜: 쿠팡 API 상품(승인 후) + 커뮤니티에 올라온 [쿠팡] 딜. 마지막 칸은 쿠팡 홈(파트너스 링크)
   function pickCoupang() {
     const now = Date.now();
     const api = st.deals.filter((d) => d.source === 'coupang');
@@ -1076,7 +1076,7 @@
     b.push({ id: 'ali', tab: '🌏 알리', title: '🌏 알리 특가', sub: '한국 배송되는 인기 할인 상품', list: ali, soon: ali.length < 3 });
     return b;
   }
-  // TOP 카드 아래 제휴 버튼: 11번가 딜은 링크프라이스 경유 11번가 검색, 그 밖의 커뮤니티 딜은 쿠팡 골드박스
+  // TOP 카드 아래 제휴 버튼: 11번가 딜은 링크프라이스 경유 11번가 검색, 그 밖의 커뮤니티 딜은 쿠팡 홈
   function tcBtn(d) {
     if (['coupang', 'linkprice', 'ali'].includes(d.source)) return '';
     if (is11(d)) return `<span class="tcb lp" role="link" tabindex="0" data-lp="${esc(d.title)}">🏷️ 11번가에서 보기</span>`;
@@ -1369,7 +1369,7 @@
   const trackEv = (name, params) => { if (window.track) window.track(name, params); };
   document.addEventListener('click', (e) => {
     const out = e.target.closest('a[href^="https://link.coupang.com/"]');
-    if (out) trackEv('affiliate_click', { shop: 'coupang', button: 'goldbox', ...dealInfo(out) });
+    if (out) trackEv('affiliate_click', { shop: 'coupang', button: 'home',...dealInfo(out) });
     const cpb = e.target.closest('[data-cp]');
     if (cpb) { e.preventDefault(); e.stopPropagation(); trackEv('affiliate_click', { shop: 'coupang', button: cpb.closest('#dv') ? 'detail' : 'card', ...dealInfo(cpb) }); const u = cpb.dataset.cp; window.open(/^https:\/\/link\.coupang\.com\//.test(u || '') ? u : CP_LINK, '_blank', 'noopener'); return; }
     const ds = e.target.closest('[data-dest]'); if (ds) { destPick = +ds.dataset.dest; renderDest(); return; }
