@@ -8,6 +8,7 @@
 <meta name="description" content="가격비교 사이트 핫딜장인. 쿠팡과 네이버 쇼핑 판매처 최저가를 한눈에 비교하고, 어제보다 싸진 상품과 뽐뿌·루리웹·클리앙 핫딜, 유튜브 인기 영상까지 한곳에서 확인하세요.">
 <meta name="keywords" content="가격비교, 가격비교사이트, 최저가, 최저가 비교, 쿠팡 최저가, 네이버 최저가, 핫딜, 핫딜 모음, 할인, 특가">
 <link rel="canonical" href="https://hotdealjangin.com/">
+<script src="ga.js"></script>
 <!-- 네이버 서치어드바이저 / 구글 서치콘솔 소유 확인 태그를 받으면 아래 두 줄의 content에 넣으세요 -->
 <meta name="naver-site-verification" content="1c0bb8c8bfe1c3dc54aca14fcc14ea3964cb0c74">
 <meta name="google-site-verification" content="civMkRKtFuxBzjB__VKzULft-Viu6vgnFloXl32OgZ0">
@@ -1359,21 +1360,30 @@
     $('dv').hidden = false; document.body.classList.add('dvon');
     if (!dvOpen) { dvOpen = true; history.pushState({ dv: 1 }, ''); }
   }
+  // 통계(ga.js): 제휴 버튼을 누른 딜이 무엇인지 함께 기록
+  const dealInfo = (el) => {
+    const c = el.closest('[data-did]'), id = c ? c.dataset.did : (el.closest('#dv') ? $('dv').dataset.id : '');
+    const d = id && st.deals.find((x) => x.id === id);
+    return d ? { deal_id: d.id, deal_title: String(d.title || '').slice(0, 100), deal_source: d.source || '' } : {};
+  };
+  const trackEv = (name, params) => { if (window.track) window.track(name, params); };
   document.addEventListener('click', (e) => {
+    const out = e.target.closest('a[href^="https://link.coupang.com/"]');
+    if (out) trackEv('affiliate_click', { shop: 'coupang', button: 'goldbox', ...dealInfo(out) });
     const cpb = e.target.closest('[data-cp]');
-    if (cpb) { e.preventDefault(); e.stopPropagation(); const u = cpb.dataset.cp; window.open(/^https:\/\/link\.coupang\.com\//.test(u || '') ? u : CP_LINK, '_blank', 'noopener'); return; }
+    if (cpb) { e.preventDefault(); e.stopPropagation(); trackEv('affiliate_click', { shop: 'coupang', button: cpb.closest('#dv') ? 'detail' : 'card', ...dealInfo(cpb) }); const u = cpb.dataset.cp; window.open(/^https:\/\/link\.coupang\.com\//.test(u || '') ? u : CP_LINK, '_blank', 'noopener'); return; }
     const ds = e.target.closest('[data-dest]'); if (ds) { destPick = +ds.dataset.dest; renderDest(); return; }
     const trb = e.target.closest('[data-tr]');
-    if (trb) { e.preventDefault(); e.stopPropagation(); window.open(trb.dataset.tr, '_blank', 'noopener'); return; }
+    if (trb) { e.preventDefault(); e.stopPropagation(); trackEv('affiliate_click', { shop: 'travel', ...dealInfo(trb) }); window.open(trb.dataset.tr, '_blank', 'noopener'); return; }
     const lpb = e.target.closest('[data-lp]');
-    if (lpb) { e.preventDefault(); e.stopPropagation(); window.open(lpLink(lpb.dataset.lp), '_blank', 'noopener'); return; }
+    if (lpb) { e.preventDefault(); e.stopPropagation(); trackEv('affiliate_click', { shop: '11st', ...dealInfo(lpb) }); window.open(lpLink(lpb.dataset.lp), '_blank', 'noopener'); return; }
     if (e.target.closest('[data-dvclose]') || e.target.id === 'dv') { closeDetail(); return; }
     const wb = e.target.closest('[data-wish]'); if (wb) { const d = st.deals.find((x) => x.id === wb.dataset.wish) || wishes().find((x) => x.id === wb.dataset.wish); if (d) { toggleWish(d); openDetail(d.id, true); } return; }
     const wd = e.target.closest('[data-wdel]'); if (wd) { toggleWish({ id: wd.dataset.wdel }); openWish(); return; }
     const wo = e.target.closest('[data-wopen]'); if (wo) { openDetail(wo.dataset.wopen, true); return; }
     if (e.target.closest('[data-dvshare]')) { const d = st.deals.find((x) => x.id === $('dv').dataset.id); if (d && navigator.share) navigator.share({ title: d.title, text: '핫딜장인에서 찾은 핫딜', url: location.origin + location.pathname }).catch(() => {}); else if (d && navigator.clipboard) { navigator.clipboard.writeText(d.title + ' ' + location.origin + location.pathname); alert('링크를 복사했어요'); } return; }
     const tbn = e.target.closest('[data-tabgo]'); if (tbn) { const v = tbn.dataset.tabgo; closeDetail(); if (v === 'wish') { openWish(); return; } if (v === 'home') window.scrollTo({ top: 0, behavior: 'smooth' }); else { const el = $(v); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 8, behavior: 'smooth' }); } return; }
-    const dd = e.target.closest('[data-did]'); if (dd && !e.ctrlKey && !e.metaKey && !e.shiftKey) { if (openDetail(dd.dataset.did)) { e.preventDefault(); return; } }    const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go, !g.classList.contains('tab')); return; }
+    const dd = e.target.closest('[data-did]'); if (dd && !e.ctrlKey && !e.metaKey && !e.shiftKey) { if (openDetail(dd.dataset.did)) { e.preventDefault(); trackEv('deal_view', dealInfo(dd)); return; } }    const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go, !g.classList.contains('tab')); return; }
     const c = e.target.closest('[data-f]'); if (c) { go(c.dataset.f, false); return; }
     const cf = e.target.closest('[data-cf]'); if (cf) { st.cmpF = cf.dataset.cf; st.shown = PAGE; renderMain(); return; }
     const y = e.target.closest('[data-yt]');
