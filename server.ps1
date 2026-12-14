@@ -587,6 +587,27 @@ function Search-YouTubeShorts($k, [string]$q, [int]$days, [int]$pages) {
   return $out
 }
 
+# 이슈 급상승: 최근 2일 이슈·뉴스 쇼츠를 시간당 조회수 순으로 issueMax개(기본 50)까지 (issuePages쪽, 쪽당 약 101 유닛)
+# 30분마다 따로 갱신. 사이트에서는 이 중 10개를 새로고침할 때마다 랜덤으로 뽑아 보여줌
+# 자극적인 영상은 issueBlock(정규식)에 걸리면 뺌 — config.json에서 단어 추가 가능
+function Get-YouTubeIssue {
+  $key = "$($Config.youtube.apiKey)".Trim()
+  if (-not $key) { throw 'SKIP: config.json의 youtube apiKey를 입력하면 켜집니다' }
+  $k = [Uri]::EscapeDataString($key)
+  $yt = $Config.youtube
+  $cfg = { param($name, $def) if ($null -ne $yt.$name -and "$($yt.$name)" -ne '') { $yt.$name } else { $def } }
+  $q = & $cfg 'issueQuery' '뉴스|이슈|속보|화제|논란'
+  $block = & $cfg 'issueBlock' '살인|시신|사체|자살|성폭|성범죄|성추행|강간|마약|19금|야동|노출|고어|잔혹|학대|혐오|도박|토토|카지노'
+  $issueHot = @(Search-YouTubeShorts $k $q 2 ([int](& $cfg 'issuePages' 1)) |
+    Where-Object { "$($_.title) $($_.channel)" -notmatch $block } |
+    Sort-Object perHour -Descending | Select-Object -First ([int](& $cfg 'issueMax' 50)))
+  if (-not $issueHot.Count) { throw '이슈 급상승 검색 결과가 없어 이전 목록을 유지합니다' }
+  if (-not $script:Viral) { $script:Viral = [pscustomobject]@{ hot = @(); big = @(); shorts = @(); idol = @(); issueHot = @(); minViews = 10000000; bigDays = 30 } }
+  $script:Viral.issueHot = $issueHot
+  if (-not $script:ViralAt) { $script:ViralAt = Get-UtcNowIso }
+  Write-Log "이슈 급상승 $($issueHot.Count)개 갱신"
+}
+
 function Get-YouTubeViral {
   $key = "$($Config.youtube.apiKey)".Trim()
   if (-not $key) { throw 'SKIP: config.json의 youtube apiKey를 입력하면 켜집니다' }
@@ -623,17 +644,8 @@ function Get-YouTubeViral {
     $idol = @(Search-YouTubeShorts $k $q ([int](& $cfg 'idolDays' 14)) ([int](& $cfg 'idolPages' 3)) | Sort-Object views -Descending | Select-Object -First 100)
   } catch { Write-Log "아이돌 쇼츠 갱신 실패: $($_.Exception.Message)" }
 
-  # 4) 이슈 급상승: 최근 2일 이슈·뉴스 쇼츠를 시간당 조회수 순으로 issueMax개(기본 50)까지 (issuePages쪽, 쪽당 약 101 유닛)
-  #    사이트에서는 이 중 10개를 새로고침할 때마다 랜덤으로 뽑아 보여줌
-  #    자극적인 영상은 issueBlock(정규식)에 걸리면 뺌 — config.json에서 단어 추가 가능
-  $issueHot = @()
-  try {
-    $q = & $cfg 'issueQuery' '뉴스|이슈|속보|화제|논란'
-    $block = & $cfg 'issueBlock' '살인|시신|사체|자살|성폭|성범죄|성추행|강간|마약|19금|야동|노출|고어|잔혹|학대|혐오|도박|토토|카지노'
-    $issueHot = @(Search-YouTubeShorts $k $q 2 ([int](& $cfg 'issuePages' 1)) |
-      Where-Object { "$($_.title) $($_.channel)" -notmatch $block } |
-      Sort-Object perHour -Descending | Select-Object -First ([int](& $cfg 'issueMax' 50)))
-  } catch { Write-Log "이슈 급상승 갱신 실패: $($_.Exception.Message)" }
+  # 4) 이슈 급상승은 따로 30분마다 갱신(Get-YouTubeIssue) → 여기서는 직전 목록을 그대로 둠
+  $issueHot = if ($script:Viral) { @($script:Viral.issueHot | Where-Object { $_ }) } else { @() }
 
   $script:Viral = [pscustomobject]@{ hot = $hot; big = @(); shorts = $shorts; idol = $idol; issueHot = $issueHot; minViews = $minViews; bigDays = $bigDays }
   $script:ViralAt = Get-UtcNowIso
@@ -892,6 +904,7 @@ $Sources = [ordered]@{
   linkprice = @{ name = '11번가 특가';   kind = 'api';       minInterval = 30; fetch = { Get-LinkpriceDeals } }
   youtube  = @{ name = '유튜브 쇼츠';    kind = 'trend';     minInterval = 180; fetch = { Get-YouTubeTrending } }
   viral    = @{ name = '유튜브 바이럴';  kind = 'trend';     minInterval = 180; fetch = { Get-YouTubeViral } }
+  issue    = @{ name = '이슈 급상승';    kind = 'trend';     minInterval = 30;  fetch = { Get-YouTubeIssue } }
   compare  = @{ name = '가격비교';       kind = 'trend';     minInterval = 120; fetch = { Get-ShopCompare } }
 }
 
@@ -1074,7 +1087,7 @@ function Invoke-DueCollectors {
     $needSubs = ($id -eq 'viral' -and -not $script:SubsAt -and $State[$id].status -eq 'ok')
     if ($null -eq $last -or $needSubs -or $State[$id].status -eq 'setup' -or ([DateTime]::UtcNow - $last).TotalMinutes -ge $interval) {
       $added += Invoke-Collector $id
-      if ($id -in @('coupang', 'youtube', 'viral', 'compare')) { $added++ }  # 새 글이 없어도 가격, 순위가 바뀌었을 수 있으니 저장
+      if ($id -in @('coupang', 'youtube', 'viral', 'issue', 'compare')) { $added++ }  # 새 글이 없어도 가격, 순위가 바뀌었을 수 있으니 저장
     }
   }
   $before = @($Store.Values | Where-Object { $_.PSObject.Properties['cp'] }).Count
