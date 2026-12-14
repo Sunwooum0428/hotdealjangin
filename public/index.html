@@ -1386,6 +1386,13 @@
   };
   const trackEv = (name, params) => { if (window.track) window.track(name, params); };
   document.addEventListener('click', (e) => {
+    // 통계: 방문자가 어느 메뉴·탭·차트로 가는지 기록 (menu_click: menu=어디로, place=어느 자리에서)
+    const nav = e.target.closest('[data-go],[data-tabgo],[data-yt],[data-ytplay],.menubar a');
+    if (nav) {
+      const place = nav.closest('.menubar') ? 'top_menu' : nav.classList.contains('tab') ? 'deal_tabs' : nav.classList.contains('qi') ? 'quick' : nav.dataset.tabgo ? 'bottom_bar' : nav.closest('#ytTabs') ? 'yt_tabs' : nav.dataset.ytplay ? 'yt_player' : 'etc';
+      const menu = nav.dataset.go || nav.dataset.tabgo || nav.dataset.yt || (nav.dataset.ytplay ? 'yt_play' : (nav.getAttribute('href') || '').replace('#', ''));
+      trackEv('menu_click', { menu, place });
+    }
     const out = e.target.closest('a[href^="https://link.coupang.com/"]');
     if (out) trackEv('affiliate_click', { shop: 'coupang', button: 'home',...dealInfo(out) });
     const cpb = e.target.closest('[data-cp]');
