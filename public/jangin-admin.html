@@ -15,7 +15,7 @@
   .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
   .top small { color: var(--muted); font-size: 13px; }
   .top button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 8px; padding: 4px 12px; cursor: pointer; }
-  .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0 6px; }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0 6px; }
   .card { background: var(--bg); border-radius: 12px; padding: 12px 14px; }
   .card b { display: block; font-size: 22px; line-height: 1.3; }
   .card span { color: var(--muted); font-size: 12.5px; }
@@ -110,7 +110,12 @@ async function load() {
     const bad = srcs.filter((s) => ['err', 'late'].includes(state(s)[0])).length;
     const need = srcs.filter((s) => s.status === 'setup').length;
 
+    let vis = null;
+    try { vis = await (await fetch('visitors.json?t=' + Date.now(), { cache: 'no-store' })).json(); } catch (e) {}
+    const vn = (n) => vis ? Number(n || 0).toLocaleString() + '명' : '설정 전';
     $('cards').innerHTML = [
+      ['오늘 방문자' + (vis ? ` · 페이지뷰 ${Number(vis.todayViews || 0).toLocaleString()}` : ''), vn(vis && vis.today), ''],
+      ['어제 방문자' + (vis ? ` · 페이지뷰 ${Number(vis.yesterdayViews || 0).toLocaleString()}` : ''), vn(vis && vis.yesterday), ''],
       ['마지막 수집', ago(j.now) || '-', ''],
       ['전체 핫딜', deals.length.toLocaleString() + '개', ''],
       ['어제보다 싸진 상품', (j.drops || []).length + '개', ''],

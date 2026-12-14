@@ -36,6 +36,8 @@ jobs:
             || echo "이전 데이터 없음, 새로 시작"
           curl -fsSL "https://${GITHUB_REPOSITORY_OWNER}.github.io/${REPO_NAME}/prices.json" -o public/prices.json \
             || echo "이전 가격 기록 없음, 새로 시작"
+          curl -fsSL "https://${GITHUB_REPOSITORY_OWNER}.github.io/${REPO_NAME}/visitors.json" -o public/visitors.json \
+            || echo "이전 방문자 수 없음"
 
       - name: 핫딜 수집
         shell: pwsh
@@ -54,6 +56,36 @@ jobs:
           ALI_TRACKING_ID: ${{ secrets.ALI_TRACKING_ID }}
           ALERT_KEYWORDS: ${{ vars.ALERT_KEYWORDS }}
         run: ./server.ps1 -Once
+
+      # 오늘 방문자 수: 구글 애널리틱스에서 받아 public/visitors.json으로 저장
+      # 필요한 설정: Secrets의 GA_SA_KEY(서비스 계정 키 JSON), Variables의 GA_PROPERTY_ID(숫자 속성 ID)
+      # 실패해도 배포는 계속하고, 직전 숫자를 그대로 씁니다.
+      - name: 구글 애널리틱스 로그인
+        id: gauth
+        if: ${{ vars.GA_PROPERTY_ID != '' }}
+        continue-on-error: true
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GA_SA_KEY }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/analytics.readonly
+
+      - name: 방문자 수 가져오기
+        if: ${{ steps.gauth.outputs.access_token != '' }}
+        continue-on-error: true
+        env:
+          TOKEN: ${{ steps.gauth.outputs.access_token }}
+          PROP: ${{ vars.GA_PROPERTY_ID }}
+        run: |
+          curl -fsS -X POST "https://analyticsdata.googleapis.com/v1beta/properties/${PROP}:runReport" \
+            -H "Authorization: Bearer ${TOKEN}" -H "Content-Type: application/json" \
+            -d '{"dateRanges":[{"startDate":"yesterday","endDate":"today"}],"dimensions":[{"name":"date"}],"metrics":[{"name":"activeUsers"},{"name":"screenPageViews"}]}' \
+            -o /tmp/ga.json
+          TODAY=$(TZ=Asia/Seoul date +%Y%m%d); YDAY=$(TZ=Asia/Seoul date -d yesterday +%Y%m%d)
+          jq --arg t "$TODAY" --arg y "$YDAY" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
+            def v($d; $i): ([.rows[]? | select(.dimensionValues[0].value == $d) | .metricValues[$i].value | tonumber] | first // 0);
+            { today: v($t; 0), todayViews: v($t; 1), yesterday: v($y; 0), yesterdayViews: v($y; 1), updatedAt: $at }' /tmp/ga.json > public/visitors.json
+          cat public/visitors.json
 
       - name: 메일 미리보기 만들기
         shell: pwsh

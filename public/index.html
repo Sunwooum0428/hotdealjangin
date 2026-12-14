@@ -60,6 +60,8 @@
   .search input::placeholder { color: #9a94a8; }
   .search .go { width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--brand); color: #fff; cursor: pointer; display: grid; place-items: center; }
   .live { position: absolute; right: 16px; top: -12px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: rgba(255,255,255,.85); }
+  .live .lv { display: inline-flex; flex-direction: column; line-height: 1.35; }
+  .live #visits { font-size: 10.5px; opacity: .85; }
   .menubar { background: var(--brand-2); }
   .menubar .wrap { display: flex; justify-content: center; gap: 2px; overflow-x: auto; scrollbar-width: none; }
   .menubar button, .menubar a { flex: 0 0 auto; background: none; border: 0; border-bottom: 3px solid transparent; color: #fff; font-size: 15px; font-weight: 700;
@@ -533,7 +535,7 @@
 <body>
 <div class="top">
   <div class="band"><div class="wrap" style="position:relative">
-    <div class="live"><i class="dot" id="dot"></i><span id="status">불러오는 중…</span></div>
+    <div class="live"><i class="dot" id="dot"></i><span class="lv"><span id="status">불러오는 중…</span><small id="visits" hidden></small></span></div>
     <div class="topbar">
       <a class="logo" href="./" aria-label="핫딜장인 홈"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 3.5 6.5l5 4.5L12 3.5l3.5 7.5 5-4.5L22 19z" fill="currentColor"/><path d="M13 10 9.8 14.5h2l-.6 3.5 3.3-4.6h-2z" style="fill:var(--brand)"/></svg>핫딜<span class="y">장인</span></a>
       <form class="search" id="searchForm" role="search">
@@ -741,7 +743,16 @@
   const srcOf = (d) => isGm(d) ? 'gmarket' : d.source;
   const isDealFilter = () => !['drop', 'trend', 'compare'].includes(st.filter);
 
+  // 오늘 방문자 수(visitors.json, GitHub 자동 수집이 구글 애널리틱스에서 받아옴). 파일이 없으면 아무것도 안 보임
+  async function loadVisits() {
+    try {
+      const v = await (await fetch('visitors.json?t=' + Date.now(), { cache: 'no-store' })).json();
+      if (v && v.today > 0) { $('visits').textContent = '오늘 방문자 ' + Number(v.today).toLocaleString() + '명'; $('visits').hidden = false; }
+    } catch (e) {}
+  }
+
   async function load() {
+    loadVisits();
     try {
       const r = await fetch('deals.json?t=' + Date.now(), { cache: 'no-store' });
       if (!r.ok) throw new Error(r.status);
