@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>수집 현황 - 핫딜장인</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="page.css">
+<!-- 운영자 전용 페이지: 메뉴·사이트맵 어디에도 링크하지 않고, 방문 통계(ga.js)도 넣지 않음 -->
+<style>
+  main { max-width: 900px; padding: 22px 20px; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .top small { color: var(--muted); font-size: 13px; }
+  .top button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 8px; padding: 4px 12px; cursor: pointer; }
+  .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0 6px; }
+  .card { background: var(--bg); border-radius: 12px; padding: 12px 14px; }
+  .card b { display: block; font-size: 22px; line-height: 1.3; }
+  .card span { color: var(--muted); font-size: 12.5px; }
+  .card.bad b { color: #e5484d; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .b { display: inline-block; border-radius: 99px; padding: 1px 9px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .ok { background: #e3f7ea; color: #13803d; }
+  .late { background: #fff4d6; color: #a15c00; }
+  .err { background: #fde5e5; color: #c62828; }
+  .setup { background: #ececf1; color: #5b6472; }
+  @media (prefers-color-scheme: dark) {
+    .ok { background: #12351f; color: #6ee59a; } .late { background: #3a2c0b; color: #ffc861; }
+    .err { background: #3d1414; color: #ff8a8a; } .setup { background: #2a2f35; color: #b8c0ca; }
+  }
+  .msg { color: var(--muted); font-size: 12.5px; }
+  .shops { display: flex; flex-wrap: wrap; gap: 6px; }
+  .shops span { background: var(--bg); border-radius: 8px; padding: 3px 10px; font-size: 13px; }
+  .links a { display: inline-block; margin: 0 14px 6px 0; }
+  @media (max-width: 640px) {
+    main { margin: 12px 8px 40px; padding: 18px 14px; }
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hide-m { display: none; }
+    th, td { padding: 8px 4px; }
+  }
+</style>
+</head>
+<body>
+<header><a href="./">핫딜<span>장인</span></a></header>
+<main>
+  <div class="top">
+    <h1>수집 현황</h1>
+    <small><span id="checked">불러오는 중…</span> · 1분마다 자동 새로고침 <button type="button" id="reload">지금 새로고침</button></small>
+  </div>
+  <div class="cards" id="cards"></div>
+
+  <h2>소스별 상태</h2>
+  <table>
+    <thead><tr><th>소스</th><th>상태</th><th class="n">개수</th><th>마지막 성공</th><th class="hide-m">주기</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <h2>링크프라이스 판매처별 상품 수</h2>
+  <p class="msg">G마켓·옥션 제휴가 승인되면 여기에 G마켓·옥션이 나타나요.</p>
+  <div class="shops" id="shops"></div>
+
+  <h2>바로가기</h2>
+  <p class="links">
+    <a href="https://analytics.google.com/" target="_blank" rel="noopener">구글 애널리틱스</a>
+    <a href="https://partners.coupang.com/" target="_blank" rel="noopener">쿠팡 파트너스</a>
+    <a href="https://www.linkprice.com/" target="_blank" rel="noopener">링크프라이스</a>
+    <a href="https://github.com/Sunwooum0428/hotdealjangin/actions" target="_blank" rel="noopener">GitHub 자동 수집 기록</a>
+  </p>
+</main>
+<script>
+// 실제 수집 주기(분). GitHub 자동 실행이 10분마다라 10분보다 짧은 건 10분으로 봄.
+const EVERY = { ppomppu: 10, ppomppu4: 10, ruliweb: 10, clien: 10, coupang: 60, ali: 60, linkprice: 60, youtube: 720, viral: 360, issue: 30, compare: 180 };
+const GRACE = 40; // GitHub 예약 실행은 자주 몇십 분씩 밀려서 여유를 둠
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ago = (iso) => {
+  if (!iso) return null;
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.floor(m / 60) + '시간 ' + (m % 60) + '분 전' : Math.floor(m / 1440) + '일 전';
+};
+const kst = (iso) => iso ? new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '';
+const every = (m) => m >= 60 ? (m / 60) + '시간' : m + '분';
+
+function state(s) {
+  if (s.status === 'setup') return ['setup', '키 필요'];
+  if (s.status === 'error' || s.error) return ['err', '오류'];
+  if (!s.lastOk) return ['late', '대기'];
+  const lim = (EVERY[s.id] || 60) + GRACE;
+  if ((Date.now() - new Date(s.lastOk)) / 60000 > lim) return ['late', '지연'];
+  return ['ok', '정상'];
+}
+
+async function load() {
+  $('reload').disabled = true;
+  try {
+    const j = await (await fetch('deals.json?t=' + Date.now(), { cache: 'no-store' })).json();
+    const deals = j.deals || [], v = j.viral || {}, t = j.trending || {};
+    const real = {
+      youtube: (t.items || []).length,
+      viral: (v.shorts || []).length + (v.idol || []).length,
+      issue: (v.issueHot || []).length,
+      compare: (j.compare || []).length,
+    };
+    const srcs = j.sources || [];
+    const bad = srcs.filter((s) => ['err', 'late'].includes(state(s)[0])).length;
+    const need = srcs.filter((s) => s.status === 'setup').length;
+
+    $('cards').innerHTML = [
+      ['마지막 수집', ago(j.now) || '-', ''],
+      ['전체 핫딜', deals.length.toLocaleString() + '개', ''],
+      ['어제보다 싸진 상품', (j.drops || []).length + '개', ''],
+      ['문제 있는 소스', bad ? bad + '개' : '없음', bad ? 'bad' : ''],
+    ].map(([k, val, c]) => `<div class="card ${c}"><b>${esc(val)}</b><span>${k}</span></div>`).join('')
+      + (need ? `<div class="msg" style="grid-column:1/-1">키가 없어 꺼져 있는 소스 ${need}개 (아래 '키 필요')</div>` : '');
+
+    $('rows').innerHTML = srcs.map((s) => {
+      const [cls, label] = state(s);
+      const cnt = s.id in real ? real[s.id] : s.count;
+      const when = s.lastOk ? `${ago(s.lastOk)}<br><span class="msg">${kst(s.lastOk)}</span>` : '<span class="msg">아직 없음</span>';
+      return `<tr><td><b>${esc(s.name)}</b>${s.error ? `<br><span class="msg">${esc(s.error)}</span>` : ''}</td>`
+        + `<td><span class="b ${cls}">${label}</span></td><td class="n">${(cnt || 0).toLocaleString()}</td>`
+        + `<td>${when}</td><td class="hide-m">${every(EVERY[s.id] || 60)}</td></tr>`;
+    }).join('');
+
+    const shops = {};
+    deals.filter((d) => d.source === 'linkprice').forEach((d) => { const k = d.shop || '기타'; shops[k] = (shops[k] || 0) + 1; });
+    const list = Object.entries(shops).sort((a, b) => b[1] - a[1]);
+    $('shops').innerHTML = list.length ? list.map(([k, n]) => `<span>${esc(k)} <b>${n}</b></span>`).join('') : '<span class="msg">없음</span>';
+
+    $('checked').textContent = '확인 ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
+  } catch (e) {
+    $('checked').textContent = '불러오기 실패: ' + e.message;
+  }
+  $('reload').disabled = false;
+}
+$('reload').onclick = load;
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>
