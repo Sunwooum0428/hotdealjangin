@@ -1,7 +1,7 @@
 // Google Analytics 4. 측정 ID(G-로 시작)를 아래 GA_ID에 넣으면 모든 페이지에서 통계가 켜집니다.
 // 비워 두면 아무것도 불러오지 않아요.
 (function () {
-  var GA_ID = 'G-BMXJJ7DWHR';
+  var GA_ID = 'G-X4J0WK672L';
   window.track = function () {};
   if (!GA_ID || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
   window.dataLayer = window.dataLayer || [];
