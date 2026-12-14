@@ -548,9 +548,9 @@
     <button type="button" data-go="all"><i class="mi" style="--c:#ffe066">🔥</i><span>핫딜보기</span></button>
     <button type="button" data-go="coupang"><i class="mi" style="--c:#ffc9c9">🚀</i><span>쿠팡 특가</span></button>
     <button type="button" data-go="ali"><i class="mi" style="--c:#ffd8a8">🌏</i><span>알리 특가</span></button>
-    <button type="button" data-go="gmarket"><i class="mi" style="--c:#d3f9d8">💚</i><span>지마켓 특가</span></button>
-    <button type="button" data-go="drop"><i class="mi" style="--c:#d0ebff">📉</i><span><span class="sf">어제보다 </span>싸진 상품</span></button>
     <button type="button" data-go="linkprice"><i class="mi" style="--c:#ffd8e8">🏷️</i><span>11번가 특가</span></button>
+    <button type="button" data-go="drop"><i class="mi" style="--c:#d0ebff">📉</i><span><span class="sf">어제보다 </span>싸진 상품</span></button>
+    <button type="button" data-go="gmarket"><i class="mi" style="--c:#d3f9d8">💚</i><span>지마켓 특가</span></button>
     <!-- 휴대폰에서만 보이는 바로가기 (4칸 × 2줄을 채움) -->
     <a class="mx" href="#travelSec"><i class="mi" style="--c:#c5f6fa">✈️</i><span>여행 핫딜</span></a>
     <a class="mx" href="#boardSec"><i class="mi" style="--c:#fff3bf">🗞️</i><span>커뮤니티별</span></a>
@@ -820,7 +820,7 @@
     const kwCount = st.deals.filter(kwHit).length + st.drops.filter(kwHit).length;
     const cnt = (id) => st.deals.filter((d) => srcOf(d) === id).length;
     const tabs = [['all', '🛒 핫딜보기', st.deals.length], ['coupang', '🚀 쿠팡 특가', cnt('coupang')],
-      ['ali', '🌏 알리 특가', cnt('ali')], ['gmarket', '💚 지마켓 특가', cnt('gmarket')], ['drop', '📉 어제보다 싸진 상품', st.drops.length], ['linkprice', '🏷️ 11번가 특가', cnt('linkprice')]];
+      ['ali', '🌏 알리 특가', cnt('ali')], ['linkprice', '🏷️ 11번가 특가', cnt('linkprice')], ['drop', '📉 어제보다 싸진 상품', st.drops.length], ['gmarket', '💚 지마켓 특가', cnt('gmarket')]];
     const active = ['coupang', 'ali', 'linkprice', 'gmarket', 'drop', 'compare', 'trend', 'kw'].includes(st.filter) ? st.filter : 'all';
     $('tabs').innerHTML = tabs.map(([id, name, n]) =>
       `<button class="tab ${active === id ? 'on' : ''}" type="button" role="tab" data-go="${id}">${name}${n ? `<small>${n}</small>` : ''}</button>`).join('');
