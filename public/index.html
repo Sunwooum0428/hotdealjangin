@@ -538,8 +538,8 @@
   <nav class="menubar" aria-label="메인 메뉴"><div class="wrap">
     <button type="button" data-go="all"><i class="mi" style="--c:#ffe066">🛒</i>핫딜보기</button>
     <button type="button" data-go="coupang"><i class="mi" style="--c:#ffc9c9">🚀</i>쿠팡 특가</button>
-    <button type="button" data-go="ali"><i class="mi" style="--c:#ffd8a8">🌏</i>알리 특가</button>
     <button type="button" data-go="linkprice"><i class="mi" style="--c:#ffd8e8">🏷️</i>11번가 특가</button>
+    <button type="button" data-go="ali"><i class="mi" style="--c:#ffd8a8">🌏</i>알리 특가</button>
     <button type="button" data-go="drop"><i class="mi" style="--c:#d0ebff">📉</i>가격하락</button>
     <button type="button" data-go="compare"><i class="mi" style="--c:#d3f9d8">💰</i>가격비교</button>
     <a href="#ytSec"><i class="mi" style="--c:#ffe3e3">📺</i>유튜브 차트</a>
@@ -771,8 +771,8 @@
     const items = [
       ['all', '🛒', '핫딜보기', 0],
       ['coupang', '🚀', '쿠팡 특가', 0],
-      ['ali', '🌏', '알리 특가', 0],
       ['linkprice', '🏷️', '11번가 특가', 0],
+      ['ali', '🌏', '알리 특가', 0],
       ['drop', '📉', '가격하락', st.drops.length],
       ['compare', '💰', '가격비교', 0],
     ].concat(st.sources.filter((s) => (s.kind === 'community' || s.kind === 'api') && !['coupang', 'ali', 'linkprice'].includes(s.id))
@@ -807,7 +807,7 @@
   function renderTabs() {
     const kwCount = st.deals.filter(kwHit).length + st.drops.filter(kwHit).length;
     const cnt = (id) => st.deals.filter((d) => d.source === id).length;
-    const tabs = [['all', '🛒 핫딜보기', st.deals.length], ['coupang', '🚀 쿠팡 특가', cnt('coupang')], ['ali', '🌏 알리 특가', cnt('ali')], ['linkprice', '🏷️ 11번가 특가', cnt('linkprice')],
+    const tabs = [['all', '🛒 핫딜보기', st.deals.length], ['coupang', '🚀 쿠팡 특가', cnt('coupang')], ['linkprice', '🏷️ 11번가 특가', cnt('linkprice')], ['ali', '🌏 알리 특가', cnt('ali')],
       ['drop', '📉 어제보다 싸진 상품', st.drops.length],
       ['compare', '💰 가격비교', (st.compare.items || []).length]];
     const active = ['coupang', 'ali', 'linkprice', 'drop', 'compare', 'trend', 'kw'].includes(st.filter) ? st.filter : 'all';
