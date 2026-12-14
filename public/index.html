@@ -466,13 +466,14 @@
     .tabbar i { font-style: normal; font-size: 20px; line-height: 1; }
     .tabbar b { position: absolute; top: 6px; left: 54%; min-width: 16px; padding: 1px 4px; border-radius: 99px; background: #ff3b5c; color: #fff; font-size: 10px; }
     body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
-    /* 아이콘 8개 메뉴: 위쪽 메뉴 줄을 4칸 × 2줄 아이콘으로 */
-    .menubar .wrap { display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 6px; padding-top: 8px; padding-bottom: 10px; overflow: visible; }
-    .menubar button, .menubar a { flex-direction: column; justify-content: center; gap: 4px !important; padding: 8px 2px 7px !important; font-size: 12px !important; border-radius: 12px; background: rgba(255,255,255,.1); white-space: nowrap; }
+    /* 메뉴 6개: 휴대폰에서는 아이콘 + 짧은 이름으로 한 줄에 */
+    .menubar .wrap { display: grid !important; grid-template-columns: repeat(6, 1fr); gap: 4px; padding-top: 8px; padding-bottom: 10px; overflow: visible; }
+    .menubar .sf { display: none; }
+    .menubar button, .menubar a { flex-direction: column; justify-content: center; gap: 4px !important; padding: 7px 1px 6px !important; font-size: 11px !important; border-radius: 12px; background: rgba(255,255,255,.1); white-space: nowrap; }
     .menubar { background: var(--card, #fff); border-bottom: 1px solid var(--line); }
     .menubar button, .menubar a { opacity: 1 !important; color: #222 !important; background: #fff !important; border: 1px solid #ece8f5 !important; box-shadow: 0 2px 6px rgba(80,40,160,.06); font-weight: 800 !important; }
     .menubar button.on { border-color: var(--brand) !important; color: var(--brand) !important; background: #f5efff !important; }
-    .menubar .mi { width: 34px !important; height: 34px !important; font-size: 19px !important; border-radius: 11px !important; box-shadow: none !important; }
+    .menubar .mi { width: 30px !important; height: 30px !important; font-size: 17px !important; border-radius: 11px !important; box-shadow: none !important; }
     .menubar a[href="#ytSec"], .menubar a[href="#catSec"] { display: none !important; }
   }  .bridge, .m-only { display: none; }
   /* ===== 휴대폰 첫 화면: 영상 → (연결 띠) → TOP 핫딜 → 핫딜 목록 ===== */
@@ -536,17 +537,12 @@
     </div>
   </div></div>
   <nav class="menubar" aria-label="메인 메뉴"><div class="wrap">
-    <button type="button" data-go="all"><i class="mi" style="--c:#ffe066">🛒</i>핫딜보기</button>
-    <button type="button" data-go="coupang"><i class="mi" style="--c:#ffc9c9">🚀</i>쿠팡 특가</button>
-    <button type="button" data-go="linkprice"><i class="mi" style="--c:#ffd8e8">🏷️</i>11번가 특가</button>
-    <button type="button" data-go="gmarket"><i class="mi" style="--c:#d3f9d8">💚</i>지마켓 특가</button>
-    <button type="button" data-go="ali"><i class="mi" style="--c:#ffd8a8">🌏</i>알리 특가</button>
-    <button type="button" data-go="drop"><i class="mi" style="--c:#d0ebff">📉</i>가격하락</button>
-    <button type="button" data-go="compare"><i class="mi" style="--c:#d3f9d8">💰</i>가격비교</button>
-    <a href="#ytSec"><i class="mi" style="--c:#ffe3e3">📺</i>유튜브 차트</a>
-    <a href="#catSec"><i class="mi" style="--c:#e5dbff">🗂️</i>카테고리</a>
-    <a href="#travelSec"><i class="mi" style="--c:#c5f6fa">✈️</i>여행 핫딜</a>
-    <a href="#boardSec"><i class="mi" style="--c:#fff3bf">🗞️</i>커뮤니티별</a>
+    <button type="button" data-go="all"><i class="mi" style="--c:#ffe066">🔥</i>핫딜<span class="sf">보기</span></button>
+    <button type="button" data-go="drop"><i class="mi" style="--c:#d0ebff">📉</i><span class="sf">어제보다 </span>싸진 상품</button>
+    <button type="button" data-go="coupang"><i class="mi" style="--c:#ffc9c9">🚀</i>쿠팡<span class="sf"> 특가</span></button>
+    <button type="button" data-go="gmarket"><i class="mi" style="--c:#d3f9d8">💚</i>지마켓<span class="sf"> 특가</span></button>
+    <button type="button" data-go="ali"><i class="mi" style="--c:#ffd8a8">🌏</i>알리<span class="sf"> 특가</span></button>
+    <button type="button" data-go="linkprice"><i class="mi" style="--c:#ffd8e8">🏷️</i>11번가<span class="sf"> 특가</span></button>
   </div></nav>
   <div class="ticker"><div class="wrap"><em>실시간 하락</em><a id="tick" target="_blank" rel="noopener noreferrer sponsored"></a></div></div>
   <div class="wrap">
@@ -774,11 +770,11 @@
     const kwCount = st.deals.filter(kwHit).length + st.drops.filter(kwHit).length;
     const items = [
       ['all', '🛒', '핫딜보기', 0],
+      ['drop', '📉', '싸진 상품', st.drops.length],
       ['coupang', '🚀', '쿠팡 특가', 0],
-      ['linkprice', '🏷️', '11번가 특가', 0],
       ['gmarket', '💚', '지마켓 특가', 0],
       ['ali', '🌏', '알리 특가', 0],
-      ['drop', '📉', '가격하락', st.drops.length],
+      ['linkprice', '🏷️', '11번가 특가', 0],
       ['compare', '💰', '가격비교', 0],
     ].concat(st.sources.filter((s) => (s.kind === 'community' || s.kind === 'api') && !['coupang', 'ali', 'linkprice'].includes(s.id))
       .filter((s) => s.status !== 'off').map((s) => [s.id, ICONS[s.id] || '•', s.name.replace(' 골드박스', ''), 0]));
@@ -812,8 +808,8 @@
   function renderTabs() {
     const kwCount = st.deals.filter(kwHit).length + st.drops.filter(kwHit).length;
     const cnt = (id) => st.deals.filter((d) => srcOf(d) === id).length;
-    const tabs = [['all', '🛒 핫딜보기', st.deals.length], ['coupang', '🚀 쿠팡 특가', cnt('coupang')], ['linkprice', '🏷️ 11번가 특가', cnt('linkprice')], ['gmarket', '💚 지마켓 특가', cnt('gmarket')], ['ali', '🌏 알리 특가', cnt('ali')],
-      ['drop', '📉 어제보다 싸진 상품', st.drops.length],
+    const tabs = [['all', '🛒 핫딜보기', st.deals.length], ['drop', '📉 어제보다 싸진 상품', st.drops.length],
+      ['coupang', '🚀 쿠팡 특가', cnt('coupang')], ['gmarket', '💚 지마켓 특가', cnt('gmarket')], ['ali', '🌏 알리 특가', cnt('ali')], ['linkprice', '🏷️ 11번가 특가', cnt('linkprice')],
       ['compare', '💰 가격비교', (st.compare.items || []).length]];
     const active = ['coupang', 'ali', 'linkprice', 'gmarket', 'drop', 'compare', 'trend', 'kw'].includes(st.filter) ? st.filter : 'all';
     $('tabs').innerHTML = tabs.map(([id, name, n]) =>
