@@ -127,8 +127,8 @@
     border-bottom: 3px solid transparent; margin-bottom: -1px; font-weight: 600; }
   .tab.on { color: var(--text); border-bottom-color: var(--accent); font-weight: 800; }
   .tab small { color: var(--accent); font-weight: 700; margin-left: 3px; font-size: 12px; }
-  /* PC: 목록 탭 6개가 패널 폭 안에 다 보이게 (넘치면 다음 줄로) */
-  @media (min-width: 901px) {
+  /* PC·태블릿(600px 이상): 목록 탭 6개가 패널 폭 안에 다 보이게 (넘치면 다음 줄로). 휴대폰은 옆으로 밀기 그대로 */
+  @media (min-width: 600px) {
     .tabs { flex-wrap: wrap; overflow-x: visible; gap: 0; padding-left: 6px; padding-right: 6px; }
     .tab { font-size: 13.5px; padding: 12px 6px 10px; letter-spacing: -0.2px; }
     .tab small { font-size: 11px; margin-left: 2px; }
