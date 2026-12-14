@@ -539,6 +539,7 @@
     <button type="button" data-go="all"><i class="mi" style="--c:#ffe066">🛒</i>핫딜보기</button>
     <button type="button" data-go="coupang"><i class="mi" style="--c:#ffc9c9">🚀</i>쿠팡 특가</button>
     <button type="button" data-go="linkprice"><i class="mi" style="--c:#ffd8e8">🏷️</i>11번가 특가</button>
+    <button type="button" data-go="gmarket"><i class="mi" style="--c:#d3f9d8">💚</i>지마켓 특가</button>
     <button type="button" data-go="ali"><i class="mi" style="--c:#ffd8a8">🌏</i>알리 특가</button>
     <button type="button" data-go="drop"><i class="mi" style="--c:#d0ebff">📉</i>가격하락</button>
     <button type="button" data-go="compare"><i class="mi" style="--c:#d3f9d8">💰</i>가격비교</button>
@@ -728,6 +729,9 @@
   }
   const kwHit = (d) => { const t = (d.title || d.name || '').toLowerCase(); return keywords.find((k) => t.includes(k.toLowerCase())) || null; };
   const matchQ = (...vals) => { const q = st.q.trim().toLowerCase(); return !q || vals.some((v) => (v || '').toLowerCase().includes(q)); };
+  // 링크프라이스로 들어온 G마켓·옥션 상품은 지마켓 특가로 따로 모아 보여줍니다
+  const isGm = (d) => d.source === 'linkprice' && /G마켓|옥션|gmarket|auction/i.test(d.shop || '');
+  const srcOf = (d) => isGm(d) ? 'gmarket' : d.source;
   const isDealFilter = () => !['drop', 'trend', 'compare'].includes(st.filter);
 
   async function load() {
@@ -772,6 +776,7 @@
       ['all', '🛒', '핫딜보기', 0],
       ['coupang', '🚀', '쿠팡 특가', 0],
       ['linkprice', '🏷️', '11번가 특가', 0],
+      ['gmarket', '💚', '지마켓 특가', 0],
       ['ali', '🌏', '알리 특가', 0],
       ['drop', '📉', '가격하락', st.drops.length],
       ['compare', '💰', '가격비교', 0],
@@ -806,11 +811,11 @@
   /* ---------- 메인 패널 ---------- */
   function renderTabs() {
     const kwCount = st.deals.filter(kwHit).length + st.drops.filter(kwHit).length;
-    const cnt = (id) => st.deals.filter((d) => d.source === id).length;
-    const tabs = [['all', '🛒 핫딜보기', st.deals.length], ['coupang', '🚀 쿠팡 특가', cnt('coupang')], ['linkprice', '🏷️ 11번가 특가', cnt('linkprice')], ['ali', '🌏 알리 특가', cnt('ali')],
+    const cnt = (id) => st.deals.filter((d) => srcOf(d) === id).length;
+    const tabs = [['all', '🛒 핫딜보기', st.deals.length], ['coupang', '🚀 쿠팡 특가', cnt('coupang')], ['linkprice', '🏷️ 11번가 특가', cnt('linkprice')], ['gmarket', '💚 지마켓 특가', cnt('gmarket')], ['ali', '🌏 알리 특가', cnt('ali')],
       ['drop', '📉 어제보다 싸진 상품', st.drops.length],
       ['compare', '💰 가격비교', (st.compare.items || []).length]];
-    const active = ['coupang', 'ali', 'linkprice', 'drop', 'compare', 'trend', 'kw'].includes(st.filter) ? st.filter : 'all';
+    const active = ['coupang', 'ali', 'linkprice', 'gmarket', 'drop', 'compare', 'trend', 'kw'].includes(st.filter) ? st.filter : 'all';
     $('tabs').innerHTML = tabs.map(([id, name, n]) =>
       `<button class="tab ${active === id ? 'on' : ''}" type="button" role="tab" data-go="${id}">${name}${n ? `<small>${n}</small>` : ''}</button>`).join('');
     const showChips = isDealFilter() && st.filter !== 'kw';
@@ -974,7 +979,7 @@
     } else {
       let list = st.deals.filter((d) => {
         if (st.filter === 'kw') return !!kwHit(d);
-        if (st.filter !== 'all' && d.source !== st.filter) return false;
+        if (st.filter !== 'all' && srcOf(d) !== st.filter) return false;
         return true;
       }).filter((d) => matchQ(d.title, d.shop, d.category));
       if (st.filter === 'kw') {
@@ -989,6 +994,7 @@
       else if (!html && st.filter === 'coupang' && CP_LINK) html = `<div class="empty cpempty">🚀 쿠팡에서 오늘의 특가를 바로 볼 수 있어요
         <a class="btn primary" href="${esc(CP_LINK)}" target="_blank" rel="noopener noreferrer sponsored">쿠팡 특가 보러가기 ›</a>
         <small>쿠팡 상품을 여기서 바로 보여주는 기능은 쿠팡 파트너스 승인 후 켜져요</small></div>`;
+      else if (!html && st.filter === 'gmarket') html = '<div class="empty">💚 G마켓·옥션 특가를 준비하고 있어요. 곧 여기에 오늘의 할인 상품이 떠요.</div>';
       else if (!html && st.filter === 'ali') html = '<div class="empty">🌏 알리익스프레스 특가를 준비하고 있어요. 곧 여기에 한국 배송되는 인기 할인 상품이 떠요.</div>';
       else if (!html) html = '<div class="empty">조건에 맞는 핫딜이 없어요.</div>';
     }
@@ -1062,7 +1068,7 @@
     return [...api, ...comm].slice(0, 4);
   }
   function pickFeed(src) {
-    return st.deals.filter((d) => d.source === src && d.thumb).slice(0, 5);
+    return st.deals.filter((d) => srcOf(d) === src && d.thumb).slice(0, 5);
   }
   function topBoards() {
     const b = [];
@@ -1072,6 +1078,8 @@
     if (cp.length || CP_LINK) b.push({ id: 'coupang', tab: '🚀 쿠팡', title: '🚀 쿠팡 핫딜', sub: '지금 올라온 쿠팡 특가', list: cp, gold: !!CP_LINK });
     const lp = pickFeed('linkprice');
     if (lp.length >= 3) b.push({ id: 'linkprice', tab: '🏷️ 11번가', title: '🏷️ 11번가 특가', sub: '오늘의 11번가 할인 상품', list: lp });
+    const gm = pickFeed('gmarket');
+    if (gm.length >= 3) b.push({ id: 'gmarket', tab: '💚 지마켓', title: '💚 지마켓 특가', sub: '오늘의 G마켓·옥션 할인 상품', list: gm });
     const ali = pickFeed('ali');
     b.push({ id: 'ali', tab: '🌏 알리', title: '🌏 알리 특가', sub: '한국 배송되는 인기 할인 상품', list: ali, soon: ali.length < 3 });
     return b;
@@ -1308,7 +1316,7 @@
   function buyBtns(d) {
     const k = lpKw(d.title), out = [];
     if (isTravel(d)) { const [n, u] = trBtn(d); out.push([n, '제휴 여행사 최저가', u, true]); }
-    if (d.source === 'linkprice') out.push(['🏷️ 11번가', '제휴 링크로 바로 구매', d.url, true]);
+    if (d.source === 'linkprice') out.push([isGm(d) ? '💚 ' + (d.shop || 'G마켓') : '🏷️ ' + (d.shop || '11번가'), '제휴 링크로 바로 구매', d.url, true]);
     else if (d.source === 'coupang') out.push(['🚀 쿠팡', '파트너스 링크로 바로 구매', d.url, true]);
     if (CP_LINK && d.source !== 'coupang') out.push(['🚀 쿠팡', d.cp ? `"${k}" 쿠팡 검색` : '오늘의 특가 모음', cpUrl(d), !out.length]);
     if (d.source !== 'linkprice') out.push(['🏷️ 11번가', `"${k}" 최저가 검색`, lpLink(d.title), false]);
