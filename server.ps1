@@ -623,7 +623,8 @@ function Get-YouTubeViral {
     $idol = @(Search-YouTubeShorts $k $q ([int](& $cfg 'idolDays' 14)) ([int](& $cfg 'idolPages' 3)) | Sort-Object views -Descending | Select-Object -First 100)
   } catch { Write-Log "아이돌 쇼츠 갱신 실패: $($_.Exception.Message)" }
 
-  # 4) 이슈 급상승: 최근 2일 이슈·뉴스 쇼츠를 시간당 조회수 순으로 (기본 1쪽)
+  # 4) 이슈 급상승: 최근 2일 이슈·뉴스 쇼츠를 시간당 조회수 순으로 issueMax개(기본 50)까지 (issuePages쪽, 쪽당 약 101 유닛)
+  #    사이트에서는 이 중 10개를 새로고침할 때마다 랜덤으로 뽑아 보여줌
   #    자극적인 영상은 issueBlock(정규식)에 걸리면 뺌 — config.json에서 단어 추가 가능
   $issueHot = @()
   try {
@@ -631,7 +632,7 @@ function Get-YouTubeViral {
     $block = & $cfg 'issueBlock' '살인|시신|사체|자살|성폭|성범죄|성추행|강간|마약|19금|야동|노출|고어|잔혹|학대|혐오|도박|토토|카지노'
     $issueHot = @(Search-YouTubeShorts $k $q 2 ([int](& $cfg 'issuePages' 1)) |
       Where-Object { "$($_.title) $($_.channel)" -notmatch $block } |
-      Sort-Object perHour -Descending | Select-Object -First 30)
+      Sort-Object perHour -Descending | Select-Object -First ([int](& $cfg 'issueMax' 50)))
   } catch { Write-Log "이슈 급상승 갱신 실패: $($_.Exception.Message)" }
 
   $script:Viral = [pscustomobject]@{ hot = $hot; big = @(); shorts = $shorts; idol = $idol; issueHot = $issueHot; minViews = $minViews; bigDays = $bigDays }

@@ -31,7 +31,8 @@
     "idolPages": 3,
     "idolDays": 14,
     "issueQuery": "뉴스|이슈|속보|화제|논란",
-    "issuePages": 1,
+    "issuePages": 2,
+    "issueMax": 50,
     "issueBlock": "살인|시신|사체|자살|성폭|성범죄|성추행|강간|마약|19금|야동|노출|고어|잔혹|학대|혐오|도박|토토|카지노"
   },
   "coupang": {
