@@ -244,10 +244,6 @@
   .mini span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .mini:hover span { text-decoration: underline; }
   .mini em { font-style: normal; font-size: 12px; color: var(--muted); white-space: nowrap; }
-  .sources { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; font-size: 12px; color: var(--muted); }
-  .sources span { display: flex; align-items: center; gap: 6px; }
-  .sources i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
-  .sources i.ok { background: var(--ok); } .sources i.error { background: var(--err); }
   /* 하단부 */
   .lower { display: flex; flex-direction: column; gap: 18px; padding-bottom: 28px; }
   .sec-h { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; font-size: 18px; font-weight: 800; }
@@ -650,10 +646,6 @@
       <div id="sideNew"></div>
     </section>
 
-    <section class="panel pad">
-      <h2 class="ptitle">수집 상태</h2>
-      <div class="sources" id="sources"></div>
-    </section>
   </aside>
 </div>
 
@@ -1032,9 +1024,6 @@
       `<a class="mini" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span>${esc(d.title)}</span><em>${ago(d.postedAt)}</em></a>`).join('')
       || '<div class="hint">아직 모은 핫딜이 없어요.</div>';
 
-    const label = { ok: '정상', error: '오류', setup: '설정 필요', wait: '대기', off: '꺼짐' };
-    $('sources').innerHTML = st.sources.map((s) =>
-      `<span title="${esc(s.error || '')}"><i class="${esc(s.status)}"></i>${esc(s.name)} · ${esc(label[s.status] || s.status)}</span>`).join('');
   }
 
   /* ---------- 유튜브 차트: 인기 쇼츠 / 아이돌 쇼츠 / 이슈 급상승 / 구독자 ---------- */
