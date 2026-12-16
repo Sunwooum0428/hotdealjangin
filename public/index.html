@@ -278,6 +278,10 @@
   .tc.tgold::after { display: none; }
   .tc .tcb { display: inline-block; margin-top: 8px; padding: 5px 11px; border-radius: 999px; background: #fff; color: #c92a2a; font-size: 12px; font-weight: 800; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
   .tc .tcb.tos { margin-right: 6px; color: #0050d8; } .tc.ttoss { background: linear-gradient(160deg, #0064ff, #0046b8); }
+  .tc.tbest { background: linear-gradient(160deg, #7a4fe0, #4a24a8); } .tc.tbest .tw { background: rgba(0,0,0,.45); }
+  .tc.m-naver { background: linear-gradient(160deg, #03a94d, #046b34); } .tc.m-naver .tcb { color: #087a3c; }
+  .tc.m-toss { background: linear-gradient(160deg, #0064ff, #0046b8); } .tc.m-toss .tcb { color: #0050d8; }
+  .tc.m-coupang { background: linear-gradient(160deg, #e0483e, #8f1f1f); }
   .tc .tcb.nv { margin-left: 6px; color: #087a3c; }
   .tc .tcb.lp { color: #ff0038; } .tc .tcb:hover { background: var(--pop); color: #222; }
   .tc.tsoon { background: linear-gradient(135deg, #ff7a00, #ffb347); } .tc.tsoon .gs { color: #e8590c; }
@@ -479,7 +483,7 @@
     .tabbar b { position: absolute; top: 6px; left: 54%; min-width: 16px; padding: 1px 4px; border-radius: 99px; background: #ff3b5c; color: #fff; font-size: 10px; }
     body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
     /* 휴대폰 메뉴 8개: 4칸 × 2줄 아이콘 */
-    .menubar .wrap { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding-top: 8px; padding-bottom: 10px; overflow: visible; }
+    .menubar .wrap { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding-top: 8px; padding-bottom: 10px; overflow: visible; }
     .menubar .sf { display: none; }
     .menubar .mx { display: inline-flex !important; }
     .menubar button, .menubar a { flex-direction: column; justify-content: center; gap: 4px !important; padding: 8px 2px 7px !important; font-size: 12px !important; border-radius: 12px; background: rgba(255,255,255,.1); white-space: nowrap; }
@@ -554,8 +558,7 @@
     <button type="button" data-go="coupang"><i class="mi" style="--c:#ffc9c9">🚀</i><span>쿠팡 특가</span></button>
     <button type="button" data-go="ali"><i class="mi" style="--c:#ffd8a8">🌏</i><span>알리 특가</span></button>
     <button type="button" data-go="linkprice"><i class="mi" style="--c:#ffd8e8">🏷️</i><span>11번가 특가</span></button>
-    <button type="button" data-go="drop"><i class="mi" style="--c:#d0ebff">📉</i><span><span class="sf">어제보다 </span>싸진 상품</span></button>
-    <!-- 휴대폰에서만 보이는 바로가기 (4칸 × 2줄을 채움) -->
+    <!-- 휴대폰에서만 보이는 바로가기 (3칸 × 2줄을 채움) -->
     <a class="mx" href="#travelSec"><i class="mi" style="--c:#c5f6fa">✈️</i><span>여행 핫딜</span></a>
     <a class="mx" href="#boardSec"><i class="mi" style="--c:#fff3bf">🗞️</i><span>커뮤니티별</span></a>
   </div></nav>
@@ -679,7 +682,7 @@
     쿠팡 가격은 표시된 확인 시점 기준이에요. 실제 가격은 쿠팡에서 바뀌었을 수 있어요.<br>
     가격비교는 쿠팡 파트너스 API와 11번가 Open API로 받은 판매가 기준이며 (네이버·에누리는 검색 결과 바로가기만 제공), 배송비·쿠폰·카드 할인은 포함하지 않아요.<br>
     핫딜장인은 쿠팡·알리·11번가 특가와 어제보다 싸진 상품, 커뮤니티 핫딜, 유튜브 인기 영상을 한곳에 모은 핫딜 사이트예요.<br>
-    쿠팡 상품 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. "제휴" 표시가 있는 11번가 등 상품 링크는 링크프라이스 제휴 링크로, "제휴" 표시가 있는 알리익스프레스 상품 링크는 알리익스프레스 어필리에이트 링크로, 구매 시 일정액의 수수료를 받을 수 있어요. 토스쇼핑 특가 링크도 링크프라이스 제휴 링크로, 구매 시 커미션을 지급받습니다. 일부 여행사 링크도 제휴 링크일 수 있어요.<br>
+    쿠팡 상품 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. "제휴" 표시가 있는 11번가 등 상품 링크는 링크프라이스 제휴 링크로, "제휴" 표시가 있는 알리익스프레스 상품 링크는 알리익스프레스 어필리에이트 링크로, 구매 시 일정액의 수수료를 받을 수 있어요. 토스쇼핑 특가 링크도 링크프라이스 제휴 링크로, 구매 시 커미션을 지급받습니다. "장인 추천"의 네이버 상품 링크는 네이버 쇼핑커넥트 활동의 일환으로, 판매 시 수수료를 제공받습니다. 일부 여행사 링크도 제휴 링크일 수 있어요.<br>
     <div class="brand">핫딜<span>장인</span></div>
     © 2026 핫딜장인. All rights reserved.
   </div>
@@ -763,7 +766,7 @@
   const MORE = 20;
   const $ = (id) => document.getElementById(id);
 
-  const st = { deals: [], drops: [], priceInfo: {}, trend: { items: [] }, viral: {}, yt: 'shorts', compare: {}, cmpMap: {}, cmpF: 'all', sources: [], filter: 'all', q: '', sort: 'new', cat: '전체',
+  const st = { deals: [], best: [], drops: [], priceInfo: {}, trend: { items: [] }, viral: {}, yt: 'shorts', compare: {}, cmpMap: {}, cmpF: 'all', sources: [], filter: 'all', q: '', sort: 'new', cat: '전체',
     shown: PAGE, seen: new Set(), fresh: new Set(), first: true, unread: 0 };
   const keywords = []; // 키워드 알림 기능은 뺐습니다 (2026-12-10)
 
@@ -800,6 +803,7 @@
 
   async function load() {
     loadVisits();
+    loadBest();
     try {
       const r = await fetch('deals.json?t=' + Date.now(), { cache: 'no-store' });
       if (!r.ok) throw new Error(r.status);
@@ -839,7 +843,7 @@
     const kwCount = st.deals.filter(kwHit).length + st.drops.filter(kwHit).length;
     const items = [
       ['all', '🛒', '핫딜보기', 0],
-      ['drop', '📉', '싸진 상품', st.drops.length],
+      ...(st.drops.length ? [['drop', '📉', '싸진 상품', st.drops.length]] : []), // 가격 하락 상품이 있을 때만 보임
       ['coupang', '🚀', '쿠팡 특가', 0],
       ['ali', '🌏', '알리 특가', 0],
       ['linkprice', '🏷️', '11번가 특가', 0],
@@ -877,7 +881,7 @@
     const kwCount = st.deals.filter(kwHit).length + st.drops.filter(kwHit).length;
     const cnt = (id) => st.deals.filter((d) => d.source === id).length;
     const tabs = [['all', '🛒 핫딜보기', st.deals.length], ['coupang', '🚀 쿠팡 특가', cnt('coupang')],
-      ['ali', '🌏 알리 특가', cnt('ali')], ['linkprice', '🏷️ 11번가 특가', cnt('linkprice')], ['drop', '📉 어제보다 싸진 상품', st.drops.length]];
+      ['ali', '🌏 알리 특가', cnt('ali')], ['linkprice', '🏷️ 11번가 특가', cnt('linkprice')], ...(st.drops.length ? [['drop', '📉 어제보다 싸진 상품', st.drops.length]] : [])];
     const active = ['coupang', 'ali', 'linkprice', 'drop', 'compare', 'trend', 'kw'].includes(st.filter) ? st.filter : 'all';
     $('tabs').innerHTML = tabs.map(([id, name, n]) =>
       `<button class="tab ${active === id ? 'on' : ''}" type="button" role="tab" data-go="${id}">${name}${n ? `<small>${n}</small>` : ''}</button>`).join('');
@@ -1126,6 +1130,47 @@
       .map((d) => [topScore(d, now - 0) + (d.thumb ? 0 : -50), d]).sort((a, b) => b[0] - a[0]).map((a) => a[1]);
     return [...api, ...comm].slice(0, 4);
   }
+  /* ---------- 장인 추천 BEST 10 (best10.txt) ---------- */
+  // best10.txt 한 줄에 하나씩: 상품 이름 / 가격 / 링크 / 사진주소(없어도 됨). #으로 시작하는 줄은 무시. 상품이 없으면 탭이 안 보입니다
+  function parseBest(txt) {
+    return String(txt || '').split(/\r?\n/).map((line) => {
+      if (/^\s*(#|$)/.test(line)) return null;
+      const urls = line.match(/https?:\/\/[^\s|]+/gi) || [];
+      if (!urls.length) return null;
+      const head = line.slice(0, line.indexOf(urls[0])).replace(/[\s\/|]+$/, '').trim();
+      const m = head.match(/^(.*\S)\s*[\/|]\s*([\d,]+)\s*원?$/);
+      const title = (m ? m[1] : head).trim();
+      return title ? { id: 'best:' + line.trim(), title, price: m ? +m[2].replace(/,/g, '') : 0, url: urls[0], thumb: urls[1] || '', mall: bestMall(urls[0]) } : null;
+    }).filter(Boolean).slice(0, 10);
+  }
+  function bestMall(u) {
+    let h = '', m = '';
+    try { const x = new URL(u); h = x.hostname; m = x.searchParams.get('m') || ''; } catch (e) {}
+    if (/(^|\.)(naver\.com|naver\.me)$/.test(h)) return ['naver', '네이버', '💚'];
+    if (/(^|\.)coupang\.com$/.test(h)) return ['coupang', '쿠팡', '🚀'];
+    if (/(^|\.)11st\.co\.kr$/.test(h) || m === '11st') return ['11st', '11번가', '🏷️'];
+    if (/(^|\.)(toss\.im|toss\.shopping)$/.test(h) || m === 'tossshop') return ['toss', '토스쇼핑', '💙'];
+    if (/(^|\.)aliexpress\.com$/.test(h)) return ['ali', '알리', '🌏'];
+    return ['etc', '쇼핑몰', '🛒'];
+  }
+  async function loadBest() {
+    try {
+      const r = await fetch('best10.txt?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return;
+      const had = st.best.length > 0;
+      st.best = parseBest(await r.text());
+      const has = st.best.length > 0;
+      if (has !== had && st.deals.length && topBoard >= 1) topBoard += has ? 1 : -1; // 보던 탭이 바뀌지 않게
+      if (st.deals.length) renderTop();
+    } catch (e) {}
+  }
+  function bestCard(d, i) {
+    return `<a class="tc tbest m-${d.mall[0]}" data-best="${d.mall[0]}" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer sponsored">
+        <div class="nothumb">${d.mall[2]}</div>${img(d.thumb)}
+        <span class="tr">BEST ${i + 1}</span><span class="tw">제휴</span>
+        <div class="tb"><div class="tt">${esc(d.title)}</div>${d.price ? `<div class="tp">${won(d.price)}</div>` : ''}
+        <span class="tcb">${d.mall[2]} ${d.mall[1]}에서 보기</span></div></a>`;
+  }
   // 토스쇼핑: 커뮤니티에 올라온 [토스] 딜 (최근 72시간). 마지막 칸은 토스쇼핑 선착순 특가(제휴 링크)
   function pickToss() {
     const now = Date.now();
@@ -1139,6 +1184,7 @@
     const b = [];
     const top = pickTop();
     if (top.length >= 3) b.push({ id: 'top', tab: '🏆 핫딜 TOP 5', title: '🏆 오늘의 핫딜 TOP 5', sub: '반응 좋고 많이 깎인 딜만 골랐어요', list: top, rank: true });
+    if (st.best.length) b.push({ id: 'best', tab: '👑 장인 추천', title: '👑 장인 추천 BEST ' + st.best.length, sub: '직접 고른 상품이에요 · 구매 시 수수료를 받아요', list: st.best, best: true });
     const cp = pickCoupang();
     if (cp.length || CP_LINK) b.push({ id: 'coupang', tab: '🚀 쿠팡', title: '🚀 쿠팡 핫딜', sub: '지금 올라온 쿠팡 특가', list: cp, gold: !!CP_LINK });
     const lp = pickFeed('linkprice');
@@ -1160,7 +1206,7 @@
   }
   let topBoard = 0;
   function renderTop() {
-    const boards = topBoards().filter((b) => b.list.length >= 3 || b.gold || b.soon || b.toss);
+    const boards = topBoards().filter((b) => b.list.length >= 3 || b.gold || b.soon || b.toss || b.best);
     $('topSec').hidden = boards.length < 2;
     if ($('topSec').hidden) return;
     if (topBoard >= boards.length) topBoard = 0;
@@ -1173,6 +1219,7 @@
     if ($('topCar').dataset.k === key) return;
     $('topCar').dataset.k = key;
     let html = list.map((d, i) => {
+      if (bd.best) return bestCard(d, i);
       const why = topWhy(d);
       return `<a class="tc" data-did="${esc(d.id)}" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer">
         ${d.thumb ? img(d.thumb) : `<div class="nothumb">${ICONS[d.source] || '🛒'}</div>`}
@@ -1188,18 +1235,18 @@
     topArrows();
   }
   function topIdx() { const c = $('topCar'), w = c.firstElementChild ? c.firstElementChild.offsetWidth + 12 : 1; return Math.round(c.scrollLeft / w); }
-  function topGo(delta, loop, abs) {
+  function topGo(delta) {
     const c = $('topCar'), n = c.children.length; if (!n) return;
     const w = c.firstElementChild.offsetWidth + 12, maxI = Math.max(0, Math.round((c.scrollWidth - c.clientWidth) / w));
-    let i = abs != null ? abs : topIdx() + delta;
-    if (i > maxI) i = loop ? 0 : maxI; if (i < 0) i = maxI;
+    const i = Math.min(maxI, Math.max(0, topIdx() + delta)); // 양 끝에서 멈춤 (5위 다음에 1위로 돌아가지 않음)
     c.scrollTo({ left: i * w, behavior: 'smooth' });
   }
-  // 자동 넘김 없이 방문자가 화살표(또는 밀기)로 넘깁니다. 카드가 한 화면에 다 보이면 화살표를 숨깁니다
+  // 자동 넘김 없이 방문자가 화살표(또는 밀기)로 넘깁니다. 더 넘길 카드가 없는 쪽 화살표는 숨깁니다
   function topArrows() {
-    const c = $('topCar');
-    document.querySelectorAll('.tarr').forEach((b) => { b.hidden = c.scrollWidth - c.clientWidth < 8; });
+    const c = $('topCar'), max = c.scrollWidth - c.clientWidth;
+    document.querySelectorAll('.tarr').forEach((b) => { b.hidden = +b.dataset.top < 0 ? c.scrollLeft < 8 : c.scrollLeft > max - 8; });
   }
+  $('topCar').addEventListener('scroll', topArrows, { passive: true });
   window.addEventListener('resize', topArrows);
 
   /* ---------- 유튜브 영상 미리보기 ---------- */
@@ -1461,7 +1508,8 @@
       trackEv('menu_click', { menu, place });
     }
     const out = e.target.closest('a[href^="https://link.coupang.com/"]');
-    if (out) trackEv('affiliate_click', { shop: 'coupang', button: out.matches('.dvmall') ? 'detail_buy' : 'home', ...dealInfo(out) });
+    const bst = e.target.closest('[data-best]'); if (bst) trackEv('affiliate_click', { shop: bst.dataset.best, button: 'best10', deal_title: (bst.querySelector('.tt') || {}).textContent || '' });
+    if (out && !bst) trackEv('affiliate_click', { shop: 'coupang', button: out.matches('.dvmall') ? 'detail_buy' : 'home', ...dealInfo(out) });
     const cpb = e.target.closest('[data-cp]');
     if (cpb) { e.preventDefault(); e.stopPropagation(); trackEv('affiliate_click', { shop: 'coupang', button: cpb.closest('#dv') ? 'detail' : 'card', ...dealInfo(cpb) }); const u = cpb.dataset.cp; window.open(/^https:\/\/link\.coupang\.com\//.test(u || '') ? u : CP_LINK, '_blank', 'noopener'); return; }
     const ds = e.target.closest('[data-dest]'); if (ds) { destPick = +ds.dataset.dest; renderDest(); return; }
@@ -1487,7 +1535,7 @@
     if (ys && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); st.ytSel = +ys.dataset.ysel; st.ytPlay = true; renderYt(); $('ytPlayer').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
     if (e.target.closest('[data-ytplay]')) { st.ytPlay = true; renderYt(); return; }
     const tk = e.target.closest('[data-tick]'); if (tk) { stepTick(+tk.dataset.tick); return; }
-    const tn = e.target.closest('[data-top]'); if (tn) { topGo(+tn.dataset.top, true); return; }
+    const tn = e.target.closest('[data-top]'); if (tn) { topGo(+tn.dataset.top); return; }
     const ysb = e.target.closest('[data-ytstep]'); if (ysb) { const ids = window._ytTabs || []; const cur = Math.max(0, ids.indexOf(window._ytCur)); st.yt = ids[(cur + +ysb.dataset.ytstep + ids.length) % ids.length]; st.ytSel = 0; st.ytPlay = false; renderYt(); const on = document.querySelector('#ytTabs .on'), bar = $('ytTabs'); if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2; return; }
     const bn = e.target.closest('[data-board]'); if (bn) { const n = $('topBoards').children.length || 1; topBoard = (topBoard + +bn.dataset.board + n) % n; renderTop(); return; }
     const bp = e.target.closest('[data-bpick]'); if (bp) { topBoard = +bp.dataset.bpick; renderTop(); return; }
