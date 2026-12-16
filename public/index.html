@@ -63,6 +63,9 @@
   .live .lv { display: inline-flex; flex-direction: column; line-height: 1.35; }
   .live #visits { font-size: 10.5px; opacity: .85; }
   .menubar { background: var(--brand-2); }
+  /* PC에서는 아래 아이콘 줄과 겹치는 메뉴 대신 소개 문구를 보여줌. 휴대폰에서는 메뉴(3칸 × 2줄)를 그대로 씀 */
+  .slogan { display: none; background: var(--brand-2); color: #fff; padding: 11px 16px; text-align: center; font-size: 15px; font-weight: 600; } .slogan b { margin-right: 6px; color: var(--pop); font-weight: 800; }
+  @media (min-width: 901px) { .slogan { display: block; } .menubar { display: none; } }
   .menubar .wrap { display: flex; justify-content: center; gap: 2px; overflow-x: auto; scrollbar-width: none; }
   .menubar button, .menubar a { flex: 0 0 auto; background: none; border: 0; border-bottom: 3px solid transparent; color: #fff; font-size: 15px; font-weight: 700;
     padding: 11px 14px 9px; text-decoration: none; cursor: pointer; white-space: nowrap; opacity: .92; }
@@ -301,10 +304,10 @@
   .tc .nothumb { position: absolute; inset: 0; display: grid; place-items: center; font-size: 64px; }
   @media (max-width: 760px) { .topcar { grid-auto-columns: 78%; } .tc { aspect-ratio: 4 / 4.4; } }
   /* 유튜브 영상 미리보기 플레이어 */
-  .ytfind { margin-bottom: 12px; } .ytfind[hidden] { display: none; } .ytfind form { display: flex; gap: 8px; }
+  .ytfind { margin-bottom: 12px; } .ytfind form { display: flex; gap: 8px; }
   .ytfind input { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border: 2px solid var(--brand); border-radius: 12px; background: var(--card); color: inherit; font: inherit; font-size: 16px; }
   .ytfind form button { flex: 0 0 auto; height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--brand); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
-  .ytfind p { margin: 10px 0 8px; font-size: 13px; color: var(--muted); } .ytfind .sg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ytfind p { margin: 10px 0 8px; font-size: 13px; color: var(--muted); }
   .ytfind .goyt { display: block; margin-top: 10px; padding: 12px; border-radius: 12px; background: #e0002d; color: #fff; text-align: center; text-decoration: none; font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
   .ytplayer { margin-bottom: 14px; }
   .ytp { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -558,6 +561,7 @@
       </form>
     </div>
   </div></div>
+  <div class="slogan"><b>쿠팡 · 알리 · 11번가 · 토스쇼핑</b> 최저가 핫딜을 한곳에서</div>
   <nav class="menubar" aria-label="메인 메뉴"><div class="wrap">
     <button type="button" data-go="all"><i class="mi" style="--c:#ffe066">🔥</i><span>핫딜보기</span></button>
     <button type="button" data-go="coupang"><i class="mi" style="--c:#ffc9c9">🚀</i><span>쿠팡 특가</span></button>
@@ -647,8 +651,8 @@
     <section class="panel pad ytsec" id="ytSec">
       <h2 class="sec-h">📺 <span class="m-only">핫딜장인 </span>유튜브 차트<small class="m-only">지금 뜨는 영상</small><span class="tnav"><span class="tpage" id="ytPage"></span><button type="button" data-ytstep="-1" aria-label="이전 차트">‹</button><button type="button" data-ytstep="1" aria-label="다음 차트">›</button></span></h2>
       <div class="hint" id="ytInfo" style="margin:-6px 0 10px"></div>
+      <div class="ytfind"><form id="ytForm" role="search"><input id="ytQ" type="search" maxlength="60" placeholder="영상 검색 (예: 먹방, 아이브)" aria-label="유튜브 영상 검색" autocomplete="off"><button type="submit">검색</button></form><div id="ytMsg" hidden aria-live="polite"></div></div>
       <div class="chips" id="ytTabs" style="margin-bottom:12px"></div>
-      <div class="ytfind" id="ytFind" hidden><form id="ytForm" role="search"><input id="ytQ" type="search" maxlength="60" placeholder="영상 검색 (예: 먹방, 아이브)" aria-label="유튜브 영상 검색" autocomplete="off"><button type="submit">검색</button></form><div id="ytMsg" aria-live="polite"></div></div>
       <div class="ytplayer" id="ytPlayer"></div>
       <div class="ytgrid" id="ytList"></div>
       <button class="btn" id="ytMore" type="button">영상 더 보기</button>
@@ -1312,10 +1316,9 @@
     return pool.slice(0, n);
   }
 
-  /* ---------- 🔍 유튜브 검색 탭 ----------
+  /* ---------- 🔍 유튜브 검색창 (차트 제목 바로 밑) ----------
      사이트가 모아둔 쇼츠 안에서 제목·채널로 찾아 바로 재생하고, 더 많은 결과는 유튜브 검색 화면으로 보냄.
      (유튜브 전체를 사이트 안에서 검색하려면 API 사용량이 많이 들어 쓰지 않음) */
-  const YT_SUG = ['먹방', '아이브', '에스파', '뉴스', '축구', '야구', '강아지', '고양이', '요리', '챌린지', '직캠', '레전드', '다이소', '꿀팁'];
   function ytPool() {
     const vr = st.viral || {}, seen = new Set();
     return [...(vr.shorts || []), ...(vr.idol || []), ...(vr.issueHot || []), ...(vr.hot || []), ...((st.trend || {}).items || [])]
@@ -1328,17 +1331,17 @@
       .sort((a, b) => (b.views || 0) - (a.views || 0));
   }
   function renderYtFind(on, list) {
-    $('ytFind').hidden = !on;
+    $('ytMsg').hidden = !on;
     if (!on) return;
-    const q = (st.ytQ || '').trim();
-    if (!q) {
-      const pool = ytPool(), sg = YT_SUG.filter((w) => ytSearch(w, pool).length >= 2).slice(0, 6);
-      $('ytMsg').innerHTML = `<p>보고 싶은 영상을 검색해 보세요${sg.length ? '. 이런 검색어는 어때요?' : ''}</p><div class="sg">${sg.map((w) => `<button class="chip" type="button" data-ytq="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
-      return;
-    }
+    const q = st.ytQ.trim();
     $('ytMsg').innerHTML = `<a class="goyt" href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}" target="_blank" rel="noopener noreferrer">▶ 유튜브에서 "${esc(q)}" 전체 검색 ↗</a><p>${list.length ? `핫딜장인이 모은 인기 쇼츠에서 ${list.length}개 찾았어요${list.length > 20 ? ' (20개만 표시)' : ''}` : '모아둔 인기 쇼츠에는 없어요. 위 버튼을 누르면 유튜브에서 찾을 수 있어요.'}</p>`;
   }
-  function setYtQ(q) { st.ytQ = q; st.ytSel = 0; st.ytPlay = false; renderYt(); }
+  let ytBack = 'shorts'; // 검색을 지우면 보던 차트로 돌아감
+  function setYtQ(q) {
+    st.ytQ = q; st.ytSel = 0; st.ytPlay = false;
+    if (q.trim()) { if (st.yt !== 'search') ytBack = st.yt; st.yt = 'search'; } else if (st.yt === 'search') st.yt = ytBack;
+    renderYt();
+  }
 
   function renderYt() {
     const vr = st.viral || {}, tr = st.trend || {};
@@ -1346,14 +1349,15 @@
     const minTxt = min >= 1e8 ? (min / 1e8) + '억' : min === 1e7 ? '천만' : (min / 1e4) + '만';
     const nS = (vr.shorts || []).length, KO = /[가-힣]/, seen = new Set(), shorts = [...(vr.shorts || []), ...(vr.hot || []), ...(vr.big || [])].filter((v) => v.short && KO.test((v.title || '') + (v.channel || '')) && !seen.has(v.id || v.url) && seen.add(v.id || v.url))
       .map((v, i) => [v, i]).sort((a, b) => (a[1] < nS && b[1] < nS) ? a[1] - b[1] : a[1] < nS ? -1 : b[1] < nS ? 1 : (b[0].perHour || 0) - (a[0].perHour || 0)).map((p) => p[0]);
-    const tabs = [['shorts', '📱 인기 쇼츠', pickShorts(shorts)], ['search', '🔍 검색', ytSearch(st.ytQ)], ['idol', '💃 아이돌 쇼츠', pickShorts(vr.idol || [])], ['issueHot', '📰 이슈 급상승', pickShorts([...(vr.issueHot || [])].sort((a, b) => (b.perHour || 0) - (a.perHour || 0)), 10)], ['subs', '👥 구독자 TOP 20', vr.subs || []]];
-    const cur = tabs.find((t) => t[0] === st.yt && (t[2].length || t[0] !== 'shorts')) || tabs.find((t) => t[0] === 'issueHot');
-    $('ytTabs').innerHTML = tabs.map(([id, name, l]) => `<button class="chip ${cur[0] === id ? 'on' : ''}" type="button" data-yt="${id}">${name}${id === 'search' ? '' : `<small>${l.length}</small>`}</button>`).join('');
+    const tabs = [['shorts', '📱 인기 쇼츠', pickShorts(shorts)], ['idol', '💃 아이돌 쇼츠', pickShorts(vr.idol || [])], ['issueHot', '📰 이슈 급상승', pickShorts([...(vr.issueHot || [])].sort((a, b) => (b.perHour || 0) - (a.perHour || 0)), 10)], ['subs', '👥 구독자 TOP 20', vr.subs || []]];
+    const cur = st.yt === 'search' ? ['search', '검색', ytSearch(st.ytQ)] : tabs.find((t) => t[0] === st.yt && (t[2].length || t[0] !== 'shorts')) || tabs.find((t) => t[0] === 'issueHot');
+    $('ytTabs').innerHTML = tabs.map(([id, name, l]) => `<button class="chip ${cur[0] === id ? 'on' : ''}" type="button" data-yt="${id}">${name}<small>${l.length}</small></button>`).join('');
     const desc = { shorts: '지금 많이 보는 유튜브 쇼츠, 세로 화면으로 바로 재생', idol: '지금 많이 보는 아이돌·K-POP 쇼츠, 세로 화면으로 바로 재생', issueHot: '오늘 화제인 이슈·뉴스 쇼츠를 조회수가 빠르게 오르는 순서로 (시간당 조회수)', subs: '한국 유튜브 채널 구독자 수 순위', search: '모아둔 인기 쇼츠에서 찾고, 더 많은 영상은 유튜브에서' }[cur[0]];
     const demo = vr.demo ? '<span class="tag demo">예시</span> ' : '';
     const at = cur[0] === 'subs' ? vr.subsAt : vr.updatedAt;
     $('ytInfo').innerHTML = `${demo}${desc}${at ? ' · ' + ago(at) + ' 갱신' : ''} · YouTube 제공`;
-    $('ytPage').textContent = (tabs.indexOf(cur) + 1) + ' / ' + tabs.length;
+    if (cur[0] !== 'search' && $('ytQ').value) { $('ytQ').value = ''; st.ytQ = ''; } // 다른 차트를 누르면 검색은 끝
+    $('ytPage').textContent = cur[0] === 'search' ? '검색' : (tabs.indexOf(cur) + 1) + ' / ' + tabs.length;
     window._ytTabs = tabs.map((t) => t[0]); window._ytCur = cur[0];
     const isSubs = cur[0] === 'subs', isFind = cur[0] === 'search';
     renderYtFind(isFind, cur[2]);
@@ -1568,7 +1572,6 @@
     const y = e.target.closest('[data-yt]');
     const ys = e.target.closest('[data-ysel]');
     if (ys && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); st.ytSel = +ys.dataset.ysel; st.ytPlay = true; renderYt(); $('ytPlayer').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
-    const yq = e.target.closest('[data-ytq]'); if (yq) { $('ytQ').value = yq.dataset.ytq; setYtQ(yq.dataset.ytq); return; }
     if (e.target.closest('[data-ytplay]')) { st.ytPlay = true; renderYt(); return; }
     const tk = e.target.closest('[data-tick]'); if (tk) { stepTick(+tk.dataset.tick); return; }
     const tn = e.target.closest('[data-top]'); if (tn) { topGo(+tn.dataset.top); return; }
