@@ -695,20 +695,11 @@
   const LP_AFF = 'A100711551';
   const lpKw = (t) => String(t || '').replace(/\[[^\]]*\]|\([^)]*\)|[\d,]+원|\d+%|무료|무배|배송/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 3).join(' ');
   const lpLink = (t) => 'https://click.linkprice.com/click.php?m=11st&a=' + LP_AFF + '&l=9999&l_cd1=3&l_cd2=0&tu=' + encodeURIComponent('https://search.11st.co.kr/Search.tmall?kwd=' + encodeURIComponent(lpKw(t)));
-  const cpUrl = (d) => (d && typeof d.cp === 'string' && /^https:\/\/link\.coupang\.com\//.test(d.cp)) ? d.cp : CP_LINK;
-  // 커뮤니티에 올라온 쿠팡 딜인지, 그리고 쿠팡 검색창에 붙여넣을 상품명
-  const isCp = (d) => d.source !== 'coupang' && /쿠팡/.test((d.shop || '') + ' ' + String(d.title || '').slice(0, 12));
-  const cpName = (t) => String(t || '').replace(/\[[^\]]*\]|\([^)]*\)|(?:카할|와우)?\s*[\d,]+원|무료배송|무배/g, ' ').replace(/\s+/g, ' ').trim();
-  // 새 창이 열리면 비동기 복사(navigator.clipboard)가 끊길 수 있어서, 창이 열리기 전에 바로 복사를 끝냅니다
-  function copyNow(text) {
-    const ta = document.createElement('textarea');
-    ta.value = text; ta.readOnly = true; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
-    document.body.appendChild(ta); ta.focus({ preventScroll: true }); ta.select(); ta.setSelectionRange(0, text.length);
-    let ok = false; try { ok = document.execCommand('copy'); } catch {}
-    ta.remove();
-    if (!ok && navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
-    return ok;
-  }
+  // 쿠팡 검색 결과로 바로 가는 파트너스 링크 (CP_TAG = 파트너스 ID). API 키가 생기면 d.cp(API가 만든 링크)를 먼저 씁니다
+  const CP_TAG = 'AF4054229';
+  const cpName = (t) => String(t || '').replace(/\[[^\]]*\]|\([^)]*\)|(?:카할|와우)?\s*[\d,]+원|\d+%|무료배송|무료|무배|특가|[,/|~]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 5).join(' ');
+  const cpSearch = (t) => { const k = cpName(t); return k ? 'https://link.coupang.com/re/AFFSRP?lptag=' + CP_TAG + '&pageKey=' + encodeURIComponent(k) : CP_LINK; };
+  const cpUrl = (d) => !d ? CP_LINK : (typeof d.cp === 'string' && /^https:\/\/link\.coupang\.com\//.test(d.cp)) ? d.cp : cpSearch(d.title);
   const is11 = (d) => /11번가|11st/i.test((d.shop || '') + ' ' + String(d.title || '').slice(0, 10));
   const COLORS = { ppomppu: '#e8590c', ppomppu4: '#f08c00', ruliweb: '#0b7285', clien: '#5f3dc4', coupang: '#c92a2a', ali: '#ff4747', linkprice: '#ff0038' };
   const ICONS = { ppomppu: '🛍️', ppomppu4: '✈️', ruliweb: '🎮', clien: '💻', coupang: '🚀', ali: '🌏', linkprice: '🏷️' };
@@ -952,7 +943,7 @@
           ${d.shop && d.source !== 'coupang' ? `<span>· ${esc(d.shop)}</span>` : ''}
           ${d.category ? `<span>· ${esc(d.category)}</span>` : ''}
           <span>· ${ago(d.postedAt)}</span>
-          ${['coupang', 'linkprice', 'ali'].includes(d.source) ? '' : isTravel(d) ? (([n, u]) => `<span class="cpbtn trbtn" role="link" tabindex="0" data-tr="${esc(u)}">${n}</span>`)(trBtn(d)) : CP_LINK ? `<span class="cpbtn" role="link" tabindex="0" data-cp="${esc(cpUrl(d))}">🚀 쿠팡${d.cpd ? '에서 구매하기' : d.cp ? '에서 찾기' : ' 특가 보기'}</span>` : ''}
+          ${['coupang', 'linkprice', 'ali'].includes(d.source) ? '' : isTravel(d) ? (([n, u]) => `<span class="cpbtn trbtn" role="link" tabindex="0" data-tr="${esc(u)}">${n}</span>`)(trBtn(d)) : CP_LINK ? `<span class="cpbtn" role="link" tabindex="0" data-cp="${esc(cpUrl(d))}">🚀 쿠팡${d.cpd ? '에서 구매하기' : '에서 찾기'}</span>` : ''}
         </div>
       </div>
     </a>`;
@@ -1110,7 +1101,7 @@
   function tcBtn(d) {
     if (['coupang', 'linkprice', 'ali'].includes(d.source)) return '';
     if (is11(d)) return `<span class="tcb lp" role="link" tabindex="0" data-lp="${esc(d.title)}">🏷️ 11번가에서 보기</span>`;
-    return CP_LINK ? `<span class="tcb" role="link" tabindex="0" data-cp="${esc(cpUrl(d))}">🚀 쿠팡${d.cpd ? '에서 구매하기' : d.cp ? '에서 찾기' : ' 특가 보기'}</span>` : '';
+    return CP_LINK ? `<span class="tcb" role="link" tabindex="0" data-cp="${esc(cpUrl(d))}">🚀 쿠팡${d.cpd ? '에서 구매하기' : '에서 찾기'}</span>` : '';
   }
   let topTimer = null, topHold = false, topBoard = 0;
   function renderTop() {
@@ -1341,9 +1332,7 @@
     if (isTravel(d)) { const [n, u] = trBtn(d); out.push([n, '제휴 여행사 최저가', u, true]); }
     if (d.source === 'linkprice') out.push([isGm(d) ? '💚 ' + (d.shop || 'G마켓') : '🏷️ ' + (d.shop || '11번가'), '제휴 링크로 바로 구매', d.url, true]);
     else if (d.source === 'coupang') out.push(['🚀 쿠팡', '파트너스 링크로 바로 구매', d.url, true]);
-    // 쿠팡 딜: API가 같은 상품을 찾았으면(cpd) 상품 페이지로 바로, 아직 없으면 상품명을 복사하고 쿠팡 홈으로 (모두 파트너스 링크)
-    if (CP_LINK && isCp(d)) out.push(['🚀 쿠팡', d.cpd ? '이 상품 페이지로 바로 가기' : d.cp ? `"${k}" 쿠팡 검색` : '누르면 상품명 복사 → 쿠팡 검색창에 붙여넣기', cpUrl(d), !out.length, d.cp ? '' : cpName(d.title)]);
-    else if (CP_LINK && d.source !== 'coupang') out.push(['🚀 쿠팡', d.cp ? `"${k}" 쿠팡 검색` : '오늘의 특가 모음', cpUrl(d), !out.length]);
+    if (CP_LINK && d.source !== 'coupang') out.push(['🚀 쿠팡', d.cpd ? '이 상품 페이지로 바로 가기' : `"${cpName(d.title)}" 검색`, cpUrl(d), !out.length]);
     if (d.source !== 'linkprice') out.push(['🏷️ 11번가', `"${k}" 최저가 검색`, lpLink(d.title), false]);
     out.push(['🌏 알리익스프레스', `"${k}" 검색`, 'https://ko.aliexpress.com/w/wholesale-' + encodeURIComponent(k) + '.html', false]);
     return out;
@@ -1366,7 +1355,7 @@
         ${s.parts.map((p) => `<div class="bar"><span>${p[0]}</span><i><b style="width:${Math.round(p[1] / p[2] * 100)}%"></b></i><em>${p[1]}/${p[2]}</em></div>`).join('')}
         <p>제목의 할인율, 핫딜 키워드, 사진·가격 정보, 올라온 시간으로 계산해요.</p></div>
       <div class="dvsec"><h4>🛒 쇼핑몰에서 사기</h4>
-        ${buyBtns(d).map((m) => `<a class="dvmall" data-cpcopy="${esc(m[4] || '')}" href="${esc(m[2])}" target="_blank" rel="noopener sponsored"><span>${m[0]}<small>${esc(m[1])}</small></span><b class="${m[3] ? 'main' : ''}">구매하기 ›</b></a>`).join('')}
+        ${buyBtns(d).map((m) => `<a class="dvmall" href="${esc(m[2])}" target="_blank" rel="noopener sponsored"><span>${m[0]}<small>${esc(m[1])}</small></span><b class="${m[3] ? 'main' : ''}">구매하기 ›</b></a>`).join('')}
         <p>쿠팡·11번가·여행 제휴 링크로 구매하면 핫딜장인에 수수료가 지급될 수 있어요.</p></div>
       <div class="dvcta"><button type="button" data-wish="${esc(d.id)}" aria-label="찜">${w ? '💜' : '🤍'}</button>
         <a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer${ext ? '' : ' sponsored'}">${ext ? '원문 보고 구매하러 가기 ›' : '상품 보러 가기 ›'}</a></div>`;
@@ -1410,10 +1399,6 @@
     }
     const out = e.target.closest('a[href^="https://link.coupang.com/"]');
     if (out) trackEv('affiliate_click', { shop: 'coupang', button: out.matches('.dvmall') ? 'detail_buy' : 'home', ...dealInfo(out) });
-    if (out && out.dataset.cpcopy) {
-      const ok = copyNow(out.dataset.cpcopy), t = out.querySelector('small');
-      if (t) t.textContent = ok ? '✅ 상품명 복사 완료! 쿠팡 검색창에 붙여넣으세요' : '쿠팡에서 "' + out.dataset.cpcopy + '" 검색하세요';
-    }
     const cpb = e.target.closest('[data-cp]');
     if (cpb) { e.preventDefault(); e.stopPropagation(); trackEv('affiliate_click', { shop: 'coupang', button: cpb.closest('#dv') ? 'detail' : 'card', ...dealInfo(cpb) }); const u = cpb.dataset.cp; window.open(/^https:\/\/link\.coupang\.com\//.test(u || '') ? u : CP_LINK, '_blank', 'noopener'); return; }
     const ds = e.target.closest('[data-dest]'); if (ds) { destPick = +ds.dataset.dest; renderDest(); return; }
