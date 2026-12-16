@@ -267,12 +267,64 @@ function Get-SearchKeyword([string]$Title) {
   $s = ($s -replace '[/|~·]', ' ' -replace '\s+', ' ').Trim()
   return (@($s -split ' ' | Where-Object { $_ }) | Select-Object -First 3) -join ' '
 }
+# 쿠팡 딜(제목이나 쇼핑몰이 쿠팡)은 상품 검색 API로 같은 상품을 찾아 상품 페이지 제휴 링크를 바로 붙입니다.
+# 이름이 60% 이상 겹치고 가격 차이가 25% 안일 때만 같은 상품으로 봅니다. 못 찾으면 아래 딥링크(검색 결과)로 넘어갑니다.
+function Get-CoupangName([string]$Title) {
+  $s = $Title -replace '\[[^\]]*\]|\([^)]*\)|(카할|와우)?\s*[\d,]+원|무료배송|무료|무배|특가|할인|쿠폰', ' '
+  return ($s -replace '[/|~·,+]', ' ' -replace '\s+', ' ').Trim()
+}
+function Select-CoupangMatch([string]$Name, $Price, $Products) {
+  $tokens = @($Name.ToLower() -split ' ' | Where-Object { $_.Length -ge 2 } | Select-Object -Unique)
+  if (-not $tokens.Count) { return $null }
+  $best = $null; $bestScore = 0.0
+  foreach ($p in @($Products)) {
+    if (-not $p.productUrl -or -not $p.productName) { continue }
+    $n = "$($p.productName)".ToLower() -replace '\s', ''
+    $score = @($tokens | Where-Object { $n.Contains($_) }).Count / [double]$tokens.Count
+    if ($score -lt 0.6) { continue }
+    if ($Price) {
+      if (-not $p.productPrice) { continue }
+      $gap = [Math]::Abs([double]$p.productPrice - [double]$Price) / [double]$Price
+      if ($gap -gt 0.25) { continue }
+      $score -= $gap
+    }
+    if ($score -gt $bestScore) { $best = $p; $bestScore = $score }
+  }
+  return $best
+}
+function Add-CoupangProductLinks {
+  $cut = [DateTime]::UtcNow.AddDays(-3)
+  $todo = @($Store.Values | Where-Object { $_.source -notin @('coupang', 'linkprice', 'ali') -and -not $_.PSObject.Properties['cpq'] -and
+      ("$($_.shop) " + $_.title.Substring(0, [Math]::Min(12, $_.title.Length))) -match '쿠팡' -and (ConvertTo-UtcDate $_.postedAt) -gt $cut } |
+    Sort-Object { $_.postedAt } -Descending | Select-Object -First 2)  # 호출이 너무 많으면 API가 막힐 수 있어 한 번에 2개만
+  foreach ($d in $todo) {
+    $name = Get-CoupangName $d.title
+    if ($name.Length -ge 2) {
+      $q = 'keyword=' + [Uri]::EscapeDataString($name.Substring(0, [Math]::Min(50, $name.Length))) + '&limit=10'
+      if ($Config.coupang.subId) { $q += '&subId=' + [Uri]::EscapeDataString("$($Config.coupang.subId)") }
+      try {
+        $r = Invoke-CoupangApi '/v2/providers/affiliate_open_api/apis/openapi/products/search' $q
+        if ("$($r.rCode)" -ne '0') { throw "$($r.rCode) $($r.rMessage)" }
+      } catch { Write-Log "쿠팡 상품 검색 실패: $($_.Exception.Message)"; return }
+      $hit = Select-CoupangMatch $name $d.price $r.data.productData
+      if ($hit) {
+        $d | Add-Member -NotePropertyName cp -NotePropertyValue $hit.productUrl -Force
+        $d | Add-Member -NotePropertyName cpd -NotePropertyValue $true -Force
+      }
+    }
+    $d | Add-Member -NotePropertyName cpq -NotePropertyValue $true -Force  # 찾아봤음 표시 (다시 검색하지 않게)
+  }
+}
 $script:CpLinkFail = $false
+$script:CpLinkAt = [DateTime]::MinValue
 function Add-CoupangLinks {
   if ($script:CpLinkFail -or -not "$($Config.coupang.accessKey)".Trim() -or -not "$($Config.coupang.secretKey)".Trim()) { return }
   $cut = [DateTime]::UtcNow.AddDays(-3)
+  if (([DateTime]::UtcNow - $script:CpLinkAt).TotalMinutes -lt 9) { return }
+  $script:CpLinkAt = [DateTime]::UtcNow
+  Add-CoupangProductLinks
   $todo = @($Store.Values | Where-Object { $_.source -notin @('coupang', 'linkprice', 'ali') -and -not $_.PSObject.Properties['cp'] -and (ConvertTo-UtcDate $_.postedAt) -gt $cut } |
-    Sort-Object { $_.postedAt } -Descending | Select-Object -First 100)
+    Sort-Object { $_.postedAt } -Descending | Select-Object -First 10)
   if (-not $todo.Count) { return }
   $made = 0
   for ($i = 0; $i -lt $todo.Count; $i += 10) {
@@ -1090,9 +1142,10 @@ function Invoke-DueCollectors {
       if ($id -in @('coupang', 'youtube', 'viral', 'issue', 'compare')) { $added++ }  # 새 글이 없어도 가격, 순위가 바뀌었을 수 있으니 저장
     }
   }
-  $before = @($Store.Values | Where-Object { $_.PSObject.Properties['cp'] }).Count
+  $cpCount = { @($Store.Values | Where-Object { $_.PSObject.Properties['cp'] }).Count + @($Store.Values | Where-Object { $_.PSObject.Properties['cpq'] }).Count }
+  $before = & $cpCount
   try { Add-CoupangLinks } catch { Write-Log "쿠팡 딥링크 오류: $($_.Exception.Message)" }
-  if (@($Store.Values | Where-Object { $_.PSObject.Properties['cp'] }).Count -ne $before) { $added++ }
+  if ((& $cpCount) -ne $before) { $added++ }
   if ($added -gt 0 -or $null -eq $script:DealsJson) { Save-Store }
 }
 
