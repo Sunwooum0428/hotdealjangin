@@ -39,9 +39,16 @@ jobs:
           curl -fsSL "https://${GITHUB_REPOSITORY_OWNER}.github.io/${REPO_NAME}/visitors.json" -o public/visitors.json \
             || echo "이전 방문자 수 없음"
 
+      # 집 컴퓨터가 받아 둔 커뮤니티 RSS (rss-send.ps1). 없거나 30분이 넘었으면 server.ps1이 직접 받습니다
+      - name: 컴퓨터가 보낸 RSS 가져오기
+        run: |
+          (git fetch -q --depth=1 origin rss && git show FETCH_HEAD:rss.json > /tmp/rss.json) \
+            || { rm -f /tmp/rss.json; echo "보낸 RSS 없음"; }
+
       - name: 핫딜 수집
         shell: pwsh
         env:
+          RSS_FILE: /tmp/rss.json
           COUPANG_ACCESS_KEY: ${{ secrets.COUPANG_ACCESS_KEY }}
           COUPANG_SECRET_KEY: ${{ secrets.COUPANG_SECRET_KEY }}
           COUPANG_SUB_ID: ${{ secrets.COUPANG_SUB_ID }}

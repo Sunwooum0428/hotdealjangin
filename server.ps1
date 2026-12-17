@@ -6,8 +6,9 @@
   - 커뮤니티 글은 제목, 가격, 원문 링크만 저장합니다. 본문은 복사하지 않습니다.
   실행: start.cmd 더블클릭, 또는  powershell -ExecutionPolicy Bypass -File server.ps1
   -Once: 한 번만 수집해서 public/deals.json 에 저장하고 끝냅니다 (GitHub Actions용)
+  -RssOut 파일: 커뮤니티 RSS만 받아 그 파일에 저장하고 끝냅니다 (rss-send.ps1이 씁니다)
 #>
-param([int]$Port = 0, [switch]$Once, [switch]$Demo)
+param([int]$Port = 0, [switch]$Once, [switch]$Demo, [string]$RssOut)
 
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -933,6 +934,19 @@ $Sources = [ordered]@{
   compare  = @{ name = '가격비교';       kind = 'trend';     minInterval = 120; fetch = { Get-ShopCompare } }
 }
 
+# ---------------------------------------------------------------- 집 컴퓨터가 받아 보낸 커뮤니티 RSS (rss-send.ps1 → rss 브랜치 → GitHub Actions)
+if ($RssOut) {
+  $got = [ordered]@{}
+  foreach ($id in @($Sources.Keys | Where-Object { $Sources[$_].kind -eq 'community' })) {
+    try { $got[$id] = @(& $Sources[$id].fetch | Where-Object { $_ }); Write-Log "$($Sources[$id].name): $($got[$id].Count)건" }
+    catch { Write-Log "$($Sources[$id].name) 받기 실패: $($_.Exception.Message)" }
+  }
+  if (-not $got.Count) { Write-Log '받은 RSS가 없습니다'; exit 1 }
+  $json = ConvertTo-Json -InputObject ([ordered]@{ at = Get-UtcNowIso; sources = $got }) -Depth 6 -Compress
+  [IO.File]::WriteAllText($RssOut, $json, (New-Object Text.UTF8Encoding $false))
+  exit 0
+}
+
 # ---------------------------------------------------------------- 저장소
 # PowerShell 7은 JSON의 날짜 문자열을 DateTime으로 바꿔버려서 다시 문자열로 맞춥니다
 function ConvertTo-IsoString($v) {
@@ -975,6 +989,24 @@ if (Test-Path $DataFile) {
     }
     Write-Log "저장된 핫딜 $($Store.Count)건을 불러왔습니다"
   } catch { Write-Log "저장 파일을 읽지 못해 새로 시작합니다: $($_.Exception.Message)" }
+}
+
+# 30분 안에 받은 것이 있으면 그것을 쓰고, 없으면(컴퓨터가 꺼져 있으면) 지금처럼 직접 받습니다
+$Relay = $null
+if ($env:RSS_FILE -and (Test-Path $env:RSS_FILE)) {
+  try {
+    $r = Get-Content -Raw -Encoding UTF8 $env:RSS_FILE | ConvertFrom-Json
+    $age = ([DateTime]::UtcNow - (ConvertTo-UtcDate (ConvertTo-IsoString $r.at))).TotalMinutes
+    if ($age -ge -5 -and $age -le 30) { $Relay = $r.sources; Write-Log ("컴퓨터가 보낸 RSS를 씁니다 ({0:0}분 전)" -f $age) }
+    else { Write-Log ("컴퓨터가 보낸 RSS가 오래됐어요 ({0:0}분 전). 직접 받습니다" -f $age) }
+  } catch { Write-Log "컴퓨터가 보낸 RSS를 읽지 못했어요: $($_.Exception.Message)" }
+}
+function Get-RelayDeals([string]$Id) {
+  foreach ($d in @($Relay.$Id)) {
+    $url = Get-SafeLink $d.url
+    if (-not $url -or "$($d.id)" -notlike "$($Id):*") { continue }
+    New-Deal -Source $Id -Key ("$($d.id)".Substring($Id.Length + 1)) -Title "$($d.title)" -Url $url -Thumb (Get-SafeLink $d.thumb) -Category $d.category -PostedAt (ConvertTo-IsoString $d.postedAt) -Price $d.price -Shop $d.shop
+  }
 }
 
 $State = @{}
@@ -1079,7 +1111,7 @@ function Invoke-Collector([string]$Id) {
   $src = $Sources[$Id]; $st = $State[$Id]
   $st.lastRun = [DateTime]::UtcNow
   try {
-    $deals = @(& $src.fetch)
+    $deals = @(if ($Relay -and $Relay.$Id) { Get-RelayDeals $Id } else { & $src.fetch })
     $new = New-Object Collections.ArrayList
     foreach ($d in $deals) {
       if (-not $d) { continue }
