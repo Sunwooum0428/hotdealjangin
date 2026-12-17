@@ -569,7 +569,7 @@
     <button type="button" data-go="ali"><i class="mi" style="--c:#ffd8a8">🌏</i><span>알리 특가</span></button>
     <button type="button" data-go="linkprice"><i class="mi" style="--c:#ffd8e8">🏷️</i><span>11번가 특가</span></button>
     <button type="button" data-go="toss"><i class="mi" style="--c:#d0e2ff">💙</i><span>토스 특가</span></button>
-    <button type="button" data-go="ship"><i class="mi" style="--c:#d3f9d8">🚚</i><span>무료배송</span></button>
+    <button type="button" data-go="gmarket"><i class="mi" style="--c:#d3f9d8">🛍️</i><span>지마켓 특가</span></button>
     <!-- 휴대폰에서만 보이는 바로가기 (4칸 × 2줄을 채움) -->
     <a class="mx" href="#travelSec"><i class="mi" style="--c:#c5f6fa">✈️</i><span>여행 핫딜</span></a>
     <a class="mx" href="#topSec"><i class="mi" style="--c:#fff3bf">🏆</i><span>핫딜 TOP 5</span></a>
@@ -885,8 +885,8 @@
       ['ali', '🌏', '알리 특가', 0],
       ['linkprice', '🏷️', '11번가 특가', 0],
       ['toss', '💙', '토스 특가', 0],
-      ['ship', '🚚', '무료배송', 0],
-      ['compare', '💰', '가격비교', 0],
+      ['gmarket', '🛍️', '지마켓 특가', 0],
+      ...(((st.compare || {}).items || []).length ? [['compare', '💰', '가격비교', 0]] : []), // 비교할 상품이 있을 때만 보임
     ].concat(st.sources.filter((s) => s.kind === 'api' && !['coupang', 'ali', 'linkprice'].includes(s.id))
       .filter((s) => s.status !== 'off').map((s) => [s.id, ICONS[s.id] || '•', s.name.replace(' 골드박스', ''), 0]));
     $('quick').innerHTML = items.map(([id, ic, name, n]) =>
@@ -921,7 +921,7 @@
     const cnt = (id) => st.deals.filter((d) => d.source === id).length;
     const tabs = [['all', '🛒 핫딜보기', st.deals.length], ['coupang', '🚀 쿠팡 특가', cnt('coupang')],
       ['ali', '🌏 알리 특가', cnt('ali')], ['linkprice', '🏷️ 11번가 특가', cnt('linkprice')], ...(st.drops.length ? [['drop', '📉 어제보다 싸진 상품', st.drops.length]] : [])];
-    const active = ['coupang', 'ali', 'linkprice', 'drop', 'compare', 'trend', 'kw', 'toss', 'ship'].includes(st.filter) ? st.filter : 'all';
+    const active = ['coupang', 'ali', 'linkprice', 'drop', 'compare', 'trend', 'kw', 'toss', 'gmarket'].includes(st.filter) ? st.filter : 'all';
     $('tabs').innerHTML = tabs.map(([id, name, n]) =>
       `<button class="tab ${active === id ? 'on' : ''}" type="button" role="tab" data-go="${id}">${name.replace(/^(\S+) /, '<i class="te">$1 </i>')}${n ? `<small>${n}</small>` : ''}</button>`).join('');
     $('chips').innerHTML = '';
@@ -1090,7 +1090,7 @@
       let list = st.deals.filter((d) => {
         if (st.filter === 'kw') return !!kwHit(d);
         if (st.filter === 'toss') return isToss(d);
-        if (st.filter === 'ship') return splitTitle(d).ship === '무료배송';
+        if (st.filter === 'gmarket') return isGm(d);
         if (st.filter !== 'all' && d.source !== st.filter) return false;
         return true;
       }).filter((d) => matchQ(d.title, d.shop, d.category));
@@ -1103,13 +1103,12 @@
       if (st.filter === 'all' && st.sort === 'new') list = mixFeeds(list);
       total = list.length;
       if (st.filter === 'toss') html += `<a class="tosbar" data-toss href="${esc(TOSS_LINK)}" target="_blank" rel="noopener noreferrer sponsored">💙 토스쇼핑 선착순 특가 보기 <b>›</b></a>`;
-      if (st.filter === 'ship') html += '<div class="info" style="padding:0 0 6px">🚚 무료배송으로 올라온 핫딜만 모았어요. 조건은 구매 전에 확인하세요.</div>';
       if (list.length) html += list.slice(0, st.shown).map(dealRow).join('');
       else if (!html && st.filter === 'coupang' && CP_LINK) html = `<div class="empty cpempty">🚀 쿠팡에서 오늘의 특가를 바로 볼 수 있어요
         <a class="btn primary" href="${esc(CP_LINK)}" target="_blank" rel="noopener noreferrer sponsored">쿠팡 특가 보러가기 ›</a>
         <small>쿠팡 상품을 여기서 바로 보여주는 기능은 쿠팡 파트너스 승인 후 켜져요</small></div>`;
       else if (!html && st.filter === 'ali') html = '<div class="empty">🌏 알리익스프레스 특가를 준비하고 있어요. 곧 여기에 한국 배송되는 인기 할인 상품이 떠요.</div>';
-      else if (!html || ['toss', 'ship'].includes(st.filter)) html += '<div class="empty">조건에 맞는 핫딜이 없어요.</div>';
+      else if (!html || st.filter === 'toss') html += '<div class="empty">조건에 맞는 핫딜이 없어요.</div>';
     }
     $('list').innerHTML = html;
     $('more').hidden = total <= st.shown;
