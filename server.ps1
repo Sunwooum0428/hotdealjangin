@@ -445,6 +445,16 @@ function Get-LinkpriceDeals {
       }
     }
   }
+  # 리얼핫딜 API에서 지마켓 상품(사진·가격·제휴 링크 포함)만 더 받습니다. 실패해도 위 상품은 그대로 씁니다
+  try {
+    $hot = Get-WebText "https://api.linkprice.com/ci/hotdeal/data/$aff" | ConvertFrom-Json
+    foreach ($p in @($hot | Where-Object { $_.merchant_id -eq 'gmarket' -and $_.product_name -and $_.click_url })) {
+      $won = if ([long]$p.discount_price -gt 0) { [long]$p.discount_price } else { [long]$p.normal_price }
+      $pic = "$($p.product_image)" -replace '^//', 'https://'
+      [void]$out.Add((New-Deal -Source 'linkprice' -Key "gmarket-$($p.product_code)" -Title (ConvertTo-PlainText $p.product_name) `
+        -Url (Get-SafeLink $p.click_url) -Thumb (Get-SafeLink $pic) -PostedAt $now -Price $won -Shop 'G마켓' -Affiliate $true))
+    }
+  } catch { Write-Log "링크프라이스 지마켓 상품 실패: $($_.Exception.Message)" }
   return @($out | Where-Object { $_.url })
 }
 
