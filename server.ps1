@@ -1113,7 +1113,9 @@ function Send-Alerts($Deals) {
     if (-not $hit) { continue }
     $priceTxt = if ($d.price) { ' / ' + ([long]$d.price).ToString('N0', $Inv) + '원' } else { '' }
     $text = "🔔 [$hit] $($d.title)$priceTxt`n$($Sources[$d.source].name) · $($d.url)"
-    if ($d.affiliate) { $text += "`n(쿠팡 파트너스 활동의 일환으로 수수료를 제공받을 수 있습니다)" }
+    # 대가성 문구는 맨 위에 있어야 합니다 (쿠팡 파트너스 심사 기준)
+    if ($d.source -eq 'coupang') { $text = "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.`n$text" }
+    elseif ($d.affiliate) { $text = "제휴 링크로, 구매 시 일정액의 수수료를 받습니다.`n$text" }
     try { Send-Telegram $text; Write-Log "텔레그램 알림 전송: $hit" } catch { Write-Log "텔레그램 전송 실패: $($_.Exception.Message)" }
   }
 }

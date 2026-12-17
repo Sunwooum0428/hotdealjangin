@@ -67,6 +67,7 @@ $sb = New-Object Text.StringBuilder
 <body style="margin:0;padding:0;background:#f5f3fa;font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#191f28">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f3fa"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden">
+<tr><td style="background:#fff3bf;padding:10px 24px;color:#3b2f00;font-size:14px;font-weight:700">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</td></tr>
 <tr><td style="background:#7B2FF7;padding:22px 24px;color:#ffffff">
   <div style="font-size:24px;font-weight:900;letter-spacing:-0.5px">&#128081; 핫딜<span style="color:#FFD43B">장인</span></div>
   <div style="font-size:14px;margin-top:6px;opacity:.95">$dateLabel · 어제보다 싸진 쿠팡 상품만 골랐어요</div>
@@ -119,7 +120,6 @@ $contactLine = if ($contactEmail) { "연락처: $(ConvertTo-HtmlText $contactEma
 </td></tr>
 <tr><td style="padding:18px 24px 24px;font-size:12px;line-height:1.7;color:#8b95a1">
   가격은 메일을 만든 시점 기준이에요. 실제 가격은 쿠팡에서 바뀌었을 수 있어요.<br>
-  이 메일의 쿠팡 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.<br>
   이 메일은 가격 하락 알림 수신에 동의하신 분께 보내드려요.<br>
   보낸 곳: $(ConvertTo-HtmlText $senderName) · $contactLine<br>
   더 이상 받고 싶지 않다면 <a href="__UNSUB__" style="color:#6b7684">수신거부</a>를 눌러주세요.
