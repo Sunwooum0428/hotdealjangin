@@ -187,6 +187,7 @@
   .gmnote { margin: 4px 0 8px; padding: 10px 14px; border-radius: 12px; background: #ebfbee; color: #2b5a36; font-size: 13px; line-height: 1.5; word-break: keep-all; }
   .tosbar { display: flex; justify-content: space-between; margin: 4px 0 8px; padding: 12px 14px; border-radius: 12px; background: #0064ff; color: #fff; font-weight: 800; text-decoration: none; }
   .orgt { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  .pvbr { flex-basis: 100%; height: 0; } /* 미리보기 버튼을 구매 버튼 밑줄로 내림 */
   .cpbtn.org { border-color: #d5ccf0; background: #f6f3ff; color: #5f3dc4; } .cpbtn.org:hover { background: #5f3dc4; border-color: #5f3dc4; color: #fff; }
   .cpbtn.gm { border-color: #b7e4c7; background: #f0fbf4; color: #0b7a3b; } .cpbtn.gm:hover { background: #0b7a3b; border-color: #0b7a3b; color: #fff; } .cpbtn.nx { margin-left: 0; }
   .cpbtn.nv { margin-left: 0; border-color: #b2e6c8; background: #effbf4; color: #087a3c; } .cpbtn.nv:hover { background: #087a3c; border-color: #087a3c; color: #fff; }
@@ -235,9 +236,9 @@
   .row:last-child { border-bottom: 0; }
   .row:hover .title { color: var(--accent); }
   .row.kwhit { background: var(--kw); border-radius: 8px; padding-left: 8px; }
-  .thumb { flex: 0 0 56px; height: 56px; border-radius: 10px; overflow: hidden; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 12px; }
+  .thumb { flex: 0 0 84px; height: 84px; border-radius: 14px; overflow: hidden; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 12px; }
   .thumb { position: relative; } .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .pic { position: absolute; inset: 0; display: grid; place-items: center; font-size: 30px; } .dvimg .pic { font-size: 66px; } .dvimg.sm .pic { font-size: 30px; }
+  .pic { position: absolute; inset: 0; display: grid; place-items: center; font-size: 62px; line-height: 1; } .dvimg .pic { font-size: 104px; } .dvimg.sm .pic { font-size: 46px; }
   .body { flex: 1; min-width: 0; }
   .title { font-size: 15px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }
   .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 3px; font-size: 12px; color: var(--muted); }
@@ -1106,7 +1107,7 @@
           ${d.shop && d.source !== 'coupang' ? `<span>${isApi(d) ? '· ' : ''}${esc(d.shop)}</span>` : ''}
             ${d.category ? `<span>· ${esc(d.category)}</span>` : ''}
           <span>· ${ago(d.postedAt)}</span>
-          ${isApi(d) ? '' : toOrigin(d) ? orgBtn(d, 'cpbtn') : isTravel(d) ? (([n, u]) => `<span class="cpbtn trbtn" role="link" tabindex="0" data-tr="${esc(u)}">${n}</span>`)(trBtn(d)) : gmBtn(d, 'cpbtn') + (CP_LINK ? `<span class="cpbtn${isGm(d) ? ' nx' : ''}" role="link" tabindex="0" data-cp="${esc(cpUrl(d))}">🚀 쿠팡${d.cpd ? '에서 구매하기' : '에서 찾기'}</span>` : '')}${isTravel(d) || toOrigin(d) ? '' : lpBtn(d, 'cpbtn') + nvBtn(d, 'cpbtn')}
+          ${isApi(d) ? '' : toOrigin(d) ? orgBtn(d, 'cpbtn') : isTravel(d) ? (([n, u]) => `<span class="cpbtn trbtn" role="link" tabindex="0" data-tr="${esc(u)}">${n}</span>`)(trBtn(d)) : gmBtn(d, 'cpbtn') + (CP_LINK ? `<span class="cpbtn${isGm(d) ? ' nx' : ''}" role="link" tabindex="0" data-cp="${esc(cpUrl(d))}">🚀 쿠팡${d.cpd ? '에서 구매하기' : '에서 찾기'}</span>` : '')}${isTravel(d) || toOrigin(d) ? '' : lpBtn(d, 'cpbtn') + nvBtn(d, 'cpbtn')}${!isApi(d) && toOrigin(d) ? '' : '<span class="pvbr"></span>' + orgBtn(d, 'cpbtn')}
         </div>
       </div>
     </a>`;
