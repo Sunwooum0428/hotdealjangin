@@ -184,6 +184,7 @@
   .cpempty small { color: var(--muted); font-size: 12px; }
   .cpbtn:hover { background: #c92a2a; color: #fff; border-color: #c92a2a; }
   .cpbtn.lp { margin-left: 0; border-color: #ffc2cd; background: #fff0f3; color: #e0002f; } .cpbtn.lp:hover { background: #e0002f; border-color: #e0002f; color: #fff; }
+  .gmnote { margin: 4px 0 8px; padding: 10px 14px; border-radius: 12px; background: #ebfbee; color: #2b5a36; font-size: 13px; line-height: 1.5; word-break: keep-all; }
   .tosbar { display: flex; justify-content: space-between; margin: 4px 0 8px; padding: 12px 14px; border-radius: 12px; background: #0064ff; color: #fff; font-weight: 800; text-decoration: none; }
   .orgt { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
   .cpbtn.org { border-color: #d5ccf0; background: #f6f3ff; color: #5f3dc4; } .cpbtn.org:hover { background: #5f3dc4; border-color: #5f3dc4; color: #fff; }
@@ -235,7 +236,8 @@
   .row:hover .title { color: var(--accent); }
   .row.kwhit { background: var(--kw); border-radius: 8px; padding-left: 8px; }
   .thumb { flex: 0 0 56px; height: 56px; border-radius: 10px; overflow: hidden; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 12px; }
-  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .thumb { position: relative; } .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .pic { position: absolute; inset: 0; display: grid; place-items: center; font-size: 30px; } .dvimg .pic { font-size: 66px; } .dvimg.sm .pic { font-size: 30px; }
   .body { flex: 1; min-width: 0; }
   .title { font-size: 15px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }
   .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 3px; font-size: 12px; color: var(--muted); }
@@ -710,7 +712,7 @@
   // 링크프라이스 딥링크: 11번가 검색 결과로 보내되 링크프라이스를 거쳐 수수료가 잡히게
   const LP_AFF = 'A100711551';
   const lpKw = (t) => String(t || '').replace(/\[[^\]]*\]|\([^)]*\)|[\d,]+원|\d+%|무료|무배|배송/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 3).join(' ');
-  const lpLink = (t) => 'https://click.linkprice.com/click.php?m=11st&a=' + LP_AFF + '&l=9999&l_cd1=3&l_cd2=0&tu=' + encodeURIComponent('https://search.11st.co.kr/Search.tmall?kwd=' + encodeURIComponent(lpKw(t)));
+  const lpLink = (t) => 'https://click.linkprice.com/click.php?m=11st&a=' + LP_AFF + '&l=9999&l_cd1=3&l_cd2=0&tu=' + encodeURIComponent('https://search.11st.co.kr/Search.tmall?kwd=' + encodeURIComponent(t));
   // 쿠팡 검색 결과로 바로 가는 파트너스 링크 (CP_TAG = 파트너스 ID). API 키가 생기면 d.cp(API가 만든 링크)를 먼저 씁니다
   const CP_TAG = 'AF4054229';
   // 제목의 [대괄호]가 쇼핑몰 이름이면 빼고, 브랜드([레고], [오리온] 등)면 쿠팡 검색어에 함께 넣습니다. 새 쇼핑몰이 검색어에 섞이면 여기에 추가하세요
@@ -756,20 +758,38 @@
     if (!name) return brand;
     return (brand && !name.toLowerCase().includes(brand.toLowerCase()) ? brand + ' ' : '') + name + (size ? ' ' + size : '');
   };
-  const cpSearch = (t) => { const k = cpName(t); return k ? 'https://link.coupang.com/re/AFFSRP?lptag=' + CP_TAG + '&pageKey=' + encodeURIComponent(k) : CP_LINK; };
-  const cpUrl = (d) => !d ? CP_LINK : (typeof d.cp === 'string' && /^https:\/\/link\.coupang\.com\//.test(d.cp)) ? d.cp : cpSearch(d.title);
+  const cpSearch = (k) => { return k ? 'https://link.coupang.com/re/AFFSRP?lptag=' + CP_TAG + '&pageKey=' + encodeURIComponent(k) : CP_LINK; };
+  const cpUrl = (d) => !d ? CP_LINK : (typeof d.cp === 'string' && /^https:\/\/link\.coupang\.com\//.test(d.cp)) ? d.cp : cpSearch(gmName(d));
   // 토스쇼핑 제휴 링크(링크프라이스 대표 링크, 2026-12-16 승인). 선착순 특가 화면이 토스 앱에서 열리고, PC에서는 QR코드가 나옵니다. 상품 검색 주소는 없습니다
   const TOSS_LINK = 'https://click.linkprice.com/click.php?m=tossshop&a=' + LP_AFF + '&l=0000';
   const isToss = (d) => /^\s*\[?토스(?:쇼핑)?\s*[\])]/.test(String(d.title || '')) || /^토스(?:쇼핑)?$/.test(d.shop || '');
   // 네이버 쇼핑 검색으로 보내는 버튼. 제휴 링크가 아니라 수수료는 없고, 방문자가 원래 상품을 찾기 쉽게 하려고 답니다 (네이버페이 적립 글은 상품이 아니라 제외)
   const isNv = (d) => /^\s*\[?네이버(?!\s*페이)/.test(String(d.title || '')) || /^네이버(?!\s*페이)/.test(d.shop || '');
-  const nvUrl = (t) => 'https://search.shopping.naver.com/search/all?query=' + encodeURIComponent(cpName(t));
+  const nvUrl = (t) => 'https://search.shopping.naver.com/search/all?query=' + encodeURIComponent(t);
   // 지마켓 핫딜: 지마켓 검색으로 연결. 링크프라이스에서 지마켓 제휴가 승인되면 GM_AFF를 true로 바꾸면 제휴 링크가 됩니다
   const GM_AFF = false;
   const isGm = (d) => /^(?:지마켓|g마켓|gmarket)$/i.test(d.shop || '');
-  const gmUrl = (t) => { const u = 'https://www.gmarket.co.kr/n/search?keyword=' + encodeURIComponent(cpName(t)); return GM_AFF ? lpGo('gmarket', u) : u; };
-  const gmBtn = (d, cls) => isGm(d) && cpName(d.title) ? `<span class="${cls} gm" role="link" tabindex="0" data-gm="${esc(d.title)}">🛍️ 지마켓에서 찾기</span>` : '';
-  const nvBtn = (d, cls) => isNv(d) && cpName(d.title) ? `<span class="${cls} nv" role="link" tabindex="0" data-nv="${esc(d.title)}">💚 네이버에서 찾기</span>` : '';
+  // 쇼핑몰 검색어: 용량과 개수까지 넣습니다 ("모나리자 화장지 30m 30롤 2팩"). 덤으로 주는 상품과 안내 문구만 뺍니다
+  const gmName = (d) => {
+    const s = splitTitle(d).name.replace(/^\s*[a-z가-힣0-9]{1,6}\)/i, ' ').replace(/\[[^\]]*\]|\([^)]*\)|\([^)]*$/g, ' ').replace(/(\d),(?=\d{3})/g, '$1')
+      .replace(/(?:^|\s)\d{2}년산?(?=\s|[가-힣])|(?:\d+종)?\s*택\s*\d+|\s총\s*\d\S*|\d+%|\d+원|시크릿\s*쿠폰|막쓰기용|최신상/g, ' ')
+      .replace(/([가-힣])(?=\d+(?:\.\d+)?(?:kg|g|ml|l)(?![a-z]))/gi, '$1 ').replace(/\s[x*]\s*(?=\d)|\*(?=\d)/gi, ' ');
+    const unit = /^\d+(?:\.\d+)?(?:kg|g|ml|l|m|개입?|입|팩|봉|병|캔|롤|매|장|박스|세트|켤레|정|포|ea|t|p)$/i;
+    const real = (x) => /[a-z가-힣]{2}/i.test(x.replace(/\d+\S*/g, ' '));
+    const main = s.split(/\s\+\s?|\s\/\s?|\/\s/).find(real) || '';
+    const parts = main.split(',').map((x) => x.split(/[\s|~]+/).map((w) => w.replace(/^[.]+|[.]+$/g, '')).filter((w) => w && (unit.test(w) || !CP_NOISE.test(w))));
+    const at = parts.findIndex((w) => w.some((x) => /[a-z가-힣]{2}/i.test(x) && !unit.test(x)));
+    if (at < 0) return cpName(d.title);
+    let out = parts[at];
+    for (const w of parts.slice(at + 1)) { if (!w.length || !w.every((x) => unit.test(x) || /^(?=.*\d)[a-z][a-z\d-]{3,}$/i.test(x))) break; out = out.concat(w); } // "사이다, 245ml, 30개"
+    // "30캔+340ml 24캔", "2박스+다른 상품"처럼 붙여 쓴 덤은 거기서 끊습니다 (1+1은 그대로)
+    const plus = out.findIndex((w) => /^\d+(?:\.\d+)?[a-z가-힣]+\+/i.test(w) || /[가-힣]{2}\+[가-힣]/.test(w));
+    if (plus >= 0) out = out.slice(0, plus).concat(out[plus].split('+')[0]);
+    return out.join(' ');
+  };
+  const gmUrl = (t) => { const u = 'https://www.gmarket.co.kr/n/search?keyword=' + encodeURIComponent(t); return GM_AFF ? lpGo('gmarket', u) : u; };
+  const gmBtn = (d, cls) => isGm(d) && gmName(d) ? `<span class="${cls} gm" role="link" tabindex="0" data-gm="${esc(gmName(d))}">🛍️ 지마켓에서 찾기</span>` : '';
+  const nvBtn = (d, cls) => isNv(d) && cpName(d.title) ? `<span class="${cls} nv" role="link" tabindex="0" data-nv="${esc(gmName(d))}">💚 네이버에서 찾기</span>` : '';
   const is11 = (d) => /11번가|11st/i.test((d.shop || '') + ' ' + String(d.title || '').slice(0, 10));
   // 11번가에 올라온 핫딜이면 쿠팡 버튼 옆에 11번가 버튼도 답니다 (링크프라이스를 거쳐 11번가 검색 결과로)
   // 커뮤니티 글 제목을 상품 이름·가격·배송으로 나눕니다: "[지마켓] 핫팩 40개 (11,910원/무료)" → 핫팩 40개 · 11,910원 · (무료배송)
@@ -793,7 +813,31 @@
     return s.length > 1 ? { name: s, price, ship } : { name: t, price: d.price, ship: '' };
   };
   const dealName = (d) => splitTitle(d).name;
-  const lpBtn = (d, cls) => !['coupang', 'linkprice', 'ali'].includes(d.source) && is11(d) && lpKw(d.title) ? `<span class="${cls} lp" role="link" tabindex="0" data-lp="${esc(d.title)}">🏷️ 11번가에서 찾기</span>` : '';
+  const lpBtn = (d, cls) => !['coupang', 'linkprice', 'ali'].includes(d.source) && is11(d) && lpKw(d.title) ? `<span class="${cls} lp" role="link" tabindex="0" data-lp="${esc(gmName(d))}">🏷️ 11번가에서 찾기</span>` : '';
+  // 사진이 없는 상품은 종류에 맞는 그림으로 보여 줍니다 (실제 상품 사진이 아님). 위에서부터 먼저 맞는 것을 씁니다
+  const PICS = [
+    [/강아지|고양이|애견|사료|반려동물|펫(?!\s|$|\d)/, '🐾', '#ffe8cc'], [/기저귀|하기스|분유|아기|유아/, '🍼', '#ffe3ec'],
+    [/상품권|금액권|기프트|(?<!시크릿)쿠폰|적립|네이버페이|라방|포인트|캐시(?!미어)|결제시/, '🎟️', '#fff3bf'],
+    [/이어폰|이어버드|에어팟|airpods|헤드폰|헤드셋|버즈/i, '🎧', '#e5dbff'], [/스피커|사운드바|액톤/, '🔊', '#e5dbff'], [/모니터|\bTV\b|티비|프로젝터/i, '🖥️', '#d0ebff'],
+    [/노트북|맥북|LG\s?그램|조립PC|데스크탑|MSI|레노버|샤오신/i, '💻', '#d0ebff'], [/키보드|마우스/, '⌨️', '#d0ebff'], [/스마트폰|아이폰|갤럭시|아이패드|탭\s?S\d|요금제|유심/, '📱', '#d0ebff'], [/워치|시계/, '⌚', '#d0ebff'],
+    [/충전|배터리|케이블|멀티탭|어댑터/, '🔋', '#d3f9d8'], [/SSD|메모리|DDR|그래픽카드|USB|공유기|하드/i, '💾', '#d0ebff'], [/게임|스위치|PS[45]|NS2|플스|스팀|닌텐도|젤다|DLC|조이스틱|엑박/i, '🎮', '#e5dbff'],
+    [/레고|피규어|장난감|건담|MGSD|반다이|보드게임|인형/, '🧸', '#ffe8cc'], [/블랙박스|차량|자동차|와이퍼|엔진|연료|요소수|세차|타이어/, '🚗', '#dee2e6'],
+    [/청소기|물걸레/, '🧹', '#d3f9d8'], [/에어프라이어|밥솥|압력솥|냄비|프라이팬|인덕션|포트|후라이팬|믹서/, '🍳', '#ffe8cc'], [/히터|난로|온풍기|전기요|온열|온수|핫팩|장판|손난로/, '🔥', '#ffe3e3'], [/가습기|제습기|공기청정|선풍기|서큘/, '💨', '#d0ebff'],
+    [/샴푸|트리트먼트|바디워시|비누|린스|핸드워시|목욕/, '🧴', '#c5f6fa'], [/치약|칫솔|가글|치실|구강|혀클리너/, '🪥', '#c5f6fa'], [/화장지|휴지|물티슈|티슈|키친타월|종이호일/, '🧻', '#e7f5ff'], [/세제|섬유유연제|캡슐세제|락스|세탁|세정/, '🧺', '#c5f6fa'],
+    [/(?<!아이스)크림(?!빵|\()|로션|토너|에센스|세럼|앰플|마스크팩|향수|화장품|팩트|리들샷|스킨/, '💄', '#ffdeeb'], [/영양제|비타민|글루타치온|숙취해소|유산균|루테인|오메가|홍삼|칼슘|밀크씨슬|프로틴|단백질|코큐텐/, '💊', '#d3f9d8'],
+    [/운동화|러닝화|워킹화|슬리퍼|부츠|구두|크록스|샌들|신발|클로그/, '👟', '#e5dbff'], [/양말/, '🧦', '#e5dbff'], [/장갑/, '🧤', '#ffe3e3'], [/보풀제거기|드라이어|면도/, '🪒', '#dee2e6'], [/생리대|팬티라이너/, '🩹', '#ffe3ec'], [/패딩|자켓|재킷|점퍼|코트(?!니)|다운|파카|푸퍼|정장|바라클라바|넥워머/, '🧥', '#d0ebff'], [/바지|팬츠|조거|데님|청바지|레깅스/, '👖', '#d0ebff'], [/티셔츠|맨투맨|후드|셔츠|니트|기모|내의|이너웨어|드로즈|팬티|속옷|반팔|긴팔|목티|집업/, '👕', '#d0ebff'],
+    [/가방|백팩|캐리어|더플백|지갑|크로스백/, '👜', '#ffe8cc'], [/이불|베개|매트리스|침대|토퍼|담요|의자|책상|소파|수납/, '🛏️', '#e5dbff'],
+    [/굴비|과메기|연어|방어|광어|고등어|갈치|참치|명란|생선|회\s?\d|필렛|어묵/, '🐟', '#d0ebff'], [/오징어|낙지|쭈꾸미|문어/, '🦑', '#ffe3e3'], [/새우|대게|홍게|꽃게|킹크랩/, '🦐', '#ffe3e3'], [/생굴|굴\s?\d|가리비|조개|전복|홍합/, '🦪', '#e7f5ff'],
+    [/치킨|닭|훈제\s?오리|오리고기|오리\s?슬라이스|핫도그용닭/, '🍗', '#ffe8cc'], [/삼겹살|목살|갈비|한우|소고기|돼지|족발|고기|스테이크|불고기|제육|등심|곱창|막창|곱새/, '🥩', '#ffe3e3'], [/햄(?!버거)|소시지|베이컨|순대/, '🥓', '#ffe3e3'],
+    [/귤|감귤|한라봉|레드향|오렌지/, '🍊', '#ffe8cc'], [/사과/, '🍎', '#ffe3e3'], [/딸기|블루베리/, '🍓', '#ffe3e3'], [/포도|머스켓/, '🍇', '#e5dbff'], [/키위|망고|과일|배\s?\d|감말랭이/, '🥝', '#d3f9d8'], [/고구마|감자/, '🍠', '#ffe8cc'], [/알밤|견과|아몬드|땅콩|믹스넛/, '🌰', '#ffe8cc'],
+    [/쌀(?!\s?군만두|호떡)|햇반|밥(?!솥|맛)|죽|누룽지|현미/, '🍚', '#fff3bf'], [/라면|너구리|우동|국수|소바|짜장|짬뽕|파스타|스파게티|컵면|탕면/, '🍜', '#ffe8cc'], [/김치|배추|깍두기|양파|마늘/, '🥬', '#d3f9d8'], [/만두|교자/, '🥟', '#fff3bf'], [/피자/, '🍕', '#ffe8cc'], [/버거|햄버거|와퍼|맥도날드/, '🍔', '#ffe8cc'], [/떡볶이|떡|호떡|붕어빵/, '🍡', '#ffe3e3'],
+    [/탕(?!면)|찌개|국밥|전골|밀키트|국물|시래기/, '🍲', '#ffe8cc'], [/계란|군계란|메추리알|란\s?\d+구/, '🥚', '#fff3bf'], [/우유|두유|치즈|요거트|버터(?!쿠키)/, '🥛', '#e7f5ff'], [/커피|(?<!\d\s)캡슐커피|아메리카노|원두|드립백|라떼|아카페라|할리스|스타벅스/, '☕', '#ffe8cc'],
+    [/콜라|사이다|제로|탄산|음료|주스|에너지|식혜|비타500|이온|콤부차|드링크|토마토즙|쌍화차/, '🥤', '#ffe3e3'], [/생수|삼다수|물\s?2L|스파클/, '💧', '#d0ebff'], [/맥주|와인|막걸리|소주|위스키|전통주/, '🍺', '#fff3bf'], [/차\s?\d+|녹차|홍차/, '🍵', '#d3f9d8'],
+    [/과자|쿠키|크래커|그래놀라|초코|파이|칩|스낵|케이크|젤리|사탕|쿠크다스|비쵸비|빵|아이스크림|간식|나쵸|아이비|빼빼로/, '🍪', '#ffe8cc'], [/오일|올리브유|소스|고추장|된장|간장|참기름|양념|장조림|반찬/, '🫙', '#fff3bf'],
+    [/공구|드릴|글루건|전동|펌프/, '🛠️', '#dee2e6'], [/캠핑|텐트|등산|낚시|골프|자전거/, '⛺', '#d3f9d8'], [/텀블러|컵|머그|그릇|도마|칼|수저/, '🍽️', '#fff3bf'], [/책|전집|도서/, '📚', '#ffe8cc'], [/수건|타올|샤워기|욕실/, '🛁', '#c5f6fa'], [/영화|넷플|클라우드|구독/, '🎬', '#e5dbff'],
+  ];
+  const picOf = (d) => { const t = dealName(d), p = PICS.find((x) => x[0].test(t)); return p ? [p[1], p[2]] : ['🛍️', '#f1ebff']; };
+  const picBox = (d) => `<span class="pic" style="background:${picOf(d)[1]}" aria-hidden="true">${picOf(d)[0]}</span>`;
   const COLORS = { ppomppu: '#e8590c', ppomppu4: '#f08c00', ruliweb: '#0b7285', coupang: '#c92a2a', ali: '#ff4747', linkprice: '#ff0038' };
   const ICONS = { ppomppu: '🛍️', ppomppu4: '✈️', ruliweb: '🎮', coupang: '🚀', ali: '🌏', linkprice: '🏷️' };
   const KW_KEY = 'hdm.keywords';
@@ -1027,7 +1071,7 @@
     const k = kwHit(d);
     const color = COLORS[d.source] || '#868e96';
     return `<a class="row ${k ? 'kwhit' : ''}" data-did="${esc(d.id)}" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer">
-      <div class="thumb" style="background:${isApi(d) ? color : '#7048e8'}">${img(d.thumb) || esc(isApi(d) ? srcName(d.source).slice(0, 2) : (d.shop || '핫딜').slice(0, 4))}</div>
+      <div class="thumb" style="background:${isApi(d) ? color : '#7048e8'}">${isApi(d) ? img(d.thumb) || esc(srcName(d.source).slice(0, 2)) : picBox(d) + img(d.thumb)}</div>
       <div class="body">
         <div class="title">${esc(dealName(d))}</div>
         <div class="meta">
@@ -1102,6 +1146,7 @@
       list = sortByPrice(list);
       if (st.filter === 'all' && st.sort === 'new') list = mixFeeds(list);
       total = list.length;
+      if (st.filter === 'gmarket') html += '<p class="gmnote">💡 같은 상품도 <b>판매자마다 가격이 달라요.</b> 상품을 누르면 처음 올라온 판매자의 글을 볼 수 있어요.</p>';
       if (st.filter === 'toss') html += `<a class="tosbar" data-toss href="${esc(TOSS_LINK)}" target="_blank" rel="noopener noreferrer sponsored">💙 토스쇼핑 선착순 특가 보기 <b>›</b></a>`;
       if (list.length) html += list.slice(0, st.shown).map(dealRow).join('');
       else if (!html && st.filter === 'coupang' && CP_LINK) html = `<div class="empty cpempty">🚀 쿠팡에서 오늘의 특가를 바로 볼 수 있어요
@@ -1268,7 +1313,7 @@
       if (bd.best) return bestCard(d, i);
       const why = topWhy(d);
       return `<a class="tc" data-did="${esc(d.id)}" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer">
-        ${d.thumb ? img(d.thumb) : `<div class="nothumb">${ICONS[d.source] || '🛒'}</div>`}
+        ${d.thumb ? img(d.thumb) : `<div class="nothumb">${isApi(d) ? ICONS[d.source] || '🛒' : picOf(d)[0]}</div>`}
         <span class="tr">${bd.rank ? 'TOP ' + (i + 1) : esc(d.shop || srcName(d.source))}</span>${why ? `<span class="tw">${esc(why)}</span>` : ''}
         <div class="tb"><span class="tsc">🔥 핫딜점수 ${hdScore(d).score}</span><div class="tt">${esc(dealName(d))}</div>${d.price ? `<div class="tp">${won(d.price)}</div>` : ''}
         <div class="ts">${esc(isApi(d) ? srcName(d.source) : d.shop || '핫딜')} · ${ago(d.postedAt)}</div>${tcBtn(d)}</div></a>`;
@@ -1511,13 +1556,13 @@
     else if (d.source === 'coupang') out.push(['🚀 쿠팡', '파트너스 링크로 바로 구매', d.url, true]);
     // 토스·11번가 핫딜이면 글이 올라온 그 쇼핑몰을 맨 위 대표 버튼으로
     if (isToss(d)) out.push(['💙 토스쇼핑', '선착순 특가 보기 (토스 앱에서 열려요)', TOSS_LINK, !out.length]);
-    if (isGm(d) && cpName(d.title)) out.push(['🛍️ 지마켓', `"${cpName(d.title)}" 검색`, gmUrl(d.title), !out.length]);
+    if (isGm(d) && gmName(d)) out.push(['🛍️ 지마켓', `"${gmName(d)}" 검색`, gmUrl(gmName(d)), !out.length]);
     const st11 = d.source !== 'linkprice' && is11(d) && !!k;
-    if (st11) out.push(['🏷️ 11번가', `"${k}" 검색`, lpLink(d.title), !out.length]);
-    if (CP_LINK && d.source !== 'coupang') out.push(['🚀 쿠팡', d.cpd ? '이 상품 페이지로 바로 가기' : `"${cpName(d.title)}" 검색`, cpUrl(d), !out.length]);
-    if (d.source !== 'linkprice' && !st11) out.push(['🏷️ 11번가', `"${k}" 최저가 검색`, lpLink(d.title), false]);
+    if (st11) out.push(['🏷️ 11번가', `"${gmName(d)}" 검색`, lpLink(gmName(d)), !out.length]);
+    if (CP_LINK && d.source !== 'coupang') out.push(['🚀 쿠팡', d.cpd ? '이 상품 페이지로 바로 가기' : `"${gmName(d)}" 검색`, cpUrl(d), !out.length]);
+    if (d.source !== 'linkprice' && !st11) out.push(['🏷️ 11번가', `"${gmName(d)}" 최저가 검색`, lpLink(gmName(d)), false]);
     out.push(['🌏 알리익스프레스', `"${k}" 검색`, 'https://ko.aliexpress.com/w/wholesale-' + encodeURIComponent(k) + '.html', false]);
-    if (isNv(d) && cpName(d.title)) out.push(['💚 네이버 쇼핑', `"${cpName(d.title)}" 검색`, nvUrl(d.title), false]);
+    if (isNv(d) && cpName(d.title)) out.push(['💚 네이버 쇼핑', `"${gmName(d)}" 검색`, nvUrl(gmName(d)), false]);
     return out;
   }
   let dvOpen = false;
@@ -1530,9 +1575,9 @@
     $('dvBody').innerHTML = `
       <div class="dvtop"><button type="button" class="dvi" data-dvclose aria-label="닫기">‹</button><b>핫딜<span>장인</span></b>
         <span><button type="button" class="dvi" data-dvshare aria-label="공유">↗</button><button type="button" class="dvi" data-wish="${esc(d.id)}" aria-label="찜">${w ? '💜' : '🤍'}</button></span></div>
-      <div class="dvhero"><div class="dvimg" style="background:${color}">${img(d.thumb) || esc(isApi(d) ? srcName(d.source).slice(0, 2) : (d.shop || '핫딜').slice(0, 4))}</div>
+      <div class="dvhero"><div class="dvimg" style="background:${color}">${isApi(d) ? img(d.thumb) || esc(srcName(d.source).slice(0, 2)) : picBox(d) + img(d.thumb)}</div>
         <div><h3>${esc(dealName(d))}</h3><span class="dvshop" style="background:${color}">${esc(d.shop || srcName(d.source))}</span>
-          <div class="dvmeta">${isApi(d) ? esc(srcName(d.source)) : orgText(d)} · ${ago(d.postedAt)}${(d.extra || {}).hits != null ? ` · 👀 ${d.extra.hits.toLocaleString()}` : ''}</div>
+          <div class="dvmeta">${isApi(d) ? esc(srcName(d.source)) + ' · ' : ''}${ago(d.postedAt)}${(d.extra || {}).hits != null ? ` · 👀 ${d.extra.hits.toLocaleString()}` : ''}</div>
           <div class="dvprice">${s.pct ? `<em>${s.pct}%↓</em>` : ''}${d.price ? won(d.price) + (splitTitle(d).ship ? ` <small>(${esc(splitTitle(d).ship)})</small>` : '') : `${splitTitle(d).ship ? `<small>(${esc(splitTitle(d).ship)})</small> ` : ''}<small>가격은 원문에서 확인</small>`}</div></div></div>
       <div class="dvscore"><div class="h">🔥 핫딜점수 <span>${s.score}점</span><small>${verdict}</small></div>
         ${s.parts.map((p) => `<div class="bar"><span>${p[0]}</span><i><b style="width:${Math.round(p[1] / p[2] * 100)}%"></b></i><em>${p[1]}/${p[2]}</em></div>`).join('')}
@@ -1542,6 +1587,7 @@
         <a class="dvmall" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span>${esc(srcName(d.source))} 원문<small>${esc(d.shop ? d.shop + ' 구매 링크가 원문에 있어요' : '구매 링크는 원문에 있어요')}</small></span><b class="main">원문 보기 ›</b></a></div>` : ''}
       <div class="dvsec"><h4>${org ? '🔍 비슷한 상품 찾기' : '🛒 쇼핑몰에서 사기'}</h4>
         ${(org ? buyBtns(d).filter((m) => /쿠팡|11번가/.test(m[0])).map((m) => [m[0], m[1], m[2], false]) : buyBtns(d)).map((m) => `<a class="dvmall" href="${esc(m[2])}" target="_blank" rel="noopener sponsored"><span>${m[0]}<small>${esc(m[1])}</small></span><b class="${m[3] ? 'main' : ''}">${org ? '찾아보기' : '구매하기'} ›</b></a>`).join('')}
+        ${!isApi(d) && !org ? `<a class="dvmall" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span>📄 이 가격에 파는 판매자<small>검색 결과는 판매자마다 가격이 달라요. 원문에서 확인하세요</small></span><b>원문 보기 ›</b></a>` : ''}
         <p>쿠팡·11번가·토스쇼핑·여행 제휴 링크로 구매하면 핫딜장인에 수수료가 지급될 수 있어요.</p></div>
       <div class="dvcta"><button type="button" data-wish="${esc(d.id)}" aria-label="찜">${w ? '💜' : '🤍'}</button>
         <a href="${esc(safeUrl(ext && !org && main ? main[2] : d.url))}" target="_blank" rel="noopener noreferrer${org ? '' : ' sponsored'}">${org ? esc(srcName(d.source)) + ' 원문에서 구매하기 ›' : ext && main ? esc(main[0]) + '에서 보기 ›' : '상품 보러 가기 ›'}</a></div>`;
@@ -1561,7 +1607,7 @@
   function openWish() {
     const w = wishes();
     $('dvBody').innerHTML = `<div class="dvtop"><button type="button" class="dvi" data-dvclose aria-label="닫기">‹</button><b>💜 찜한 핫딜</b><span></span></div>
-      <div class="dvsec">${w.length ? w.map((d) => `<div class="wrow" data-wopen="${esc(d.id)}"><div class="dvimg sm">${img(d.thumb) || '🛍️'}</div><div><div class="wt">${esc(dealName(d))}</div><div class="dvmeta">${d.price ? '찜할 때 ' + won(d.price) + ' · ' : ''}${ago(d.postedAt)}</div></div><button type="button" class="dvi" data-wdel="${esc(d.id)}" aria-label="빼기">×</button></div>`).join('')
+      <div class="dvsec">${w.length ? w.map((d) => `<div class="wrow" data-wopen="${esc(d.id)}"><div class="dvimg sm">${picBox(d) + img(d.thumb)}</div><div><div class="wt">${esc(dealName(d))}</div><div class="dvmeta">${d.price ? '찜할 때 ' + won(d.price) + ' · ' : ''}${ago(d.postedAt)}</div></div><button type="button" class="dvi" data-wdel="${esc(d.id)}" aria-label="빼기">×</button></div>`).join('')
         : '<div class="hint" style="text-align:center;padding:30px 0">아직 찜한 핫딜이 없어요.<br>핫딜을 눌러 🤍를 누르면 여기 모여요.</div>'}
         <p>찜 목록은 이 기기에만 저장돼요.</p></div>`;
     $('dv').dataset.id = '';

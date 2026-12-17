@@ -285,6 +285,7 @@ function Add-CoupangProductLinks {
       if ($hit) {
         $d | Add-Member -NotePropertyName cp -NotePropertyValue $hit.productUrl -Force
         $d | Add-Member -NotePropertyName cpd -NotePropertyValue $true -Force
+        if (-not $d.thumb -and $hit.productImage) { $d | Add-Member -NotePropertyName thumb -NotePropertyValue "$($hit.productImage)" -Force }  # 쿠팡 API가 준 상품 사진
       }
     }
     $d | Add-Member -NotePropertyName cpq -NotePropertyValue $true -Force  # 찾아봤음 표시 (다시 검색하지 않게)
