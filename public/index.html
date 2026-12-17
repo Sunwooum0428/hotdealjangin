@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>핫딜장인 - 쿠팡·알리·11번가 특가, 최저가 핫딜 모음</title>
 <meta name="theme-color" content="#7B2FF7">
-<meta name="description" content="핫딜장인에서 쿠팡·알리·11번가 특가와 어제보다 싸진 상품, 뽐뿌·루리웹·클리앙 핫딜, 유튜브 인기 영상까지 한곳에서 확인하세요.">
+<meta name="description" content="핫딜장인에서 쿠팡·알리·11번가 특가와 어제보다 싸진 상품, 뽐뿌·루리웹·클리앙·딜바다 핫딜, 유튜브 인기 영상까지 한곳에서 확인하세요.">
 <meta name="keywords" content="핫딜, 핫딜 모음, 특가, 최저가, 쿠팡 특가, 알리 특가, 11번가 특가, 쿠팡 최저가, 가격하락, 가격비교, 할인">
 <link rel="canonical" href="https://hotdealjangin.com/">
 <script src="ga.js"></script>
@@ -137,14 +137,21 @@
     border-bottom: 3px solid transparent; margin-bottom: -1px; font-weight: 600; }
   .tab.on { color: var(--text); border-bottom-color: var(--accent); font-weight: 800; }
   .tab small { color: var(--accent); font-weight: 700; margin-left: 3px; font-size: 12px; }
-  /* PC·태블릿(600px 이상): 목록 탭 6개가 패널 폭 안에 다 보이게 (넘치면 다음 줄로). 휴대폰은 옆으로 밀기 그대로 */
+  /* PC·태블릿(600px 이상): 목록 탭 6개가 패널 폭 안에 다 보이게 (넘치면 다음 줄로). 휴대폰은 그림을 빼고 글자를 줄여 다 보이게 */
   @media (min-width: 600px) {
     .tabs { flex-wrap: wrap; overflow-x: visible; gap: 0; padding-left: 6px; padding-right: 6px; }
     .tab { font-size: 13.5px; padding: 12px 6px 10px; letter-spacing: -0.2px; }
     .tab small { font-size: 11px; margin-left: 2px; }
   }
+  .tab .te { font-style: normal; }
+  @media (max-width: 599px) {
+    .tabs { flex-wrap: wrap; overflow-x: visible; gap: 0; padding-left: 6px; padding-right: 6px; }
+    .tab { flex: 1 1 auto; font-size: 14px; padding: 13px 4px 11px; letter-spacing: -0.3px; white-space: nowrap; }
+    .tab .te { display: none; } .tab small { font-size: 11px; margin-left: 2px; }
+  }
   .tools { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1; }
+  #chips { display: contents; } /* 커뮤니티 버튼과 정렬 칸이 한 줄에 안 들어가면 다음 줄로 내려가 모두 보이게 */
   .chip { flex: 0 0 auto; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 5px 11px; border-radius: 999px;
     font-size: 13px; cursor: pointer; white-space: nowrap; }
   .chip.on { background: var(--text); border-color: var(--text); color: var(--card); }
@@ -771,8 +778,8 @@
   const is11 = (d) => /11번가|11st/i.test((d.shop || '') + ' ' + String(d.title || '').slice(0, 10));
   // 11번가에 올라온 핫딜이면 쿠팡 버튼 옆에 11번가 버튼도 답니다 (링크프라이스를 거쳐 11번가 검색 결과로)
   const lpBtn = (d, cls) => !['coupang', 'linkprice', 'ali'].includes(d.source) && is11(d) && lpKw(d.title) ? `<span class="${cls} lp" role="link" tabindex="0" data-lp="${esc(d.title)}">🏷️ 11번가에서 찾기</span>` : '';
-  const COLORS = { ppomppu: '#e8590c', ppomppu4: '#f08c00', ruliweb: '#0b7285', clien: '#5f3dc4', coupang: '#c92a2a', ali: '#ff4747', linkprice: '#ff0038' };
-  const ICONS = { ppomppu: '🛍️', ppomppu4: '✈️', ruliweb: '🎮', clien: '💻', coupang: '🚀', ali: '🌏', linkprice: '🏷️' };
+  const COLORS = { ppomppu: '#e8590c', ppomppu4: '#f08c00', ruliweb: '#0b7285', clien: '#5f3dc4', dealbada: '#1971c2', coupang: '#c92a2a', ali: '#ff4747', linkprice: '#ff0038' };
+  const ICONS = { ppomppu: '🛍️', ppomppu4: '✈️', ruliweb: '🎮', clien: '💻', dealbada: '🌊', coupang: '🚀', ali: '🌏', linkprice: '🏷️' };
   const KW_KEY = 'hdm.keywords';
   const baseTitle = document.title;
   const PAGE = 10;   // 처음엔 10개만 보여주고 "더 보기"로 20개씩 펼침 (아래 여행 핫딜이 금방 보이도록)
@@ -897,10 +904,10 @@
       ['ali', '🌏 알리 특가', cnt('ali')], ['linkprice', '🏷️ 11번가 특가', cnt('linkprice')], ...(st.drops.length ? [['drop', '📉 어제보다 싸진 상품', st.drops.length]] : [])];
     const active = ['coupang', 'ali', 'linkprice', 'drop', 'compare', 'trend', 'kw'].includes(st.filter) ? st.filter : 'all';
     $('tabs').innerHTML = tabs.map(([id, name, n]) =>
-      `<button class="tab ${active === id ? 'on' : ''}" type="button" role="tab" data-go="${id}">${name}${n ? `<small>${n}</small>` : ''}</button>`).join('');
+      `<button class="tab ${active === id ? 'on' : ''}" type="button" role="tab" data-go="${id}">${name.replace(/^(\S+) /, '<i class="te">$1 </i>')}${n ? `<small>${n}</small>` : ''}</button>`).join('');
     const showChips = isDealFilter() && st.filter !== 'kw';
     $('chips').innerHTML = showChips ? [['all', '전체', st.deals.length]].concat(
-      st.sources.filter((s) => s.kind !== 'trend' && s.status !== 'off').map((s) => [s.id, s.name, s.count]))
+      st.sources.filter((s) => s.kind === 'community' && s.status !== 'off').map((s) => [s.id, s.name, s.count]))
       .map(([id, name, n]) => `<button class="chip ${st.filter === id ? 'on' : ''}" type="button" data-f="${esc(id)}">${esc(name)}<small>${n}</small></button>`).join('') : '';
     $('tools').hidden = st.filter === 'trend' || st.filter === 'compare';
   }
@@ -1481,13 +1488,13 @@
     if (isTravel(d)) { const [n, u] = trBtn(d); out.push([n, '제휴 여행사 최저가', u, true]); }
     if (d.source === 'linkprice') out.push(['🏷️ ' + (d.shop || '11번가'), '제휴 링크로 바로 구매', d.url, true]);
     else if (d.source === 'coupang') out.push(['🚀 쿠팡', '파트너스 링크로 바로 구매', d.url, true]);
-    // 11번가 핫딜이면 11번가를 맨 위 대표 버튼으로
+    // 토스·11번가 핫딜이면 글이 올라온 그 쇼핑몰을 맨 위 대표 버튼으로
+    if (isToss(d)) out.push(['💙 토스쇼핑', '선착순 특가 보기 (토스 앱에서 열려요)', TOSS_LINK, !out.length]);
     const st11 = d.source !== 'linkprice' && is11(d) && !!k;
     if (st11) out.push(['🏷️ 11번가', `"${k}" 검색`, lpLink(d.title), !out.length]);
     if (CP_LINK && d.source !== 'coupang') out.push(['🚀 쿠팡', d.cpd ? '이 상품 페이지로 바로 가기' : `"${cpName(d.title)}" 검색`, cpUrl(d), !out.length]);
     if (d.source !== 'linkprice' && !st11) out.push(['🏷️ 11번가', `"${k}" 최저가 검색`, lpLink(d.title), false]);
     out.push(['🌏 알리익스프레스', `"${k}" 검색`, 'https://ko.aliexpress.com/w/wholesale-' + encodeURIComponent(k) + '.html', false]);
-    if (isToss(d)) out.push(['💙 토스쇼핑', '선착순 특가 보기 (토스 앱에서 열려요)', TOSS_LINK, false]);
     if (isNv(d) && cpName(d.title)) out.push(['💚 네이버 쇼핑', `"${cpName(d.title)}" 검색`, nvUrl(d.title), false]);
     return out;
   }
