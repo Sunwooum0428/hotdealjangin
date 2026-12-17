@@ -772,18 +772,20 @@
   // 쇼핑몰 검색어: 용량과 개수까지 넣습니다 ("모나리자 화장지 30m 30롤 2팩"). 덤으로 주는 상품과 안내 문구만 뺍니다
   const gmName = (d) => {
     const s = splitTitle(d).name.replace(/^\s*[a-z가-힣0-9]{1,6}\)/i, ' ').replace(/\[[^\]]*\]|\([^)]*\)|\([^)]*$/g, ' ').replace(/(\d),(?=\d{3})/g, '$1')
-      .replace(/(?:^|\s)\d{2}년산?(?=\s|[가-힣])|(?:\d+종)?\s*택\s*\d+|\s총\s*\d\S*|\d+%|\d+원|시크릿\s*쿠폰|막쓰기용|최신상/g, ' ')
+      .replace(/(?:^|\s)\d{2}년산?(?=\s|[가-힣])|(?:\d+종)?\s*택\s*\d+|\s총\s*\d\S*|\d+%|\d+원|시크릿\s*쿠폰|막쓰기용|최신상|소비기한(?:\s*임박)?|택비/g, ' ')
+      .replace(/(\d(?:kg|g|ml|l))\s*\+\s*(?=\d+(?:\.\d+)?(?:kg|g|ml|l)(?![a-z]))/gi, '$1+').replace(/([가-힣]{2})\+(?=[가-힣])(?!증정|사은품)/g, '$1 ')
       .replace(/([가-힣])(?=\d+(?:\.\d+)?(?:kg|g|ml|l)(?![a-z]))/gi, '$1 ').replace(/\s[x*]\s*(?=\d)|\*(?=\d)/gi, ' ');
     const unit = /^\d+(?:\.\d+)?(?:kg|g|ml|l|m|개입?|입|팩|봉|병|캔|롤|매|장|박스|세트|켤레|정|포|ea|t|p)$/i;
     const real = (x) => /[a-z가-힣]{2}/i.test(x.replace(/\d+\S*/g, ' '));
-    const main = s.split(/\s\+\s?|\s\/\s?|\/\s/).find(real) || '';
+    let main = s.split(/\s\+\s?|\s\/\s?|\/\s/).find(real) || '';
+    if (main.trim().split(/\s+/).length < 2) main = s.replace(/\s*\/\s*/g, ' '); // "닥스 / 헤지스 벨트"처럼 첫 조각이 한 단어뿐이면 이어서 씀
     const parts = main.split(',').map((x) => x.split(/[\s|~]+/).map((w) => w.replace(/^[.]+|[.]+$/g, '')).filter((w) => w && (unit.test(w) || !CP_NOISE.test(w))));
     const at = parts.findIndex((w) => w.some((x) => /[a-z가-힣]{2}/i.test(x) && !unit.test(x)));
     if (at < 0) return cpName(d.title);
     let out = parts[at];
     for (const w of parts.slice(at + 1)) { if (!w.length || !w.every((x) => unit.test(x) || /^(?=.*\d)[a-z][a-z\d-]{3,}$/i.test(x))) break; out = out.concat(w); } // "사이다, 245ml, 30개"
     // "30캔+340ml 24캔", "2박스+다른 상품"처럼 붙여 쓴 덤은 거기서 끊습니다 (1+1은 그대로)
-    const plus = out.findIndex((w) => /^\d+(?:\.\d+)?[a-z가-힣]+\+/i.test(w) || /[가-힣]{2}\+[가-힣]/.test(w));
+    const plus = out.findIndex((w) => (/^\d+(?:\.\d+)?[a-z가-힣]+\+/i.test(w) && !/(?:kg|g|ml|l)\+\d+(?:\.\d+)?(?:kg|g|ml|l)$/i.test(w)) || /[가-힣]{2}\+[가-힣]/.test(w));
     if (plus >= 0) out = out.slice(0, plus).concat(out[plus].split('+')[0]);
     return out.join(' ');
   };
@@ -805,7 +807,7 @@
   async function loadLinks() { try { const r = await fetch('links.txt?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) gmLinks = parseLinks(await r.text()); } catch (e) {} }
   const gmLink = (d) => (d && gmLinks[String(d.id || '').split(':').pop()]) || null;
   const gmGo = (u) => GM_AFF ? lpGo('gmarket', u) : u;
-  const gmBtn = (d, cls) => isGm(d) && gmName(d) ? `<span class="${cls} gm" role="link" tabindex="0" data-gm="${esc(gmName(d))}"${gmLink(d) ? ` data-gmu="${esc(gmLink(d).u)}"` : ''}>🛍️ 지마켓에서 ${gmLink(d) ? '사기' : '찾기'}</span>` : '';
+  const gmBtn = (d, cls) => isGm(d) && gmName(d) ? `<span class="${cls} gm" role="link" tabindex="0" data-gm="${esc(gmName(d))}"${gmLink(d) ? ` data-gmu="${esc(gmLink(d).u)}"` : ` data-gmo="${esc(safeUrl(d.url))}"`}>🛍️ ${gmLink(d) ? '지마켓에서 사기' : '지마켓 구매 링크'}</span>` : '';
   const nvBtn = (d, cls) => isNv(d) && cpName(d.title) ? `<span class="${cls} nv" role="link" tabindex="0" data-nv="${esc(gmName(d))}">💚 네이버에서 찾기</span>` : '';
   const is11 = (d) => /11번가|11st/i.test((d.shop || '') + ' ' + String(d.title || '').slice(0, 10));
   // 11번가에 올라온 핫딜이면 쿠팡 버튼 옆에 11번가 버튼도 답니다 (링크프라이스를 거쳐 11번가 검색 결과로)
@@ -826,6 +828,7 @@
     if ((m = s.match(/\s*\(\s*(\d[\d,]{2,})\s*(원?)\s*~?\s*(?:[,\/]\s*([^()\/]*))?\)\s*$/)) && (m[2] || m[3])) { price = num(m[1]); ship = shipText(m[3]); s = s.slice(0, m.index); }
     else if ((m = s.match(/\s*\(\s*다양\s*\/\s*([^()\/]*)\)\s*$/))) { ship = shipText(m[1]); s = s.slice(0, m.index); }
     else if ((m = s.match(/[\s\/.,]*(?:카할\s*)?(\d[\d,]{2,})\s*원\s*\(?(무배|무료배송|무료)?\)?\s*$/)) && num(m[1]) === d.price) { ship = shipText(m[2]); s = s.slice(0, m.index); }
+    else if ((m = s.match(/\s*\(\s*(\d[\d,]{2,})\s*(무료배송|무료|무배)\s*\)\s*$/))) { price = num(m[1]); ship = '무료배송'; s = s.slice(0, m.index); }
     s = s.trim();
     return s.length > 1 ? { name: s, price, ship } : { name: t, price: d.price, ship: '' };
   };
@@ -1163,8 +1166,9 @@
       }
       list = sortByPrice(list);
       if (st.filter === 'all' && st.sort === 'new') list = mixFeeds(list);
+      if (st.filter === 'gmarket' && st.sort === 'new') list = list.filter(gmLink).concat(list.filter((d) => !gmLink(d))); // 상품으로 바로 가는 것 먼저
       total = list.length;
-      if (st.filter === 'gmarket') html += '<p class="gmnote">💡 같은 상품도 <b>판매자마다 가격이 달라요.</b> 상품을 누르면 처음 올라온 판매자의 글을 볼 수 있어요.</p>';
+      if (st.filter === 'gmarket') html += '<p class="gmnote">💡 <b>지마켓에서 사기</b>는 그 상품으로 바로 가요. <b>지마켓 구매 링크</b>는 원문 글이 열리고, 그 안의 지마켓 주소를 누르면 같은 상품이 나와요.</p>';
       if (st.filter === 'toss') html += `<a class="tosbar" data-toss href="${esc(TOSS_LINK)}" target="_blank" rel="noopener noreferrer sponsored">💙 토스쇼핑 선착순 특가 보기 <b>›</b></a>`;
       if (list.length) html += list.slice(0, st.shown).map(dealRow).join('');
       else if (!html && st.filter === 'coupang' && CP_LINK) html = `<div class="empty cpempty">🚀 쿠팡에서 오늘의 특가를 바로 볼 수 있어요
@@ -1574,7 +1578,7 @@
     else if (d.source === 'coupang') out.push(['🚀 쿠팡', '파트너스 링크로 바로 구매', d.url, true]);
     // 토스·11번가 핫딜이면 글이 올라온 그 쇼핑몰을 맨 위 대표 버튼으로
     if (isToss(d)) out.push(['💙 토스쇼핑', '선착순 특가 보기 (토스 앱에서 열려요)', TOSS_LINK, !out.length]);
-    if (isGm(d) && gmName(d)) out.push(['🛍️ 지마켓', gmLink(d) ? (gmLink(d).seller ? gmLink(d).seller + ' · ' : '') + '이 상품으로 바로 가기' : `"${gmName(d)}" 검색`, gmLink(d) ? gmGo(gmLink(d).u) : gmUrl(gmName(d)), !out.length]);
+    if (isGm(d) && gmName(d)) out.push(['🛍️ 지마켓', gmLink(d) ? (gmLink(d).seller ? gmLink(d).seller + ' · ' : '') + '이 상품으로 바로 가기' : '원문 글에 있는 지마켓 주소를 누르면 이 상품이 열려요', gmLink(d) ? gmGo(gmLink(d).u) : safeUrl(d.url), !out.length]);
     const st11 = d.source !== 'linkprice' && is11(d) && !!k;
     if (st11) out.push(['🏷️ 11번가', `"${gmName(d)}" 검색`, lpLink(gmName(d)), !out.length]);
     if (CP_LINK && d.source !== 'coupang') out.push(['🚀 쿠팡', d.cpd ? '이 상품 페이지로 바로 가기' : `"${gmName(d)}" 검색`, cpUrl(d), !out.length]);
@@ -1604,11 +1608,11 @@
         <p class="orgn">이 핫딜은 <b>${esc(srcName(d.source))}</b>에 올라온 글이에요. 가격과 조건은 원문에서 확인하고 구매하세요.</p>
         <a class="dvmall" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span>${esc(srcName(d.source))} 원문<small>${esc(d.shop ? d.shop + ' 구매 링크가 원문에 있어요' : '구매 링크는 원문에 있어요')}</small></span><b class="main">원문 보기 ›</b></a></div>` : ''}
       <div class="dvsec"><h4>${org ? '🔍 비슷한 상품 찾기' : '🛒 쇼핑몰에서 사기'}</h4>
-        ${(org ? buyBtns(d).filter((m) => /쿠팡|11번가/.test(m[0])).map((m) => [m[0], m[1], m[2], false]) : buyBtns(d)).map((m) => `<a class="dvmall" href="${esc(m[2])}" target="_blank" rel="noopener sponsored"><span>${m[0]}<small>${esc(m[1])}</small></span><b class="${m[3] ? 'main' : ''}">${org ? '찾아보기' : '구매하기'} ›</b></a>`).join('')}
-        ${!isApi(d) && !org && !(isGm(d) && gmLink(d)) ? `<a class="dvmall" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span>📄 이 가격에 파는 판매자<small>검색 결과는 판매자마다 가격이 달라요. 원문에서 확인하세요</small></span><b>원문 보기 ›</b></a>` : ''}
+        ${(org ? buyBtns(d).filter((m) => /쿠팡|11번가/.test(m[0])).map((m) => [m[0], m[1], m[2], false]) : buyBtns(d)).map((m) => `<a class="dvmall" href="${esc(m[2])}" target="_blank" rel="noopener sponsored"><span>${m[0]}<small>${esc(m[1])}</small></span><b class="${m[3] ? 'main' : ''}">${/^원문 글/.test(m[1]) ? '구매 링크' : org || /검색$/.test(m[1]) ? '찾아보기' : '구매하기'} ›</b></a>`).join('')}
+        ${!isApi(d) && !org && !isGm(d) ? `<a class="dvmall" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span>📄 이 가격에 파는 판매자<small>검색 결과는 판매자마다 가격이 달라요. 원문에서 확인하세요</small></span><b>원문 보기 ›</b></a>` : ''}
         <p>쿠팡·11번가·토스쇼핑·여행 제휴 링크로 구매하면 핫딜장인에 수수료가 지급될 수 있어요.</p></div>
       <div class="dvcta"><button type="button" data-wish="${esc(d.id)}" aria-label="찜">${w ? '💜' : '🤍'}</button>
-        <a href="${esc(safeUrl(ext && !org && main ? main[2] : d.url))}" target="_blank" rel="noopener noreferrer${org ? '' : ' sponsored'}">${org ? esc(srcName(d.source)) + ' 원문에서 구매하기 ›' : ext && main ? esc(main[0]) + '에서 보기 ›' : '상품 보러 가기 ›'}</a></div>`;
+        <a href="${esc(safeUrl(ext && !org && main ? main[2] : d.url))}" target="_blank" rel="noopener noreferrer${org ? '' : ' sponsored'}">${org ? esc(srcName(d.source)) + ' 원문에서 구매하기 ›' : ext && main ? esc(main[0]) + (/검색$/.test(main[1]) ? '에서 찾아보기 ›' : isGm(d) ? (gmLink(d) ? '에서 구매하기 ›' : ' 구매 링크 보기 ›') : '에서 보기 ›') : '상품 보러 가기 ›'}</a></div>`;
     $('dv').dataset.id = d.id;
     $('dv').hidden = false; document.body.classList.add('dvon');
     $('dvBody').scrollTop = 0;
@@ -1658,7 +1662,7 @@
     const tsb = e.target.closest('[data-toss]');
     if (tsb) { e.preventDefault(); e.stopPropagation(); trackEv('affiliate_click', { shop: 'toss', button: tsb.closest('#dv') ? 'detail' : 'card', ...dealInfo(tsb) }); window.open(TOSS_LINK, '_blank', 'noopener'); return; }
     const gmb = e.target.closest('[data-gm]');
-    if (gmb) { e.preventDefault(); e.stopPropagation(); trackEv(GM_AFF ? 'affiliate_click' : 'shop_click', { shop: 'gmarket', ...dealInfo(gmb) }); window.open(gmb.dataset.gmu ? gmGo(gmb.dataset.gmu) : gmUrl(gmb.dataset.gm), '_blank', 'noopener'); return; }
+    if (gmb) { e.preventDefault(); e.stopPropagation(); trackEv(GM_AFF ? 'affiliate_click' : 'shop_click', { shop: 'gmarket', ...dealInfo(gmb) }); window.open(gmb.dataset.gmo || (gmb.dataset.gmu ? gmGo(gmb.dataset.gmu) : gmUrl(gmb.dataset.gm)), '_blank', 'noopener'); return; }
     const ogb = e.target.closest('[data-org]');
     if (ogb) { e.preventDefault(); e.stopPropagation(); trackEv('origin_click', dealInfo(ogb)); window.open(ogb.dataset.org, '_blank', 'noopener'); return; }
     const nvb = e.target.closest('[data-nv]');
