@@ -1,0 +1,15 @@
+# 집 컴퓨터가 rss.json을 보내면 main의 수집 작업을 바로 한 번 실행합니다
+name: 컴퓨터가 보낸 RSS 받기
+on:
+  push:
+    branches: [rss]
+permissions:
+  actions: write
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: gh workflow run collect.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
