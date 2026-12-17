@@ -47,8 +47,8 @@
 
   /* 상단: 로고 + 큰 검색창 + 바로가기 아이콘 */
   /* 포털형 헤더: 보라 띠 + 메뉴 줄 + 실시간 순위 */
-  .adtop { padding: 6px 14px; background: var(--card); color: var(--text); font-size: 12px; line-height: 1.4; text-align: center; word-break: keep-all; }
-  .dvad { padding: 8px 16px 0; color: var(--muted); font-size: 12px; line-height: 1.45; word-break: keep-all; }
+  .adtop { padding: 8px 14px; background: var(--brand-2); color: #fff; font-size: 14px; line-height: 1.4; text-align: center; word-break: keep-all; }
+  .dvad { padding: 8px 16px; background: var(--brand-2); color: var(--pop); font-size: 14px; line-height: 1.45; font-weight: 800; word-break: keep-all; }
   .top { background: var(--card); border-bottom: 1px solid var(--line); padding: 0 0 14px; }
   .band { background: var(--brand); padding: 24px 0 20px; }
   .topbar { display: flex; align-items: center; gap: 22px; justify-content: center; }
@@ -66,8 +66,9 @@
   .live #visits { font-size: 10.5px; opacity: .85; }
   .menubar { background: var(--brand-2); }
   /* PC에서는 아래 아이콘 줄과 겹치는 메뉴 대신 소개 문구를 보여줌. 휴대폰에서는 메뉴(3칸 × 2줄)를 그대로 씀 */
-  .slogan { display: none; background: var(--brand-2); color: #fff; padding: 11px 16px; text-align: center; font-size: 15px; font-weight: 600; } .slogan b { margin-right: 6px; color: var(--pop); font-weight: 800; }
-  @media (min-width: 901px) { .slogan { display: block; } .menubar { display: none; } }
+  .slogan { display: none; font-size: 14px; font-weight: 600; } .adn { color: var(--pop); font-weight: 800; }
+  @media (max-width: 900px) { .adtop { padding: 5px 12px; font-size: 11.5px; line-height: 1.35; } .adtop .adn, .dvad { font-weight: 600; } .dvad { padding: 5px 16px; font-size: 11.5px; line-height: 1.35; } }
+  @media (min-width: 901px) { .slogan { display: inline; } .adtop { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 20px; padding: 10px 16px; } .menubar { display: none; } }
   .menubar .wrap { display: flex; justify-content: center; gap: 2px; overflow-x: auto; scrollbar-width: none; }
   .menubar button, .menubar a { flex: 0 0 auto; background: none; border: 0; border-bottom: 3px solid transparent; color: #fff; font-size: 15px; font-weight: 700;
     padding: 11px 14px 9px; text-decoration: none; cursor: pointer; white-space: nowrap; opacity: .92; }
@@ -565,8 +566,8 @@
 </style>
 </head>
 <body>
-<!-- 쿠팡 파트너스 심사 기준: 대가성 문구는 화면 맨 위에 있어야 합니다. 지우거나 아래로 옮기지 마세요 -->
-<div class="adtop" id="adTop" role="note">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</div>
+<!-- 쿠팡 파트너스 심사 기준: 대가성 문구는 화면 맨 위에, 본문과 구별되는 눈에 띄는 색으로, "받을 수 있음" 같은 표현 없이 적어야 합니다. 지우거나 작게·흐리게 바꾸거나 아래로 옮기지 마세요 -->
+<div class="adtop" id="adTop"><b class="adn" role="note">[광고] 핫딜장인은 제휴마케팅 활동을 통해 상품 구매 시 일정액의 수수료를 지급받습니다.</b><span class="slogan">쿠팡 · 알리 · 11번가 · 토스쇼핑 최저가 핫딜을 한곳에서</span></div>
 <div class="top">
   <div class="band"><div class="wrap" style="position:relative">
     <div class="live"><i class="dot" id="dot"></i><span class="lv"><span id="status">불러오는 중…</span><small id="visits" hidden></small></span></div>
@@ -580,7 +581,6 @@
       </form>
     </div>
   </div></div>
-  <div class="slogan"><b>쿠팡 · 알리 · 11번가 · 토스쇼핑</b> 최저가 핫딜을 한곳에서</div>
   <nav class="menubar" aria-label="메인 메뉴"><div class="wrap">
     <button type="button" data-go="all"><i class="mi" style="--c:#ffe066">🔥</i><span>핫딜보기</span></button>
     <button type="button" data-go="coupang"><i class="mi" style="--c:#ffc9c9">🚀</i><span>쿠팡 특가</span></button>
@@ -616,7 +616,7 @@
 
 
     <section class="panel pad" id="picSec" hidden>
-      <h2 class="sec-h"><span id="picTitle">📸 사진으로 보는 11번가 특가</span> <small>제휴 상품이라 구매하면 수수료를 받아요</small></h2>
+      <h2 class="sec-h"><span id="picTitle">📸 사진으로 보는 11번가 특가</span> <small>구매 시 일정액의 수수료를 지급받습니다</small></h2>
       <div class="picgrid" id="picGrid"></div>
       <div class="picbtns"><button class="btn" id="picNext" type="button">🔄 다른 상품 보기</button><button class="btn" type="button" data-go="linkprice">11번가 특가 전체 보기 ›</button></div>
     </section>
@@ -714,7 +714,8 @@
     쿠팡 가격은 표시된 확인 시점 기준이에요. 실제 가격은 쿠팡에서 바뀌었을 수 있어요.<br>
     가격비교는 쿠팡 파트너스 API와 11번가 Open API로 받은 판매가 기준이며 (네이버·에누리는 검색 결과 바로가기만 제공), 배송비·쿠폰·카드 할인은 포함하지 않아요.<br>
     핫딜장인은 쿠팡·알리·11번가 특가와 어제보다 싸진 상품, 커뮤니티 핫딜, 유튜브 인기 영상을 한곳에 모은 핫딜 사이트예요.<br>
-    쿠팡 상품 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. "제휴" 표시가 있는 11번가 등 상품 링크는 링크프라이스 제휴 링크로, "제휴" 표시가 있는 알리익스프레스 상품 링크는 알리익스프레스 어필리에이트 링크로, 구매 시 일정액의 수수료를 받을 수 있어요. 토스쇼핑 특가 링크도 링크프라이스 제휴 링크로, 구매 시 커미션을 지급받습니다. "장인 추천"의 네이버 상품 링크는 네이버 쇼핑커넥트 활동의 일환으로, 판매 시 수수료를 제공받습니다. 일부 여행사 링크도 제휴 링크일 수 있어요.<br>
+    핫딜장인은 제휴마케팅 활동을 통해 상품 구매 시 일정액의 수수료를 지급받습니다.<br>
+    쿠팡 상품 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. "제휴" 표시가 있는 11번가 등 상품 링크는 링크프라이스 제휴 링크로, "제휴" 표시가 있는 알리익스프레스 상품 링크는 알리익스프레스 어필리에이트 링크로, 구매 시 일정액의 수수료를 받습니다. 토스쇼핑 특가 링크도 링크프라이스 제휴 링크로, 구매 시 커미션을 지급받습니다. "장인 추천"의 네이버 상품 링크는 네이버 쇼핑커넥트 활동의 일환으로, 판매 시 수수료를 제공받습니다. 일부 여행사 링크도 제휴 링크일 수 있어요.<br>
     <div class="brand">핫딜<span>장인</span></div>
     © 2026 핫딜장인. All rights reserved.
   </div>
@@ -1193,7 +1194,7 @@
       if (st.filter === 'all' && st.sort === 'new') list = mixFeeds(list);
       if (st.filter === 'gmarket' && list.some((d) => gmLink(d) || isApi(d))) list = list.filter((d) => gmLink(d) || isApi(d)); // 상품으로 바로 가는 것만 (하나도 없을 때만 전부)
       total = list.length;
-      if (st.filter === 'gmarket') html += (list.some((d) => gmLink(d) || isApi(d)) ? '<p class="gmnote">💡 누르면 <b>그 상품으로 바로</b> 가요. 가격은 판매자가 바꿀 수 있으니 지마켓에서 한 번 더 확인하세요. 제휴 링크라 구매하면 핫딜장인이 수수료를 받을 수 있어요.</p>' : '');
+      if (st.filter === 'gmarket') html += (list.some((d) => gmLink(d) || isApi(d)) ? '<p class="gmnote">💡 누르면 <b>그 상품으로 바로</b> 가요. 가격은 판매자가 바꿀 수 있으니 지마켓에서 한 번 더 확인하세요. 제휴 링크라 구매하면 핫딜장인이 수수료를 받습니다.</p>' : '');
       if (st.filter === 'toss') html += `<a class="tosbar" data-toss href="${esc(TOSS_LINK)}" target="_blank" rel="noopener noreferrer sponsored">💙 토스쇼핑 선착순 특가 보기 <b>›</b></a>`;
       if (list.length) html += list.slice(0, st.shown).map(dealRow).join('');
       else if (!html && st.filter === 'coupang' && CP_LINK) html = `<div class="empty cpempty">🚀 쿠팡에서 오늘의 특가를 바로 볼 수 있어요
@@ -1645,7 +1646,7 @@
     $('dvBody').innerHTML = `
       <div class="dvtop"><button type="button" class="dvi" data-dvclose aria-label="닫기">‹</button><b>핫딜<span>장인</span></b>
         <span><button type="button" class="dvi" data-dvshare aria-label="공유">↗</button><button type="button" class="dvi" data-wish="${esc(d.id)}" aria-label="찜">${w ? '💜' : '🤍'}</button></span></div>
-      <div class="dvad">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</div>
+      <div class="dvad">[광고] 핫딜장인은 제휴마케팅 활동을 통해 상품 구매 시 일정액의 수수료를 지급받습니다.</div>
       <div class="dvhero"><div class="dvimg" style="background:${color}">${isApi(d) ? img(d.thumb) || esc(srcName(d.source).slice(0, 2)) : picBox(d) + img(d.thumb)}</div>
         <div><h3>${esc(dealName(d))}</h3><span class="dvshop" style="background:${color}">${esc(d.shop || srcName(d.source))}</span>
           <div class="dvmeta">${isApi(d) ? esc(srcName(d.source)) + ' · ' : ''}${ago(d.postedAt)}${(d.extra || {}).hits != null ? ` · 👀 ${d.extra.hits.toLocaleString()}` : ''}</div>
@@ -1657,8 +1658,7 @@
         <a class="dvmall" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span>${esc(d.shop || '판매 페이지')}<small>구매 링크는 ${esc(srcName(d.source))} 글에 있어요</small></span><b class="main">구매 링크 ›</b></a></div>` : ''}
       <div class="dvsec"><h4>${org ? '🔍 비슷한 상품 찾기' : '🛒 쇼핑몰에서 사기'}</h4>
         ${(org ? buyBtns(d).filter((m) => /쿠팡|11번가/.test(m[0])).map((m) => [m[0], m[1], m[2], false]) : buyBtns(d)).map((m) => `<a class="dvmall" href="${esc(m[2])}" target="_blank" rel="noopener sponsored"><span>${m[0]}<small>${esc(m[1])}</small></span><b class="${m[3] ? 'main' : ''}">${/글에 있어요$/.test(m[1]) ? '구매 링크' : org || /검색$/.test(m[1]) ? '찾아보기' : '구매하기'} ›</b></a>`).join('')}
-        ${!isApi(d) && !org && !isGm(d) ? `<a class="dvmall" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span>📄 이 가격에 파는 판매자<small>구매 링크는 ${esc(srcName(d.source))} 글에 있어요</small></span><b>구매 링크 ›</b></a>` : ''}
-        <p>쿠팡·11번가·지마켓·토스쇼핑·여행 제휴 링크로 구매하면 핫딜장인에 수수료가 지급될 수 있어요.</p></div>
+        ${!isApi(d) && !org && !isGm(d) ? `<a class="dvmall" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span>📄 이 가격에 파는 판매자<small>구매 링크는 ${esc(srcName(d.source))} 글에 있어요</small></span><b>구매 링크 ›</b></a>` : ''}</div>
       <div class="dvcta"><button type="button" data-wish="${esc(d.id)}" aria-label="찜">${w ? '💜' : '🤍'}</button>
         <a href="${esc(safeUrl(ext && !org && main ? main[2] : d.url))}" target="_blank" rel="noopener noreferrer${org ? '' : ' sponsored'}">${org ? '구매 링크 보기 ›' : ext && main ? esc(main[0]) + (/검색$/.test(main[1]) ? '에서 찾아보기 ›' : isGm(d) ? (gmLink(d) ? '에서 구매하기 ›' : ' 구매 링크 보기 ›') : '에서 보기 ›') : '상품 보러 가기 ›'}</a></div>`;
     $('dv').dataset.id = d.id;
