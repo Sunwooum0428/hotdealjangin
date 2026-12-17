@@ -788,7 +788,24 @@
     return out.join(' ');
   };
   const gmUrl = (t) => { const u = 'https://www.gmarket.co.kr/n/search?keyword=' + encodeURIComponent(t); return GM_AFF ? lpGo('gmarket', u) : u; };
-  const gmBtn = (d, cls) => isGm(d) && gmName(d) ? `<span class="${cls} gm" role="link" tabindex="0" data-gm="${esc(gmName(d))}">🛍️ 지마켓에서 찾기</span>` : '';
+  // 직접 넣은 지마켓 상품 주소 (links.txt: "글번호 | 상품주소 | 판매자"). 상품번호만 꺼내 깨끗한 주소로 만듭니다
+  let gmLinks = {};
+  const parseLinks = (t) => {
+    const out = {};
+    String(t || '').split(/\r?\n/).forEach((line) => {
+      if (/^\s*(#|$)/.test(line)) return;
+      const [a, b, c] = line.split('|').map((x) => x.trim());
+      const no = (a.match(/(?:no=)?(\d{4,})\D*$/) || [])[1];
+      let h = ''; try { h = new URL(b).hostname; } catch (e) {}
+      const g = /(^|\.)gmarket\.co\.kr$/.test(h) && (b.match(/(?:goodscode=|\/item\/|\/n\/product\/)(\d{6,})/i) || [])[1];
+      if (no && g) out[no] = { u: 'https://item.gmarket.co.kr/Item?goodscode=' + g, seller: c || '' };
+    });
+    return out;
+  };
+  async function loadLinks() { try { const r = await fetch('links.txt?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) gmLinks = parseLinks(await r.text()); } catch (e) {} }
+  const gmLink = (d) => (d && gmLinks[String(d.id || '').split(':').pop()]) || null;
+  const gmGo = (u) => GM_AFF ? lpGo('gmarket', u) : u;
+  const gmBtn = (d, cls) => isGm(d) && gmName(d) ? `<span class="${cls} gm" role="link" tabindex="0" data-gm="${esc(gmName(d))}"${gmLink(d) ? ` data-gmu="${esc(gmLink(d).u)}"` : ''}>🛍️ 지마켓에서 ${gmLink(d) ? '사기' : '찾기'}</span>` : '';
   const nvBtn = (d, cls) => isNv(d) && cpName(d.title) ? `<span class="${cls} nv" role="link" tabindex="0" data-nv="${esc(gmName(d))}">💚 네이버에서 찾기</span>` : '';
   const is11 = (d) => /11번가|11st/i.test((d.shop || '') + ' ' + String(d.title || '').slice(0, 10));
   // 11번가에 올라온 핫딜이면 쿠팡 버튼 옆에 11번가 버튼도 답니다 (링크프라이스를 거쳐 11번가 검색 결과로)
@@ -885,6 +902,7 @@
     loadVisits();
     loadBest();
     try {
+      await loadLinks();
       const r = await fetch('deals.json?t=' + Date.now(), { cache: 'no-store' });
       if (!r.ok) throw new Error(r.status);
       const j = await r.json();
@@ -1556,7 +1574,7 @@
     else if (d.source === 'coupang') out.push(['🚀 쿠팡', '파트너스 링크로 바로 구매', d.url, true]);
     // 토스·11번가 핫딜이면 글이 올라온 그 쇼핑몰을 맨 위 대표 버튼으로
     if (isToss(d)) out.push(['💙 토스쇼핑', '선착순 특가 보기 (토스 앱에서 열려요)', TOSS_LINK, !out.length]);
-    if (isGm(d) && gmName(d)) out.push(['🛍️ 지마켓', `"${gmName(d)}" 검색`, gmUrl(gmName(d)), !out.length]);
+    if (isGm(d) && gmName(d)) out.push(['🛍️ 지마켓', gmLink(d) ? (gmLink(d).seller ? gmLink(d).seller + ' · ' : '') + '이 상품으로 바로 가기' : `"${gmName(d)}" 검색`, gmLink(d) ? gmGo(gmLink(d).u) : gmUrl(gmName(d)), !out.length]);
     const st11 = d.source !== 'linkprice' && is11(d) && !!k;
     if (st11) out.push(['🏷️ 11번가', `"${gmName(d)}" 검색`, lpLink(gmName(d)), !out.length]);
     if (CP_LINK && d.source !== 'coupang') out.push(['🚀 쿠팡', d.cpd ? '이 상품 페이지로 바로 가기' : `"${gmName(d)}" 검색`, cpUrl(d), !out.length]);
@@ -1587,7 +1605,7 @@
         <a class="dvmall" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span>${esc(srcName(d.source))} 원문<small>${esc(d.shop ? d.shop + ' 구매 링크가 원문에 있어요' : '구매 링크는 원문에 있어요')}</small></span><b class="main">원문 보기 ›</b></a></div>` : ''}
       <div class="dvsec"><h4>${org ? '🔍 비슷한 상품 찾기' : '🛒 쇼핑몰에서 사기'}</h4>
         ${(org ? buyBtns(d).filter((m) => /쿠팡|11번가/.test(m[0])).map((m) => [m[0], m[1], m[2], false]) : buyBtns(d)).map((m) => `<a class="dvmall" href="${esc(m[2])}" target="_blank" rel="noopener sponsored"><span>${m[0]}<small>${esc(m[1])}</small></span><b class="${m[3] ? 'main' : ''}">${org ? '찾아보기' : '구매하기'} ›</b></a>`).join('')}
-        ${!isApi(d) && !org ? `<a class="dvmall" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span>📄 이 가격에 파는 판매자<small>검색 결과는 판매자마다 가격이 달라요. 원문에서 확인하세요</small></span><b>원문 보기 ›</b></a>` : ''}
+        ${!isApi(d) && !org && !(isGm(d) && gmLink(d)) ? `<a class="dvmall" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span>📄 이 가격에 파는 판매자<small>검색 결과는 판매자마다 가격이 달라요. 원문에서 확인하세요</small></span><b>원문 보기 ›</b></a>` : ''}
         <p>쿠팡·11번가·토스쇼핑·여행 제휴 링크로 구매하면 핫딜장인에 수수료가 지급될 수 있어요.</p></div>
       <div class="dvcta"><button type="button" data-wish="${esc(d.id)}" aria-label="찜">${w ? '💜' : '🤍'}</button>
         <a href="${esc(safeUrl(ext && !org && main ? main[2] : d.url))}" target="_blank" rel="noopener noreferrer${org ? '' : ' sponsored'}">${org ? esc(srcName(d.source)) + ' 원문에서 구매하기 ›' : ext && main ? esc(main[0]) + '에서 보기 ›' : '상품 보러 가기 ›'}</a></div>`;
@@ -1640,7 +1658,7 @@
     const tsb = e.target.closest('[data-toss]');
     if (tsb) { e.preventDefault(); e.stopPropagation(); trackEv('affiliate_click', { shop: 'toss', button: tsb.closest('#dv') ? 'detail' : 'card', ...dealInfo(tsb) }); window.open(TOSS_LINK, '_blank', 'noopener'); return; }
     const gmb = e.target.closest('[data-gm]');
-    if (gmb) { e.preventDefault(); e.stopPropagation(); trackEv(GM_AFF ? 'affiliate_click' : 'shop_click', { shop: 'gmarket', ...dealInfo(gmb) }); window.open(gmUrl(gmb.dataset.gm), '_blank', 'noopener'); return; }
+    if (gmb) { e.preventDefault(); e.stopPropagation(); trackEv(GM_AFF ? 'affiliate_click' : 'shop_click', { shop: 'gmarket', ...dealInfo(gmb) }); window.open(gmb.dataset.gmu ? gmGo(gmb.dataset.gmu) : gmUrl(gmb.dataset.gm), '_blank', 'noopener'); return; }
     const ogb = e.target.closest('[data-org]');
     if (ogb) { e.preventDefault(); e.stopPropagation(); trackEv('origin_click', dealInfo(ogb)); window.open(ogb.dataset.org, '_blank', 'noopener'); return; }
     const nvb = e.target.closest('[data-nv]');
