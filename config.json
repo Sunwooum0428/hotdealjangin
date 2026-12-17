@@ -6,7 +6,6 @@
     "ppomppu4": { "enabled": true, "intervalMinutes": 10 },
     "ruliweb":  { "enabled": true, "intervalMinutes": 5 },
     "clien":    { "enabled": true, "intervalMinutes": 10 },
-    "dealbada": { "enabled": true, "intervalMinutes": 10 },
     "coupang":  { "enabled": true, "intervalMinutes": 60 },
     "ali":      { "enabled": true, "intervalMinutes": 60 },
     "linkprice": { "enabled": true, "intervalMinutes": 60 },

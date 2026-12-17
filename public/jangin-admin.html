@@ -73,7 +73,7 @@
 </main>
 <script>
 // 실제 수집 주기(분). GitHub 자동 실행이 10분마다라 10분보다 짧은 건 10분으로 봄.
-const EVERY = { ppomppu: 10, ppomppu4: 10, ruliweb: 10, clien: 10, dealbada: 10, coupang: 60, ali: 60, linkprice: 60, youtube: 720, viral: 360, issue: 30, compare: 180 };
+const EVERY = { ppomppu: 10, ppomppu4: 10, ruliweb: 10, clien: 10, coupang: 60, ali: 60, linkprice: 60, youtube: 720, viral: 360, issue: 30, compare: 180 };
 const GRACE = 40; // GitHub 예약 실행은 자주 몇십 분씩 밀려서 여유를 둠
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
