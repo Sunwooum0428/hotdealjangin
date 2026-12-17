@@ -188,9 +188,9 @@ function Get-PpomppuDeals([string]$BoardId, [string]$SourceId) {
     $link = (Get-NodeText $it 'link') -replace '^http://', 'https://'
     $no = [regex]::Match($link, 'no=(\d+)').Groups[1].Value
     if (-not $no) { continue }
-    $desc = Get-NodeText $it 'description'
+    # 글 속 사진은 저작권이 글쓴이·판매자에게 있어 가져오지 않습니다 (화면에는 종류별 그림이 나옴)
     New-Deal -Source $SourceId -Key $no -Title (ConvertTo-PlainText (Get-NodeText $it 'title')) -Url $link `
-      -Thumb (Get-FirstImg $desc) -PostedAt (Get-NodeText $it 'pubDate')
+      -PostedAt (Get-NodeText $it 'pubDate')
   }
 }
 
@@ -201,7 +201,7 @@ function Get-RuliwebDeals {
     $no = [regex]::Match($link, '/read/(\d+)').Groups[1].Value
     if (-not $no) { continue }
     New-Deal -Source 'ruliweb' -Key $no -Title (ConvertTo-PlainText (Get-NodeText $it 'title')) -Url $link `
-      -Thumb (Get-FirstImg (Get-NodeText $it 'description')) -Category (Get-NodeText $it 'category') `
+      -Category (Get-NodeText $it 'category') `
       -PostedAt (Get-NodeText $it 'pubDate')
   }
 }
@@ -981,6 +981,7 @@ if (Test-Path $DataFile) {
       if (-not $Sources.Contains("$($d.source)")) { continue }  # 더 이상 모으지 않는 곳의 글은 버립니다
       $d.postedAt = ConvertTo-IsoString $d.postedAt
       $d.collectedAt = ConvertTo-IsoString $d.collectedAt
+      if ("$($d.thumb)" -match '^https?://[^/]*(ruliweb|ppomppu)\.') { $d.thumb = $null }  # 예전에 받아 둔 글 속 사진은 지웁니다
       $Store[$d.id] = $d
     }
     foreach ($s in @($saved.sources)) { if ($s.id) { $SavedSources[$s.id] = $s } }

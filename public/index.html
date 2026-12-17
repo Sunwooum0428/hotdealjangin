@@ -301,7 +301,7 @@
   .tc.m-toss { background: linear-gradient(160deg, #0064ff, #0046b8); } .tc.m-toss .tcb { color: #0050d8; }
   .tc.m-coupang { background: linear-gradient(160deg, #e0483e, #8f1f1f); }
   .tc .tcb.gm { margin-right: 6px; color: #0b7a3b; }
-  .tc .tcb.org { color: #5f3dc4; }
+  .tc .tcb.org { color: #5f3dc4; } .tc .tcb + .tcb.org { margin-left: 6px; }
   .tc .tcb.nv { margin-left: 6px; color: #087a3c; }
   .tc .tcb.lp { margin-left: 6px; color: #e0002f; } .tc .tcb:hover { background: var(--pop); color: #222; }
   .tc.tsoon { background: linear-gradient(135deg, #ff7a00, #ffb347); } .tc.tsoon .gs { color: #e8590c; }
@@ -318,7 +318,7 @@
   .tc .tt { font-size: 16px; font-weight: 800; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
   .tc .tp { margin-top: 6px; font-size: 20px; font-weight: 900; color: var(--pop); }
   .tc .ts { margin-top: 4px; font-size: 12px; opacity: .85; }
-  .tc .nothumb { position: absolute; inset: 0; display: grid; place-items: center; font-size: 64px; }
+  .tc .nothumb { position: absolute; inset: 0; display: grid; place-items: start center; padding-top: 38px; font-size: 92px; line-height: 1; }
   @media (max-width: 760px) { .topcar { grid-auto-columns: 78%; } .tc { aspect-ratio: 4 / 4.4; } }
   /* 유튜브 영상 미리보기 플레이어 */
   .ytfind { margin-bottom: 12px; } .ytfind form { display: flex; gap: 8px; }
@@ -875,7 +875,8 @@
   const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '#');
   const won = (n) => (n || n === 0) ? Number(n).toLocaleString('ko-KR') + '원' : '';
   const srcName = (id) => (st.sources.find((s) => s.id === id) || {}).name || (id === 'gmarket' ? '지마켓 특가' : id);
-  const img = (u) => u ? `<img src="${esc(safeUrl(u))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
+  const postPic = (u) => /^https?:\/\/[^\/]*(ruliweb|ppomppu)\./i.test(u || ''); // 커뮤니티 글 속 사진은 쓰지 않음
+  const img = (u) => u && !postPic(u) ? `<img src="${esc(safeUrl(u))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
   function ago(iso) {
     const t = Date.parse(iso); if (!t) return '';
     const m = Math.floor((Date.now() - t) / 60000);
@@ -912,6 +913,7 @@
       const j = await r.json();
       const deals = j.deals || [];
       deals.forEach((d) => { if (d.source === 'linkprice' && isGm(d)) d.source = 'gmarket'; }); // 링크프라이스가 준 지마켓 상품은 11번가와 나눠서 보여 줌
+      deals.forEach((d) => { if (postPic(d.thumb)) d.thumb = null; });
       deals.forEach((d) => { d.price = splitTitle(d).price; }); // "(159000/무료)"처럼 '원'이 없는 가격도 읽기
       const drops = (j.drops || []).map((d) => Object.assign({}, d, { title: d.name, dropKey: 'drop:' + d.id + ':' + d.price }));
       const added = deals.filter((d) => !st.seen.has(d.id)).concat(drops.filter((d) => !st.seen.has(d.dropKey)));
@@ -1315,9 +1317,9 @@
   // TOP 카드 아래 버튼: 쿠팡 검색 + 글이 올라온 쇼핑몰(토스·11번가·네이버) 버튼
   function tcBtn(d) {
     if (toOrigin(d)) return orgBtn(d, 'tcb');
-    if (['coupang', 'linkprice', 'ali', 'gmarket'].includes(d.source)) return '';
+    if (isApi(d)) return orgBtn(d, 'tcb');
     const ts = isToss(d) ? '<span class="tcb tos" role="link" tabindex="0" data-toss>💙 토스 특가 보기</span>' : '';
-    return ts + gmBtn(d, 'tcb') + (CP_LINK ? `<span class="tcb" role="link" tabindex="0" data-cp="${esc(cpUrl(d))}">🚀 쿠팡${d.cpd ? '에서 구매하기' : '에서 찾기'}</span>` : '') + lpBtn(d, 'tcb') + nvBtn(d, 'tcb');
+    return ts + gmBtn(d, 'tcb') + (CP_LINK ? `<span class="tcb" role="link" tabindex="0" data-cp="${esc(cpUrl(d))}">🚀 쿠팡${d.cpd ? '에서 구매하기' : '에서 찾기'}</span>` : '') + lpBtn(d, 'tcb') + nvBtn(d, 'tcb') + orgBtn(d, 'tcb');
   }
   let topBoard = 0;
   function renderTop() {
