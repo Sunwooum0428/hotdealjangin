@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>핫딜장인 - 쿠팡·알리·11번가 특가, 최저가 핫딜 모음</title>
 <meta name="theme-color" content="#7B2FF7">
-<meta name="description" content="핫딜장인에서 쿠팡·알리·11번가 특가와 어제보다 싸진 상품, 뽐뿌·루리웹·클리앙 핫딜, 유튜브 인기 영상까지 한곳에서 확인하세요.">
+<meta name="description" content="핫딜장인에서 쿠팡·알리·11번가 특가와 어제보다 싸진 상품, 뽐뿌·루리웹 핫딜, 유튜브 인기 영상까지 한곳에서 확인하세요.">
 <meta name="keywords" content="핫딜, 핫딜 모음, 특가, 최저가, 쿠팡 특가, 알리 특가, 11번가 특가, 쿠팡 최저가, 가격하락, 가격비교, 할인">
 <link rel="canonical" href="https://hotdealjangin.com/">
 <script src="ga.js"></script>
@@ -778,8 +778,8 @@
   const is11 = (d) => /11번가|11st/i.test((d.shop || '') + ' ' + String(d.title || '').slice(0, 10));
   // 11번가에 올라온 핫딜이면 쿠팡 버튼 옆에 11번가 버튼도 답니다 (링크프라이스를 거쳐 11번가 검색 결과로)
   const lpBtn = (d, cls) => !['coupang', 'linkprice', 'ali'].includes(d.source) && is11(d) && lpKw(d.title) ? `<span class="${cls} lp" role="link" tabindex="0" data-lp="${esc(d.title)}">🏷️ 11번가에서 찾기</span>` : '';
-  const COLORS = { ppomppu: '#e8590c', ppomppu4: '#f08c00', ruliweb: '#0b7285', clien: '#5f3dc4', coupang: '#c92a2a', ali: '#ff4747', linkprice: '#ff0038' };
-  const ICONS = { ppomppu: '🛍️', ppomppu4: '✈️', ruliweb: '🎮', clien: '💻', coupang: '🚀', ali: '🌏', linkprice: '🏷️' };
+  const COLORS = { ppomppu: '#e8590c', ppomppu4: '#f08c00', ruliweb: '#0b7285', coupang: '#c92a2a', ali: '#ff4747', linkprice: '#ff0038' };
+  const ICONS = { ppomppu: '🛍️', ppomppu4: '✈️', ruliweb: '🎮', coupang: '🚀', ali: '🌏', linkprice: '🏷️' };
   const KW_KEY = 'hdm.keywords';
   const baseTitle = document.title;
   const PAGE = 10;   // 처음엔 10개만 보여주고 "더 보기"로 20개씩 펼침 (아래 여행 핫딜이 금방 보이도록)
@@ -1105,7 +1105,7 @@
 
   /* ---------- 유튜브 차트: 인기 쇼츠 / 아이돌 쇼츠 / 이슈 급상승 / 구독자 ---------- */
   /* ---------- 오늘의 핫딜 TOP 5 ---------- */
-  // 최근 36시간 글 중에서 반응(클리앙 공감·댓글·조회), 할인율, '역대가' 같은 말, 사진 유무로 점수를 매겨 고릅니다
+  // 최근 36시간 글 중에서 반응(공감·댓글·조회), 할인율, '역대가' 같은 말, 사진 유무로 점수를 매겨 고릅니다
   const HOT_RE = /역대가|역대급|최저가|반값|대란|품절|초특가|핫딜가|오픈런/;
   const pctOf = (t) => Math.max(0, ...[...String(t || '').matchAll(/(\d{2})\s*%/g)].map((m) => +m[1]).filter((n) => n < 100));
   function topScore(d, now) {

@@ -205,32 +205,6 @@ function Get-RuliwebDeals {
   }
 }
 
-# 클리앙 알뜰구매: RSS가 없어서 목록 첫 페이지만 읽음 (robots.txt: /service/board/ 허용, 쿼리스트링 금지 → 쿼리 없이 요청)
-function Get-ClienDeals {
-  $html = Get-WebText 'https://www.clien.net/service/board/jirum'
-  $rows = $html -split 'data-role="list-row"'
-  for ($i = 1; $i -lt $rows.Count; $i++) {
-    $r = $rows[$i]
-    $m = [regex]::Match($r, '<span class="list_subject"[^>]*?title="([^"]*)"[^>]*>\s*<a href="(/service/board/jirum/(\d+))[?"]')
-    if (-not $m.Success) { continue }
-    $cat = [regex]::Match($r, 'class="icon_keyword[^"]*"[^>]*>([^<]+)<').Groups[1].Value.Trim()
-    $title = [Net.WebUtility]::HtmlDecode($m.Groups[1].Value).Trim()
-    $ts = [regex]::Match($r, '<span class="timestamp">([^<]+)</span>').Groups[1].Value
-    $thumb = [regex]::Match($r, 'class="list_thumbnail"[^>]*>\s*<img src="([^"]+)"').Groups[1].Value
-    if (-not $thumb -or $thumb -match 'noimage') { $thumb = $null }
-    $posted = if ($ts) { "$ts +09:00" } else { $null }
-    # 반응 지표(공감·댓글·조회수): 오늘의 핫딜 TOP 5 고를 때 씁니다
-    $likes = [regex]::Match($r, 'list_votes"><i[^>]*></i>\s*(\d+)').Groups[1].Value
-    $cmts = [regex]::Match($r, 'data-comment-count="?(\d+)').Groups[1].Value
-    $hits =[regex]::Match($r, '<span class="hit">([\d,.]+)(k?)').Groups
-    $hitN = 0
-    if ($hits[1].Value) { $hitN = [double]($hits[1].Value -replace ',', ''); if ($hits[2].Value) { $hitN *= 1000 } }
-    New-Deal -Source 'clien' -Key $m.Groups[3].Value -Title $title -Url ('https://www.clien.net' + $m.Groups[2].Value) `
-      -Thumb $thumb -Category $cat -PostedAt $posted `
-      -Extra @{ likes = [int]('0' + $likes); comments = [int]('0' + $cmts); hits = [int]$hitN }
-  }
-}
-
 # 쿠팡 파트너스 Open API (HMAC 서명)
 function Invoke-CoupangApi([string]$Path, [string]$Query) {
   $ak = "$($Config.coupang.accessKey)".Trim()
@@ -950,7 +924,6 @@ $Sources = [ordered]@{
   ppomppu  = @{ name = '뽐뿌';           kind = 'community'; minInterval = 3;  fetch = { Get-PpomppuDeals 'ppomppu' 'ppomppu' } }
   ppomppu4 = @{ name = '해외뽐뿌';       kind = 'community'; minInterval = 5;  fetch = { Get-PpomppuDeals 'ppomppu4' 'ppomppu4' } }
   ruliweb  = @{ name = '루리웹';         kind = 'community'; minInterval = 3;  fetch = { Get-RuliwebDeals } }
-  clien    = @{ name = '클리앙';         kind = 'community'; minInterval = 5;  fetch = { Get-ClienDeals } }
   coupang  = @{ name = '쿠팡 골드박스';  kind = 'api';       minInterval = 30; fetch = { Get-CoupangDeals } }
   ali      = @{ name = '알리 특가';     kind = 'api';       minInterval = 30; fetch = { Get-AliDeals } }
   linkprice = @{ name = '11번가 특가';   kind = 'api';       minInterval = 30; fetch = { Get-LinkpriceDeals } }
