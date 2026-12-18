@@ -61,10 +61,11 @@
   .live .adl { display: none; }
   @media (max-width: 900px) {
     .band .live { align-items: flex-start; }
+    .band .live { flex-wrap: wrap; row-gap: 3px; }
     .live .dot { margin-top: 4px; }
     .live .lv { flex: none; }
-    .live .adl { display: inline-flex; flex: 1 1 0; min-width: 0; align-items: flex-start; gap: 5px; color: #fff; font-weight: 600; line-height: 1.4; letter-spacing: -.3px; word-break: keep-all; }
-    .live .adl b { flex: none; margin-top: 1px; padding: 0 6px; border-radius: 999px; background: var(--pop); color: #1d1a26; font-size: .92em; font-weight: 800; line-height: 1.5; white-space: nowrap; }
+    .live .adl { display: inline-flex; flex: 0 0 100%; min-width: 0; align-items: center; white-space: nowrap; font-size: min(10.5px, 2.75vw); gap: 5px; color: inherit; font-weight: inherit; line-height: 1.4; letter-spacing: -.3px; word-break: keep-all; }
+    .live .adl b { flex: none; margin-top: 0; padding: 0 6px; border-radius: 999px; background: var(--pop); color: #1d1a26; font-size: .92em; font-weight: 800; line-height: 1.35; white-space: nowrap; }
     .top > .adtop { display: none; }
   }
   .search { flex: 0 1 620px; display: flex; align-items: center; height: 54px; border: 0;
