@@ -1194,9 +1194,9 @@
       }
       list = sortByPrice(list);
       if (st.filter === 'all' && st.sort === 'new') list = mixFeeds(list);
-      if (st.filter === 'gmarket' && list.some((d) => gmLink(d) || isApi(d))) list = list.filter((d) => gmLink(d) || isApi(d)); // 상품으로 바로 가는 것만 (하나도 없을 때만 전부)
+      // 지마켓 탭: 상품 주소가 있든 없든 지마켓 글을 모두 최신순으로 보여줍니다 (예전에는 주소 있는 글만 보여서 새 글이 안 보였음)
       total = list.length;
-      if (st.filter === 'gmarket') html += (list.some((d) => gmLink(d) || isApi(d)) ? '<p class="gmnote">💡 누르면 <b>그 상품으로 바로</b> 가요. 가격은 판매자가 바꿀 수 있으니 지마켓에서 한 번 더 확인하세요. 제휴 링크라 구매하면 핫딜장인이 수수료를 받습니다.</p>' : '');
+      if (st.filter === 'gmarket') html += (list.some((d) => gmLink(d) || isApi(d)) ? '<p class="gmnote">💡 상품 주소가 있는 글은 누르면 <b>그 상품으로 바로</b> 가고, 나머지는 지마켓 검색으로 가요. 가격은 판매자가 바꿀 수 있으니 지마켓에서 한 번 더 확인하세요. 제휴 링크라 구매하면 핫딜장인이 수수료를 받습니다.</p>' : '');
       if (st.filter === 'toss') html += `<a class="tosbar" data-toss href="${esc(TOSS_LINK)}" target="_blank" rel="noopener noreferrer sponsored">💙 토스쇼핑 선착순 특가 보기 <b>›</b></a>`;
       if (list.length) html += list.slice(0, st.shown).map(dealRow).join('');
       else if (!html && st.filter === 'coupang' && CP_LINK) html = `<div class="empty cpempty">🚀 쿠팡에서 오늘의 특가를 바로 볼 수 있어요
