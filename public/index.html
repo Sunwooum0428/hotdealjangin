@@ -57,6 +57,16 @@
     color: #fff; display: inline-flex; align-items: center; gap: 4px; }
   .logo svg { color: var(--pop); flex: 0 0 auto; }
   .logo .y { color: var(--pop); }
+  /* 휴대폰: 제휴 안내를 맨 위 "업데이트 ○분 전" 글씨 옆에 같은 크기로 (PC는 원래 자리 그대로) */
+  .live .adl { display: none; }
+  @media (max-width: 900px) {
+    .band .live { align-items: flex-start; }
+    .live .dot { margin-top: 4px; }
+    .live .lv { flex: none; }
+    .live .adl { display: inline-flex; flex: 1 1 0; min-width: 0; align-items: flex-start; gap: 5px; color: #fff; font-weight: 600; line-height: 1.4; letter-spacing: -.3px; word-break: keep-all; }
+    .live .adl b { flex: none; margin-top: 1px; padding: 0 6px; border-radius: 999px; background: var(--pop); color: #1d1a26; font-size: .92em; font-weight: 800; line-height: 1.5; white-space: nowrap; }
+    .top > .adtop { display: none; }
+  }
   .search { flex: 0 1 620px; display: flex; align-items: center; height: 54px; border: 0;
     border-radius: 999px; padding: 0 7px 0 24px; background: #fff; }
   .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #1d1a26; font-size: 17px; }
@@ -569,7 +579,7 @@
 <body>
 <div class="top">
   <div class="band"><div class="wrap" style="position:relative">
-    <div class="live"><i class="dot" id="dot"></i><span class="lv"><span id="status">불러오는 중…</span><small id="visits" hidden></small></span></div>
+    <div class="live"><i class="dot" id="dot"></i><span class="lv"><span id="status">불러오는 중…</span><small id="visits" hidden></small></span><span class="adl" role="note"><b>광고</b>본 사이트는 제휴마케팅을 통해 일정액의 수수료를 지급받습니다</span></div>
     <div class="topbar">
       <a class="logo" href="./" aria-label="핫딜장인 홈"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 3.5 6.5l5 4.5L12 3.5l3.5 7.5 5-4.5L22 19z" fill="currentColor"/><path d="M13 10 9.8 14.5h2l-.6 3.5 3.3-4.6h-2z" style="fill:var(--brand)"/></svg>핫딜<span class="y">장인</span></a>
       <form class="search" id="searchForm" role="search">
