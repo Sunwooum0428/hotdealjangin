@@ -46,10 +46,11 @@
   .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
 
   /* 상단: 로고 + 큰 검색창 + 바로가기 아이콘 */
+  /* 제휴 안내 칸 이름에 ad·adtop 같은 말을 쓰지 말 것: 광고 차단 프로그램(EasyList의 ##.adtop 등)이 숨겨 버림 (2026-12-18) */
   /* 포털형 헤더: 보라 띠 + 메뉴 줄 + 실시간 순위 */
-  .adtop, .dvad { padding: 12px 12px 0; background: var(--card); text-align: center; }
-  .adp { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 5px 14px 5px 5px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 13px; line-height: 1.35; font-weight: 700; text-align: left; word-break: keep-all; }
-  .adp b { flex: none; padding: 2px 9px; border-radius: 999px; background: var(--brand); color: #fff; font-size: 12px; font-weight: 800; }
+  .jhn-top, .jhn-dv { padding: 12px 12px 0; background: var(--card); text-align: center; }
+  .jhn-pill { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 5px 14px 5px 5px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 13px; line-height: 1.35; font-weight: 700; text-align: left; word-break: keep-all; }
+  .jhn-pill b { flex: none; padding: 2px 9px; border-radius: 999px; background: var(--brand); color: #fff; font-size: 12px; font-weight: 800; }
   .top { background: var(--card); border-bottom: 1px solid var(--line); padding: 0 0 14px; }
   .band { background: var(--brand); padding: 24px 0 20px; }
   .topbar { display: flex; align-items: center; gap: 22px; justify-content: center; }
@@ -68,7 +69,7 @@
   .menubar { background: var(--brand-2); }
   /* PC에서는 아래 아이콘 줄과 겹치는 메뉴 대신 소개 문구를 보여줌. 휴대폰에서는 메뉴(3칸 × 2줄)를 그대로 씀 */
   .slogan { display: none; background: var(--brand-2); color: #fff; padding: 11px 16px; text-align: center; font-size: 15px; font-weight: 600; } .slogan b { margin-right: 6px; color: var(--pop); font-weight: 800; }
-  @media (max-width: 900px) { .adtop, .dvad { padding: 9px 10px 0; } .adp { gap: 6px; padding: 4px 12px 4px 4px; font-size: min(11.5px, 3.1vw); } .adp b { padding: 2px 8px; font-size: 10.5px; } }
+  @media (max-width: 900px) { .jhn-top, .jhn-dv { padding: 9px 10px 0; } .jhn-pill { gap: 6px; padding: 4px 12px 4px 4px; font-size: min(11.5px, 3.1vw); } .jhn-pill b { padding: 2px 8px; font-size: 10.5px; } }
   @media (min-width: 901px) { .slogan { display: block; } .menubar { display: none; } }
   .menubar .wrap { display: flex; justify-content: center; gap: 2px; overflow-x: auto; scrollbar-width: none; }
   .menubar button, .menubar a { flex: 0 0 auto; background: none; border: 0; border-bottom: 3px solid transparent; color: #fff; font-size: 15px; font-weight: 700;
@@ -582,7 +583,7 @@
   </div></div>
   <div class="slogan"><b>쿠팡 · 알리 · 11번가 · 토스쇼핑</b> 최저가 핫딜을 한곳에서</div>
   <!-- 쿠팡 파트너스 심사 기준: 홈에서도 첫 부분에, 눈에 띄는 색으로 있어야 합니다. 지우거나 아래로 옮기지 마세요 -->
-  <div class="adtop" role="note"><span class="adp"><b>광고</b>본 사이트는 제휴마케팅을 통해 일정액의 수수료를 지급받습니다</span></div>
+  <div class="jhn-top" role="note"><span class="jhn-pill"><b>광고</b>본 사이트는 제휴마케팅을 통해 일정액의 수수료를 지급받습니다</span></div>
   <nav class="menubar" aria-label="메인 메뉴"><div class="wrap">
     <button type="button" data-go="all"><i class="mi" style="--c:#ffe066">🔥</i><span>핫딜보기</span></button>
     <button type="button" data-go="coupang"><i class="mi" style="--c:#ffc9c9">🚀</i><span>쿠팡 특가</span></button>
@@ -1649,7 +1650,7 @@
       <div class="dvtop"><button type="button" class="dvi" data-dvclose aria-label="닫기">‹</button><b>핫딜<span>장인</span></b>
         <span><button type="button" class="dvi" data-dvshare aria-label="공유">↗</button><button type="button" class="dvi" data-wish="${esc(d.id)}" aria-label="찜">${w ? '💜' : '🤍'}</button></span></div>
       <!-- 쿠팡 파트너스 심사 기준: 상품 화면의 대가성 문구는 첫 부분에, 눈에 띄는 색으로, "받을 수 있음" 같은 표현 없이 적어야 합니다 -->
-      <div class="dvad"><span class="adp"><b>광고</b>본 사이트는 제휴마케팅을 통해 일정액의 수수료를 지급받습니다</span></div>
+      <div class="jhn-dv"><span class="jhn-pill"><b>광고</b>본 사이트는 제휴마케팅을 통해 일정액의 수수료를 지급받습니다</span></div>
       <div class="dvhero"><div class="dvimg" style="background:${color}">${isApi(d) ? img(d.thumb) || esc(srcName(d.source).slice(0, 2)) : picBox(d) + img(d.thumb)}</div>
         <div><h3>${esc(dealName(d))}</h3><span class="dvshop" style="background:${color}">${esc(d.shop || srcName(d.source))}</span>
           <div class="dvmeta">${isApi(d) ? esc(srcName(d.source)) + ' · ' : ''}${ago(d.postedAt)}${(d.extra || {}).hits != null ? ` · 👀 ${d.extra.hits.toLocaleString()}` : ''}</div>
