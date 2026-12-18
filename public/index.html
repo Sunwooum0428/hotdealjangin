@@ -883,8 +883,8 @@
   ];
   const picOf = (d) => { const t = dealName(d), p = PICS.find((x) => x[0].test(t)); return p ? [p[1], p[2]] : ['🛍️', '#f1ebff']; };
   const picBox = (d) => `<span class="pic" style="background:${picOf(d)[1]}" aria-hidden="true">${picOf(d)[0]}</span>`;
-  const COLORS = { ppomppu: '#e8590c', ppomppu4: '#f08c00', ruliweb: '#0b7285', coupang: '#c92a2a', ali: '#ff4747', linkprice: '#ff0038' };
-  const ICONS = { ppomppu: '🛍️', ppomppu4: '✈️', ruliweb: '🎮', coupang: '🚀', ali: '🌏', linkprice: '🏷️' };
+  const COLORS = { ppomppu: '#e8590c', ppomppu4: '#f08c00', ruliweb: '#0b7285', dealbada: '#1971c2', coupang: '#c92a2a', ali: '#ff4747', linkprice: '#ff0038' };
+  const ICONS = { ppomppu: '🛍️', ppomppu4: '✈️', ruliweb: '🎮', dealbada: '💎', coupang: '🚀', ali: '🌏', linkprice: '🏷️' };
   const KW_KEY = 'hdm.keywords';
   const baseTitle = document.title;
   const PAGE = 10;   // 처음엔 10개만 보여주고 "더 보기"로 20개씩 펼침 (아래 여행 핫딜이 금방 보이도록)

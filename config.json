@@ -5,6 +5,7 @@
     "ppomppu":  { "enabled": true, "intervalMinutes": 5 },
     "ppomppu4": { "enabled": true, "intervalMinutes": 10 },
     "ruliweb":  { "enabled": true, "intervalMinutes": 5 },
+    "dealbada": { "enabled": true, "intervalMinutes": 10 },
     "coupang":  { "enabled": true, "intervalMinutes": 60 },
     "ali":      { "enabled": true, "intervalMinutes": 60 },
     "linkprice": { "enabled": true, "intervalMinutes": 60 },
@@ -40,6 +41,10 @@
     "secretKey": "",
     "subId": "",
     "categories": [1012, 1014, 1013, 1016, 1024, 1029, 1011, 1010]
+  },
+  "dealbada": {
+    "photos": true,
+    "shops": ["쿠팡", "11번가", "지마켓", "G마켓", "토스", "네이버"]
   },
   "linkprice": {
     "affiliateId": "A100711551",

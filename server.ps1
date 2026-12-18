@@ -206,6 +206,64 @@ function Get-RuliwebDeals {
   }
 }
 
+# 딜바다 국내 핫딜: RSS가 없어 목록 페이지에서 제목·가격·분류·원문 링크만 읽습니다 (robots.txt 허용, 글 내용은 가져오지 않음)
+# 사진은 config.json의 dealbada.photos 가 true일 때만 씁니다
+# 뽐뿌·루리웹에 이미 있는 같은 핫딜은 건너뜁니다 (Test-DupDeal)
+function Get-DealbadaDeals {
+  $html = Get-WebText 'https://www.dealbada.com/bbs/board.php?bo_table=deal_domestic'
+  $usePhoto = [bool]$Config.dealbada.photos
+  $shops = @($Config.dealbada.shops | Where-Object { "$_".Trim() })
+  $kst = [DateTime]::UtcNow.AddHours(9)
+  foreach ($row in ($html -split '<tr class="">' | Select-Object -Skip 1)) {
+    $row = ($row -split '</tr>')[0]
+    $no = [regex]::Match($row, 'wr_id=(\d+)').Groups[1].Value
+    $title = ConvertTo-PlainText ([regex]::Match($row, '<td class="td_subject">\s*<a[^>]*>([\s\S]*?)</a>').Groups[1].Value)
+    if (-not $no -or -not $title) { continue }
+    # 날짜: 오늘 글은 "17:21", 지난 글은 "12-15" (한국 시간). 지난 글은 정확한 시각이 없어 그날 낮 12시로 둡니다
+    $d = [regex]::Match($row, '<td class="td_date">\s*([^<]+?)\s*</td>').Groups[1].Value
+    $at = $null
+    if ($d -match '^(\d{1,2}):(\d{2})$') { $at = $kst.Date.AddHours([int]$Matches[1]).AddMinutes([int]$Matches[2]) }
+    elseif ($d -match '^(\d{1,2})-(\d{1,2})$') {
+      $y = $kst.Year; if ([int]$Matches[1] -gt $kst.Month) { $y-- }
+      try { $at = (Get-Date -Year $y -Month ([int]$Matches[1]) -Day ([int]$Matches[2]) -Hour 12 -Minute 0 -Second 0).Date.AddHours(12) } catch { }
+    }
+    if ($at -and $at -gt $kst) { $at = $kst }
+    $posted = if ($at) { $at.AddHours(-9).ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv) } else { $null }
+    $cat = ConvertTo-PlainText ([regex]::Match($row, 'class="bo_cate_link">([^<]*)<').Groups[1].Value)
+    $thumb = if ($usePhoto) { Get-SafeLink ([regex]::Match($row, '<td class="td_img">[\s\S]*?<img src=[''"]([^''"]+)[''"]').Groups[1].Value) } else { $null }
+    # 고른 쇼핑몰 글만 가져옵니다 (config.json의 dealbada.shops, 비어 있으면 전부)
+    $shop = ("$(Get-Shop $title)" -replace '\s', '')
+    if ($shops.Count -and -not ($shops | Where-Object { $shop -like "*$_*" })) { continue }
+    if (Test-DupDeal $title) { continue }
+    New-Deal -Source 'dealbada' -Key $no -Title $title -Url "https://www.dealbada.com/bbs/board.php?bo_table=deal_domestic&wr_id=$no" `
+      -Thumb $thumb -Category $cat -PostedAt $posted
+  }
+}
+
+# 같은 핫딜인지: 쇼핑몰 [ ]·가격 ( )을 뺀 제목 낱말이 70% 넘게 겹치고, 가격이 둘 다 있으면 같아야 같은 글로 봅니다
+function Get-DealWords([string]$Title) {
+  $t = [regex]::Replace($Title, '^\s*\[[^\]]*\]', '')
+  $t = [regex]::Replace($t, '\([^)]*\d[^)]*\)\s*$', '')
+  return @(Get-Tokens $t)
+}
+$script:WordCache = @{}
+function Test-DupDeal([string]$Title) {
+  $w = Get-DealWords $Title
+  if ($w.Count -lt 2) { return $false }
+  $price = Get-Price $Title
+  $since = [DateTime]::UtcNow.AddDays(-3).ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv)
+  foreach ($o in $Store.Values) {
+    if ($o.source -notin @('ppomppu', 'ppomppu4', 'ruliweb') -or "$($o.postedAt)" -lt $since) { continue }
+    if ($price -and $o.price -and [long]$o.price -ne [long]$price) { continue }
+    if (-not $script:WordCache.ContainsKey($o.id)) { $script:WordCache[$o.id] = Get-DealWords "$($o.title)" }
+    $ow = $script:WordCache[$o.id]
+    if ($ow.Count -lt 2) { continue }
+    $same = @($w | Where-Object { $ow -contains $_ }).Count
+    if ($same / [Math]::Max($w.Count, $ow.Count) -ge 0.7) { return $true }
+  }
+  return $false
+}
+
 # 쿠팡 파트너스 Open API (HMAC 서명)
 function Invoke-CoupangApi([string]$Path, [string]$Query) {
   $ak = "$($Config.coupang.accessKey)".Trim()
@@ -936,6 +994,7 @@ $Sources = [ordered]@{
   ppomppu  = @{ name = '뽐뿌';           kind = 'community'; minInterval = 3;  fetch = { Get-PpomppuDeals 'ppomppu' 'ppomppu' } }
   ppomppu4 = @{ name = '해외뽐뿌';       kind = 'community'; minInterval = 5;  fetch = { Get-PpomppuDeals 'ppomppu4' 'ppomppu4' } }
   ruliweb  = @{ name = '루리웹';         kind = 'community'; minInterval = 3;  fetch = { Get-RuliwebDeals } }
+  dealbada = @{ name = '딜바다';         kind = 'community'; minInterval = 5;  fetch = { Get-DealbadaDeals } }
   coupang  = @{ name = '쿠팡 골드박스';  kind = 'api';       minInterval = 30; fetch = { Get-CoupangDeals } }
   ali      = @{ name = '알리 특가';     kind = 'api';       minInterval = 30; fetch = { Get-AliDeals } }
   linkprice = @{ name = '11번가 특가';   kind = 'api';       minInterval = 30; fetch = { Get-LinkpriceDeals } }
@@ -1131,6 +1190,12 @@ function Invoke-Collector([string]$Id) {
       if (-not $d) { continue }
       if (-not $Store.ContainsKey($d.id)) { $Store[$d.id] = $d; [void]$new.Add($d) }
       elseif ($d.extra -and $d.extra.ContainsKey('likes')) { $Store[$d.id].extra = $d.extra } # 공감·댓글 수는 다시 읽을 때마다 갱신
+    }
+    # 딜바다에 먼저 올라온 핫딜이 뒤늦게 뽐뿌·루리웹에도 올라오면 딜바다 쪽을 내립니다 (같은 핫딜은 하나만)
+    if ($Id -in @('ppomppu', 'ppomppu4', 'ruliweb') -and $new.Count -gt 0) {
+      foreach ($k in @($Store.Keys | Where-Object { $Store[$_].source -eq 'dealbada' })) {
+        if (Test-DupDeal "$($Store[$k].title)") { $Store.Remove($k) }
+      }
     }
     $st.lastOk = [DateTime]::UtcNow; $st.lastError = $null; $st.status = 'ok'
     if ($st.seeded -and $new.Count -gt 0) { Send-Alerts $new }
