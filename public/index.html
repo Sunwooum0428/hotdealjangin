@@ -530,8 +530,8 @@
     .menubar .mx { display: inline-flex !important; }
     .menubar button, .menubar a { flex-direction: column; justify-content: center; gap: 4px !important; padding: 8px 2px 7px !important; font-size: 12px !important; border-radius: 12px; background: rgba(255,255,255,.1); white-space: nowrap; }
     .menubar { background: var(--card, #fff); border-bottom: 1px solid var(--line); }
-    .menubar button, .menubar a { opacity: 1 !important; color: #222 !important; background: #fff !important; border: 1px solid #ece8f5 !important; box-shadow: 0 2px 6px rgba(80,40,160,.06); font-weight: 800 !important; }
-    .menubar button.on { border-color: var(--brand) !important; color: var(--brand) !important; background: #f5efff !important; }
+    .menubar button, .menubar a { opacity: 1 !important; color: #222 !important; background: #fff !important; background: color-mix(in srgb, var(--bc, #fff) 35%, #fff) !important; border: 1.5px solid #a98be8 !important; box-shadow: 0 2px 6px rgba(80,40,160,.06); font-weight: 800 !important; }
+    .menubar button.on { border-color: var(--brand) !important; color: var(--brand) !important; background: color-mix(in srgb, var(--bc, #f5efff) 35%, #fff) !important; }
     .menubar .mi { width: 34px !important; height: 34px !important; font-size: 19px !important; border-radius: 11px !important; box-shadow: none !important; }
     .menubar a[href="#ytSec"], .menubar a[href="#catSec"] { display: none !important; }
   }  .bridge, .m-only { display: none; }
