@@ -79,8 +79,8 @@
   /* 휴대폰 (2026-12-23): 맨 윗줄 왼쪽에 광고 문구 한 줄, 그 아래 로고(가운데에서 살짝 왼쪽) · 업데이트(오른쪽), 그 아래 검색창 */
   @media (max-width: 900px) { .top > .band { padding-top: 14px; } .top > .band > .wrap { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 4px; row-gap: 14px; } .band > .wrap > .topbar { display: contents; } .band > .wrap > .hslogan { grid-column: 1 / -1; grid-row: 1; min-width: 0; padding: 0; margin: 0 0 6px; } .band > .wrap > .hslogan .jhn-pill { display: flex; gap: 5px; white-space: nowrap; font-size: min(8.5px, 2.27vw); letter-spacing: -0.2px; text-align: left; } .band > .wrap > .hslogan .jhn-pill b { display: inline-block; margin: 0; padding: 0 6px; font-size: 7.5px; } .band > .wrap > .topbar > .logo { grid-column: 2; grid-row: 2; position: relative; left: -12px; font-size: min(38px, 10.2vw); gap: 4px; } .band > .wrap > .topbar > .logo svg { width: min(38px, 10.2vw); height: min(38px, 10.2vw); } .band > .wrap > .live { grid-column: 3; grid-row: 2; justify-self: end; justify-content: flex-end; width: auto; margin: 0; padding: 0; font-size: 9px; white-space: nowrap; } .band > .wrap > .topbar > .search { grid-column: 1 / -1; grid-row: 3; width: 100%; max-width: none; height: 44px; } }
   .menubar { background: var(--brand-2); }
-  /* 휴대폰 가운데 메뉴칸 아이콘 그래픽 크게 (2026-12-23, 34px → 50px) */
-  @media (max-width: 900px) { .menubar .mi { width: 50px; height: 50px; font-size: 30px; border-radius: 14px; } }
+  /* 휴대폰 가운데 메뉴칸 (2026-12-23): 칸 크기는 그대로, 안의 그림만 28px, 칸마다 아이콘 색 배경, 진한 테두리 */
+  @media (max-width: 900px) { .menubar .mi { font-size: 28px; overflow: visible; } .menubar .wrap > * { border: 1.5px solid #a98be8; background: #fff; background: color-mix(in srgb, var(--bc, #fff) 35%, #fff); } .menubar .wrap > .on { border-color: var(--brand); } }
   /* PC에서는 아래 아이콘 줄과 겹치는 메뉴 대신 소개 문구를 보여줌. 휴대폰에서는 메뉴(3칸 × 2줄)를 그대로 씀 */
   .slogan { display: none; background: var(--brand-2); color: #fff; padding: 11px 16px; text-align: center; font-size: 15px; font-weight: 600; } .slogan b { margin-right: 6px; color: var(--pop); font-weight: 800; }
   @media (max-width: 900px) { .jhn-top, .jhn-dv { padding: 9px 10px 0; } .jhn-pill { gap: 5px; padding: 3px 11px 3px 4px; font-size: min(10.5px, 2.85vw); } .jhn-pill b { padding: 1px 7px; font-size: 9.5px; } }
@@ -601,15 +601,15 @@
   <div class="jhn-top" role="note"><span class="jhn-pill"><b>광고</b>본 사이트는 제휴마케팅을 통해 일정액의 수수료를 지급받습니다</span></div>
   <div class="pcslogan"><b>쿠팡 · 알리 · 11번가 · 토스쇼핑</b> 최저가 핫딜을 한곳에서</div>
   <nav class="menubar" aria-label="메인 메뉴"><div class="wrap">
-    <button type="button" data-go="all"><i class="mi" style="--c:#ffe066">🔥</i><span>핫딜보기</span></button>
-    <button type="button" data-go="coupang"><i class="mi" style="--c:#ffc9c9">🚀</i><span>쿠팡 특가</span></button>
-    <button type="button" data-go="ali"><i class="mi" style="--c:#ffd8a8">🌏</i><span>알리 특가</span></button>
-    <button type="button" data-go="linkprice"><i class="mi" style="--c:#ffd8e8">🏷️</i><span>11번가 특가</span></button>
-    <button type="button" data-go="toss"><i class="mi" style="--c:#d0e2ff">💙</i><span>토스 특가</span></button>
-    <button type="button" data-go="gmarket"><i class="mi" style="--c:#d3f9d8">🛍️</i><span>지마켓 특가</span></button>
+    <button type="button" data-go="all" style="--bc:#ffe066"><i class="mi" style="--c:#ffe066">🔥</i><span>핫딜보기</span></button>
+    <button type="button" data-go="coupang" style="--bc:#ffc9c9"><i class="mi" style="--c:#ffc9c9">🚀</i><span>쿠팡 특가</span></button>
+    <button type="button" data-go="ali" style="--bc:#ffd8a8"><i class="mi" style="--c:#ffd8a8">🌏</i><span>알리 특가</span></button>
+    <button type="button" data-go="linkprice" style="--bc:#ffd8e8"><i class="mi" style="--c:#ffd8e8">🏷️</i><span>11번가 특가</span></button>
+    <button type="button" data-go="toss" style="--bc:#d0e2ff"><i class="mi" style="--c:#d0e2ff">💙</i><span>토스 특가</span></button>
+    <button type="button" data-go="gmarket" style="--bc:#d3f9d8"><i class="mi" style="--c:#d3f9d8">🛍️</i><span>지마켓 특가</span></button>
     <!-- 휴대폰에서만 보이는 바로가기 (4칸 × 2줄을 채움) -->
-    <a class="mx" href="#travelSec"><i class="mi" style="--c:#c5f6fa">✈️</i><span>여행 핫딜</span></a>
-    <a class="mx" href="#topSec"><i class="mi" style="--c:#fff3bf">🏆</i><span>핫딜 TOP 5</span></a>
+    <a class="mx" href="#travelSec" style="--bc:#c5f6fa"><i class="mi" style="--c:#c5f6fa">✈️</i><span>여행 핫딜</span></a>
+    <a class="mx" href="#topSec" style="--bc:#fff3bf"><i class="mi" style="--c:#fff3bf">🏆</i><span>핫딜 TOP 5</span></a>
   </div></nav>
   <div class="ticker"><div class="wrap"><em>실시간 하락</em><a id="tick" target="_blank" rel="noopener noreferrer sponsored"></a><span class="tkbtn"><button type="button" data-tick="-1" aria-label="이전 상품"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" data-tick="1" aria-label="다음 상품"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></span></div></div>
   <div class="wrap">
