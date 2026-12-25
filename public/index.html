@@ -84,6 +84,8 @@
   /* PC에서는 아래 아이콘 줄과 겹치는 메뉴 대신 소개 문구를 보여줌. 휴대폰에서는 메뉴(3칸 × 2줄)를 그대로 씀 */
   .slogan { display: none; background: var(--brand-2); color: #fff; padding: 11px 16px; text-align: center; font-size: 15px; font-weight: 600; } .slogan b { margin-right: 6px; color: var(--pop); font-weight: 800; }
   @media (max-width: 900px) { .jhn-top, .jhn-dv { padding: 9px 10px 0; } .jhn-pill { gap: 5px; padding: 3px 11px 3px 4px; font-size: min(10.5px, 2.85vw); } .jhn-pill b { padding: 1px 7px; font-size: 9.5px; } }
+  /* 상품 화면 광고 문구: PC·휴대폰 모두 9px (쿠팡 심사 기준상 더 줄이지 마세요) */
+  .jhn-dv .jhn-pill { font-size: 9px; } .jhn-dv .jhn-pill b { font-size: 8px; }
   @media (min-width: 901px) { .slogan { display: block; } .menubar { display: none; } }
   .menubar .wrap { display: flex; justify-content: center; gap: 2px; overflow-x: auto; scrollbar-width: none; }
   .menubar button, .menubar a { flex: 0 0 auto; background: none; border: 0; border-bottom: 3px solid transparent; color: #fff; font-size: 15px; font-weight: 700;
