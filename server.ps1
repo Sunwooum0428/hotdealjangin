@@ -475,13 +475,21 @@ function Invoke-AliApi([string]$Method, [hashtable]$Params) {
 }
 function Get-AliDeals {
   $max = if ($Config.ali.maxItems) { [int]$Config.ali.maxItems } else { 60 }
-  $r = Invoke-AliApi 'aliexpress.affiliate.hotproduct.query' @{
+  $query = @{
     tracking_id = "$($Config.ali.trackingId)".Trim(); page_no = 1; page_size = 50
     target_currency = 'KRW'; target_language = 'KO'; ship_to_country = 'KR'; sort = 'LAST_VOLUME_DESC'
     fields = 'product_id,product_title,target_sale_price,target_original_price,discount,product_main_image_url,promotion_link,first_level_category_name,lastest_volume,evaluate_rate'
   }
-  if ($r.error_response) { throw "알리 API 오류: $($r.error_response.code) $($r.error_response.msg)" }
-  $res = $r.aliexpress_affiliate_hotproduct_query_response.resp_result
+  # 인기상품 API는 앱 권한이 따로 필요할 수 있어, 권한이 없다고 하면 일반 상품 검색 API(판매량순)로 받습니다
+  $method = 'aliexpress.affiliate.hotproduct.query'
+  $r = Invoke-AliApi $method $query
+  if ("$($r.error_response.code)" -eq 'InsufficientPermission') {
+    Write-Log '알리 인기상품 API 권한이 없어 상품 검색 API로 받습니다'
+    $method = 'aliexpress.affiliate.product.query'
+    $r = Invoke-AliApi $method $query
+  }
+  if ($r.error_response) { throw "알리 API 오류($($method -replace '^aliexpress\.affiliate\.', '')): $($r.error_response.code) $($r.error_response.msg)" }
+  $res = $r.(($method -replace '\.', '_') + '_response').resp_result
   if ("$($res.resp_code)" -ne '200') { throw "알리 API 응답: $($res.resp_code) $($res.resp_msg)" }
   $now = Get-UtcNowIso
   $out = @(foreach ($pr in @($res.result.products.product)) {
