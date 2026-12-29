@@ -208,6 +208,10 @@
   .cpbtn.lp { margin-left: 0; border-color: #ffc2cd; background: #fff0f3; color: #e0002f; } .cpbtn.lp:hover { background: #e0002f; border-color: #e0002f; color: #fff; }
   .gmnote { margin: 4px 0 8px; padding: 10px 14px; border-radius: 12px; background: #ebfbee; color: #2b5a36; font-size: 13px; line-height: 1.5; word-break: keep-all; }
   .tosbar { display: flex; justify-content: space-between; margin: 4px 0 8px; padding: 12px 14px; border-radius: 12px; background: #0064ff; color: #fff; font-weight: 800; text-decoration: none; }
+  .alref { display: flex; align-items: center; gap: 6px; margin-top: 6px; padding: 5px 9px; border-radius: 9px; background: #f6f3ff; color: #495057; font-size: 12px; cursor: pointer; min-width: 0; }
+  .alref b { flex: none; color: #5f3dc4; } .alref span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .alref em { flex: none; font-style: normal; font-weight: 700; color: #343a40; }
+  .alref:hover { background: #ece6ff; }
+  @media (max-width: 700px) { .alref { flex-wrap: wrap; gap: 1px 6px; } .alref b { flex: 1; min-width: 0; } .alref span { order: 3; flex: 1 0 100%; } }
   .orgt { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
   .pvbr { flex-basis: 100%; height: 0; } /* 미리보기 버튼을 구매 버튼 밑줄로 내림 */
   .cpbtn.org { border-color: #d5ccf0; background: #f6f3ff; color: #5f3dc4; } .cpbtn.org:hover { background: #5f3dc4; border-color: #5f3dc4; color: #fff; }
@@ -1136,6 +1140,14 @@
     </div>`;
   }
 
+  // 알리 특가의 비교 기준: 쿠팡 베스트 순위나 11번가 추천에 있는 비슷한 종류의 상품 (같은 상품은 아닙니다)
+  const aliRef = (d) => (d.source === 'ali' && d.extra && d.extra.ref && d.extra.ref.url) ? d.extra.ref : null;
+  const refRank = (r) => r.rank ? `${r.cat ? r.cat + ' ' : ''}베스트 ${r.rank}위` : '추천';
+  const aliOrder = (a, b) => ((a.extra || {}).order ?? 999) - ((b.extra || {}).order ?? 999);
+  function refLine(d) {
+    const r = aliRef(d); if (!r) return '';
+    return `<div class="alref" role="link" tabindex="0" data-ref="${esc(safeUrl(r.url))}" data-mall="${esc(r.mall)}"><b>${esc(r.mall)} ${esc(refRank(r))}</b><span>${esc(r.title)}</span><em>${won(r.price)} ›</em></div>`;
+  }
   function dealRow(d) {
     const k = kwHit(d);
     const color = COLORS[d.source] || '#868e96';
@@ -1155,6 +1167,7 @@
           <span>· ${ago(d.postedAt)}</span>
           ${isApi(d) ? '' : toOrigin(d) ? orgBtn(d, 'cpbtn') : isTravel(d) ? (([n, u]) => `<span class="cpbtn trbtn" role="link" tabindex="0" data-tr="${esc(u)}">${n}</span>`)(trBtn(d)) : gmBtn(d, 'cpbtn') + (CP_LINK ? `<span class="cpbtn${isGm(d) ? ' nx' : ''}" role="link" tabindex="0" data-cp="${esc(cpUrl(d))}">🚀 쿠팡${d.cpd ? '에서 구매하기' : '에서 찾기'}</span>` : '')}${isTravel(d) || toOrigin(d) ? '' : lpBtn(d, 'cpbtn') + nvBtn(d, 'cpbtn')}${!isApi(d) && toOrigin(d) ? '' : '<span class="pvbr"></span>' + orgBtn(d, 'cpbtn')}
         </div>
+        ${refLine(d)}
       </div>
     </a>`;
   }
@@ -1211,6 +1224,10 @@
         const dl = st.drops.filter(kwHit).filter((d) => matchQ(d.name));
         if (dl.length) html += `<div class="info" style="padding:0 0 10px">📉 키워드에 맞는 가격 하락 상품</div><div class="grid" style="margin-bottom:16px">${dl.map(tile).join('')}</div>`;
         if (!keywords.length) html = '<div class="empty">오른쪽에서 관심 키워드를 추가해보세요.</div>';
+      }
+      if (st.filter === 'ali') {
+        list.sort(aliOrder); // 쿠팡·11번가 순위 순서
+        if (list.some(aliRef)) html += '<p class="gmnote">💡 쿠팡 베스트 순위와 11번가 추천에 있는 상품과 <b>비슷한 종류</b>를 알리에서 찾아 순위대로 보여드려요. 같은 상품은 아니니 사양과 배송비를 꼭 확인하세요. 제휴 링크라 구매하면 핫딜장인이 수수료를 받습니다.</p>';
       }
       list = sortByPrice(list);
       if (st.filter === 'all' && st.sort === 'new') list = mixFeeds(list);
@@ -1339,7 +1356,8 @@
       .map((d) => [topScore(d, now) + (d.thumb ? 50 : 0), d]).sort((a, b) => b[0] - a[0]).map((a) => a[1]).slice(0, 4);
   }
   function pickFeed(src) {
-    return st.deals.filter((d) => d.source === src && d.thumb).slice(0, 5);
+    const l = st.deals.filter((d) => d.source === src && d.thumb);
+    return (src === 'ali' ? l.sort(aliOrder) : l).slice(0, 5);
   }
   function topBoards() {
     const b = [];
@@ -1647,6 +1665,10 @@
     if (d.source === 'linkprice') out.push(['🏷️ ' + (d.shop || '11번가'), '제휴 링크로 바로 구매', d.url, true]);
     else if (d.source === 'coupang') out.push(['🚀 쿠팡', '파트너스 링크로 바로 구매', d.url, true]);
     else if (d.source === 'gmarket') out.push(['🛍️ 지마켓', '제휴 링크로 바로 구매', d.url, true]);
+    else if (d.source === 'ali') {
+      out.push(['🌏 알리익스프레스', '제휴 링크로 바로 구매', d.url, true]);
+      const r = aliRef(d); if (r) out.push([(r.mall === '쿠팡' ? '🚀 ' : '🏷️ ') + esc(r.mall) + ' ' + esc(refRank(r)), `비슷한 상품 ${won(r.price)} · ${r.title}`, safeUrl(r.url), false]);
+    }
     // 토스·11번가 핫딜이면 글이 올라온 그 쇼핑몰을 맨 위 대표 버튼으로
     if (isToss(d)) out.push(['💙 토스쇼핑', '선착순 특가 보기 (토스 앱에서 열려요)', TOSS_LINK, !out.length]);
     if (!isApi(d) && isGm(d) && gmName(d)) out.push(['🛍️ 지마켓', gmLink(d) ? (gmLink(d).seller ? gmLink(d).seller + ' · ' : '') + '이 상품으로 바로 가기' : '구매 링크는 ' + srcName(d.source) + ' 글에 있어요', gmLink(d) ? gmGo(gmLink(d).u) : safeUrl(d.url), !out.length]);
@@ -1654,7 +1676,7 @@
     if (st11) out.push(['🏷️ 11번가', `"${gmName(d)}" 검색`, lpLink(gmName(d)), !out.length]);
     if (CP_LINK && d.source !== 'coupang') out.push(['🚀 쿠팡', d.cpd ? '이 상품 페이지로 바로 가기' : `"${gmName(d)}" 검색`, cpUrl(d), !out.length]);
     if (d.source !== 'linkprice' && !st11) out.push(['🏷️ 11번가', `"${gmName(d)}" 최저가 검색`, lpLink(gmName(d)), false]);
-    out.push(['🌏 알리익스프레스', `"${k}" 검색`, 'https://ko.aliexpress.com/w/wholesale-' + encodeURIComponent(k) + '.html', false]);
+    if (d.source !== 'ali') out.push(['🌏 알리익스프레스', `"${k}" 검색`, 'https://ko.aliexpress.com/w/wholesale-' + encodeURIComponent(k) + '.html', false]);
     if (isNv(d) && cpName(d.title)) out.push(['💚 네이버 쇼핑', `"${gmName(d)}" 검색`, nvUrl(gmName(d)), false]);
     return out;
   }
@@ -1725,6 +1747,8 @@
     const out = e.target.closest('a[href^="https://link.coupang.com/"]');
     const bst = e.target.closest('[data-best]'); if (bst) trackEv('affiliate_click', { shop: bst.dataset.best, button: 'best10', deal_title: (bst.querySelector('.tt') || {}).textContent || '' });
     if (out && !bst) trackEv('affiliate_click', { shop: 'coupang', button: out.matches('.dvmall') ? 'detail_buy' : 'home', ...dealInfo(out) });
+    const rfb = e.target.closest('[data-ref]');
+    if (rfb) { e.preventDefault(); e.stopPropagation(); trackEv('affiliate_click', { shop: rfb.dataset.mall === '쿠팡' ? 'coupang' : '11st', button: 'ali_compare', ...dealInfo(rfb) }); window.open(rfb.dataset.ref, '_blank', 'noopener'); return; }
     const cpb = e.target.closest('[data-cp]');
     if (cpb) { e.preventDefault(); e.stopPropagation(); trackEv('affiliate_click', { shop: 'coupang', button: cpb.closest('#dv') ? 'detail' : 'card', ...dealInfo(cpb) }); const u = cpb.dataset.cp; window.open(/^https:\/\/link\.coupang\.com\//.test(u || '') ? u : CP_LINK, '_blank', 'noopener'); return; }
     const ds = e.target.closest('[data-dest]'); if (ds) { destPick = +ds.dataset.dest; renderDest(); return; }

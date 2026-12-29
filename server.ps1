@@ -36,7 +36,7 @@ if ($env:NAVER_CLIENT_ID)     { $Config.naver.clientId = $env:NAVER_CLIENT_ID }
 if ($env:NAVER_CLIENT_SECRET) { $Config.naver.clientSecret = $env:NAVER_CLIENT_SECRET }
 if (-not $Config.elevenst) { $Config | Add-Member -NotePropertyName elevenst -NotePropertyValue ([pscustomobject]@{ apiKey = '' }) }
 if ($env:ELEVENST_API_KEY)    { $Config.elevenst.apiKey = $env:ELEVENST_API_KEY }
-if (-not $Config.ali) { $Config | Add-Member -NotePropertyName ali -NotePropertyValue ([pscustomobject]@{ appKey = ''; appSecret = ''; trackingId = ''; maxItems = 60 }) }
+if (-not $Config.ali) { $Config | Add-Member -NotePropertyName ali -NotePropertyValue ([pscustomobject]@{ appKey = ''; appSecret = ''; trackingId = ''; maxItems = 70 }) }
 if ($env:ALI_APP_KEY)     { $Config.ali.appKey = $env:ALI_APP_KEY }
 if ($env:ALI_APP_SECRET)  { $Config.ali.appSecret = $env:ALI_APP_SECRET }
 if ($env:ALI_TRACKING_ID) { $Config.ali.trackingId = $env:ALI_TRACKING_ID }
@@ -377,7 +377,7 @@ function Save-Prices {
   $cut = Get-KstDay -45
   $list = @(foreach ($e in $Prices.Values) {
     if ($e.h.Count -and [int]$e.h[$e.h.Count - 1][0] -ge $cut) {
-      [pscustomobject]@{ id = $e.id; name = $e.name; url = $e.url; image = $e.image; cat = $e.cat; rocket = [bool]$e.rocket; seen = $e.seen; h = @($e.h) }
+      [pscustomobject]@{ id = $e.id; name = $e.name; url = $e.url; image = $e.image; cat = $e.cat; rocket = [bool]$e.rocket; seen = $e.seen; best = $e.best; bestCat = $e.bestCat; bestAt = $e.bestAt; h = @($e.h) }
     }
   })
   $arr = if ($list.Count) { ConvertTo-Json -InputObject $list -Depth 5 -Compress } else { '[]' }
@@ -391,7 +391,7 @@ function Import-Prices {
       if (-not $e.id) { continue }
       $h = New-Object Collections.ArrayList
       foreach ($pt in @($e.h)) { [void]$h.Add(@([int]$pt[0], [long]$pt[1], [long]$pt[2])) }
-      $Prices["$($e.id)"] = @{ id = "$($e.id)"; name = $e.name; url = $e.url; image = $e.image; cat = $e.cat; rocket = [bool]$e.rocket; seen = (ConvertTo-IsoString $e.seen); h = $h }
+      $Prices["$($e.id)"] = @{ id = "$($e.id)"; name = $e.name; url = $e.url; image = $e.image; cat = $e.cat; rocket = [bool]$e.rocket; seen = (ConvertTo-IsoString $e.seen); best = $e.best; bestCat = $e.bestCat; bestAt = (ConvertTo-IsoString $e.bestAt); h = $h }
     }
     Write-Log "쿠팡 가격 기록 $($Prices.Count)개 상품을 불러왔습니다"
   } catch { Write-Log "가격 기록 파일을 읽지 못했습니다: $($_.Exception.Message)" }
@@ -473,35 +473,103 @@ function Invoke-AliApi([string]$Method, [hashtable]$Params) {
   $q = ($p.Keys | ForEach-Object { [Uri]::EscapeDataString($_) + '=' + [Uri]::EscapeDataString($p[$_]) }) -join '&'
   return (Get-WebText "https://api-sg.aliexpress.com/sync?$q" | ConvertFrom-Json)
 }
-function Get-AliDeals {
-  $max = if ($Config.ali.maxItems) { [int]$Config.ali.maxItems } else { 60 }
+# 상품 한 번 조회. 인기상품 API는 앱 권한이 따로 필요할 수 있어, 권한이 없다고 하면 일반 상품 검색 API(판매량순)로 받습니다
+$script:AliMethod = 'aliexpress.affiliate.hotproduct.query'
+function Find-AliProducts([string]$Keywords) {
   $query = @{
     tracking_id = "$($Config.ali.trackingId)".Trim(); page_no = 1; page_size = 50
     target_currency = 'KRW'; target_language = 'KO'; ship_to_country = 'KR'; sort = 'LAST_VOLUME_DESC'
     fields = 'product_id,product_title,target_sale_price,target_original_price,discount,product_main_image_url,promotion_link,first_level_category_name,lastest_volume,evaluate_rate'
   }
-  # 인기상품 API는 앱 권한이 따로 필요할 수 있어, 권한이 없다고 하면 일반 상품 검색 API(판매량순)로 받습니다
-  $method = 'aliexpress.affiliate.hotproduct.query'
-  $r = Invoke-AliApi $method $query
-  if ("$($r.error_response.code)" -eq 'InsufficientPermission') {
+  if ($Keywords) { $query.keywords = $Keywords }
+  $r = Invoke-AliApi $script:AliMethod $query
+  if ("$($r.error_response.code)" -eq 'InsufficientPermission' -and $script:AliMethod -like '*.hotproduct.query') {
     Write-Log '알리 인기상품 API 권한이 없어 상품 검색 API로 받습니다'
-    $method = 'aliexpress.affiliate.product.query'
-    $r = Invoke-AliApi $method $query
+    $script:AliMethod = 'aliexpress.affiliate.product.query'
+    $r = Invoke-AliApi $script:AliMethod $query
   }
-  if ($r.error_response) { throw "알리 API 오류($($method -replace '^aliexpress\.affiliate\.', '')): $($r.error_response.code) $($r.error_response.msg)" }
-  $res = $r.(($method -replace '\.', '_') + '_response').resp_result
+  if ($r.error_response) { throw "알리 API 오류($($script:AliMethod -replace '^aliexpress\.affiliate\.', '')): $($r.error_response.code) $($r.error_response.msg)" }
+  $res = $r.(($script:AliMethod -replace '\.', '_') + '_response').resp_result
+  if ("$($res.resp_code)" -eq '405') { return @() }  # 검색 결과 없음
   if ("$($res.resp_code)" -ne '200') { throw "알리 API 응답: $($res.resp_code) $($res.resp_msg)" }
-  $now = Get-UtcNowIso
-  $out = @(foreach ($pr in @($res.result.products.product)) {
-    if (-not $pr.product_id -or -not $pr.promotion_link) { continue }
-    $price = [long][Math]::Round([double]("0" + ("$($pr.target_sale_price)" -replace '[^\d.]', '')))
-    New-Deal -Source 'ali' -Key $pr.product_id -Title (ConvertTo-PlainText $pr.product_title) -Url (Get-SafeLink $pr.promotion_link) `
-      -Thumb (Get-SafeLink $pr.product_main_image_url) -Category $pr.first_level_category_name -PostedAt $now -Price $price -Shop '알리익스프레스' -Affiliate $true `
-      -Extra @{ discount = "$($pr.discount)"; sold = [long]("0" + $pr.lastest_volume) }
-  })
-  return @($out | Where-Object { $_.url } | Select-Object -First $max)
+  return @($res.result.products.product | Where-Object { $_.product_id -and $_.promotion_link })
 }
 
+# 비교 기준 상품: 쿠팡 베스트 순위 → 쿠팡 골드박스 → 11번가 추천 순으로, 종류(ali-types.json)마다 하나씩 고릅니다
+$AliRefSkip = '세정액|증정|메모리\s*카드|아쿠아리움|수족관|사료|져키|간식|프로틴|기획전|모음|클리어런스|시즌오프|외\s*\d+종|BEST'
+function Get-AliRefs($Types) {
+  $cut = [DateTime]::UtcNow.AddHours(-6); $day = [DateTime]::UtcNow.AddHours(-48)
+  $pool = New-Object Collections.ArrayList
+  foreach ($e in @($Prices.Values | Where-Object { $_.best -and $_.bestAt -and (ConvertTo-UtcDate $_.bestAt) -gt $cut } | Sort-Object { [int]$_.best }, { "$($_.id)" })) {
+    [void]$pool.Add(@{ ord = [int]$e.best; mall = '쿠팡'; rank = [int]$e.best; cat = $e.bestCat; title = $e.name; price = [long]$e.h[$e.h.Count - 1][1]; url = $e.url })
+  }
+  $n = 0
+  foreach ($src in 'coupang', 'linkprice') {
+    foreach ($d in @($Store.Values | Where-Object { $_.source -eq $src -and $_.price -and (ConvertTo-UtcDate $_.postedAt) -gt $day } | Sort-Object id)) {
+      $n++
+      [void]$pool.Add(@{ ord = 1000 + $n; mall = $d.shop; rank = $null; cat = $null; title = $d.title; price = [long]$d.price; url = $d.url })
+    }
+  }
+  $used = @{}
+  $refs = @(foreach ($t in $Types) {
+    foreach ($p in $pool) {
+      if ($used["$($p.url)"] -or $p.title -notmatch $t.match -or $p.title -match $AliRefSkip -or ($t.not -and $p.title -match $t.not)) { continue }
+      $used["$($p.url)"] = $true
+      [pscustomobject]@{ type = $t; ord = $p.ord; ref = $p }
+      break
+    }
+  })
+  return @($refs | Sort-Object ord)
+}
+
+function New-AliDeal($pr, $Ref, [string]$Type, [int]$Order) {
+  $x = @{ discount = "$($pr.discount)"; sold = [long]('0' + ("$($pr.lastest_volume)" -replace '\D', '')); order = $Order }
+  if ($Type) { $x.type = $Type }
+  if ($Ref) { $x.ref = @{ mall = $Ref.mall; rank = $Ref.rank; cat = $Ref.cat; title = $Ref.title; price = $Ref.price; url = (Get-SafeLink $Ref.url) } }
+  New-Deal -Source 'ali' -Key $pr.product_id -Title (ConvertTo-PlainText $pr.product_title) -Url (Get-SafeLink $pr.promotion_link) `
+    -Thumb (Get-SafeLink $pr.product_main_image_url) -Category $pr.first_level_category_name -PostedAt (Get-UtcNowIso) -Price (Get-AliPrice $pr) -Shop '알리익스프레스' -Affiliate $true -Extra $x
+}
+function Get-AliPrice($pr) { [long][Math]::Round([double]('0' + ("$($pr.target_sale_price)" -replace '[^\d.]', ''))) }
+function Get-AliPct($pr) { [int]('0' + ("$($pr.discount)" -replace '\D', '')) }
+
+function Get-AliDeals {
+  $max = if ($Config.ali.maxItems) { [int]$Config.ali.maxItems } else { 60 }
+  $funMax = 8                                  # 끝에 붙이는 '구경하는 재미' 상품 수 (전체 판매량순)
+  $types = @(Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'ali-types.json') | ConvertFrom-Json | ForEach-Object { $_ })
+  $fun = @(Find-AliProducts '')                # 키나 권한 문제면 여기서 바로 오류가 납니다
+  $refs = @(Get-AliRefs $types)
+  $refNames = @($refs | ForEach-Object { $_.type.name })
+  $plan = @($refs) + @($types | Where-Object { $_.name -notin $refNames } | ForEach-Object { [pscustomobject]@{ type = $_; ord = 9999; ref = $null } })
+  $out = New-Object Collections.ArrayList; $seen = @{}; $fails = 0
+  $clock = [Diagnostics.Stopwatch]::StartNew()
+  foreach ($q in $plan) {
+    if ($out.Count -ge ($max - $funMax) -or $clock.Elapsed.TotalSeconds -gt 150 -or $fails -ge 5) { break }
+    $t = $q.type; $want = if ($q.ref -and $out.Count -lt 30) { 2 } else { 1 }  # 순위가 높은 종류는 2개씩, 나머지는 1개씩
+    $re = if ($t.ali) { $t.ali } else { $t.match }
+    try { $found = @(Find-AliProducts $t.q) } catch { $fails++; Write-Log "알리 '$($t.name)' 검색 실패: $($_.Exception.Message)"; continue }
+    $got = 0
+    foreach ($pr in $found) {
+      if ($got -ge $want) { break }
+      $title = "$($pr.product_title)"; $price = Get-AliPrice $pr
+      if ($seen["$($pr.product_id)"] -or (Get-AliPct $pr) -lt 5 -or $price -lt [long]$t.min) { continue }
+      if ($title -notmatch $re -or ($t.not -and $title -match $t.not)) { continue }
+      $seen["$($pr.product_id)"] = $true; $got++
+      [void]$out.Add((New-AliDeal $pr $q.ref $t.name $out.Count))
+    }
+    Start-Sleep -Milliseconds 200
+  }
+  $matched = $out.Count
+  # 매칭이 거의 안 되면 빈 화면이 되지 않게 전체 인기 상품으로 채웁니다
+  $fill = if ($matched -lt 10) { $max } else { $matched + $funMax }
+  foreach ($pr in $fun) {
+    if ($out.Count -ge $fill) { break }
+    if ($seen["$($pr.product_id)"] -or (Get-AliPct $pr) -lt 5) { continue }
+    $seen["$($pr.product_id)"] = $true
+    [void]$out.Add((New-AliDeal $pr $null '' $out.Count))
+  }
+  Write-Log "알리: 비교 기준 $($refs.Count)종류, 매칭 $($matched)개, 전체 $($out.Count)개"
+  return @($out | Where-Object { $_.url })
+}
 function Get-CoupangDeals {
   $sub = ''
   if ($Config.coupang.subId) { $sub = 'subId=' + [Uri]::EscapeDataString("$($Config.coupang.subId)") }
@@ -522,9 +590,13 @@ function Get-CoupangDeals {
       $r = Invoke-CoupangApi "/v2/providers/affiliate_open_api/apis/openapi/products/bestcategories/$c" $q
       if ("$($r.rCode)" -ne '0') { throw "$($r.rCode) $($r.rMessage)" }
       $catName = $CoupangCategoryNames[[int]$c]
+      $rank = 0
       foreach ($p in @($r.data)) {
+        $rank++
         $cn = if ($p.categoryName) { $p.categoryName } else { $catName }
         Add-PricePoint $p.productId $p.productName $p.productUrl $p.productImage $cn $p.productPrice ([bool]$p.isRocket)
+        $e = $Prices["$($p.productId)"]
+        if ($e) { $e.best = $rank; $e.bestCat = $catName; $e.bestAt = Get-UtcNowIso }  # 알리 특가를 이 순위대로 맞춥니다
       }
     } catch { Write-Log "쿠팡 카테고리 $c 가격 수집 실패: $($_.Exception.Message)" }
     Start-Sleep -Milliseconds 500
@@ -1135,6 +1207,12 @@ function Invoke-Collector([string]$Id) {
   try {
     $deals = @(if ($Relay -and $Relay.$Id) { Get-RelayDeals $Id } else { & $src.fetch })
     $new = New-Object Collections.ArrayList
+    if ($Id -eq 'ali' -and $deals.Count) {
+      # 알리는 쿠팡·11번가 순위에 맞춘 목록이라 통째로 바꿉니다. 계속 남는 상품은 처음 올라온 시간을 지킵니다
+      $old = @{}
+      foreach ($k in @($Store.Keys | Where-Object { $_ -like 'ali:*' })) { $old[$k] = $Store[$k]; $Store.Remove($k) }
+      foreach ($d in $deals) { if ($d -and $old[$d.id]) { $d.postedAt = $old[$d.id].postedAt; $Store[$d.id] = $d } }
+    }
     foreach ($d in $deals) {
       if (-not $d) { continue }
       if (-not $Store.ContainsKey($d.id)) { $Store[$d.id] = $d; [void]$new.Add($d) }
@@ -1165,7 +1243,10 @@ function Invoke-DueCollectors {
     # 키가 없어 건너뛴(setup) 수집기는 키를 넣은 뒤 바로 다시 돌도록 간격을 기다리지 않습니다
     # 구독자 순위가 아직 없으면 유튜브 수집을 바로 한 번 돌립니다
     $needSubs = ($id -eq 'viral' -and -not $script:SubsAt -and $State[$id].status -eq 'ok')
-    if ($null -eq $last -or $needSubs -or $State[$id].status -eq 'setup' -or ([DateTime]::UtcNow - $last).TotalMinutes -ge $interval) {
+    # 쿠팡 베스트 순위나 순위에 맞춘 알리 목록이 아직 없으면(기능을 넣은 뒤 처음) 간격을 기다리지 않고 한 번 돌립니다
+    $needRank = ($State[$id].status -eq 'ok' -and (($id -eq 'coupang' -and $Prices.Count -and -not @($Prices.Values | Where-Object { $_.best }).Count) -or
+      ($id -eq 'ali' -and -not @($Store.Values | Where-Object { $_.source -eq 'ali' -and $_.extra -and $null -ne $_.extra.order }).Count)))
+    if ($null -eq $last -or $needSubs -or $needRank -or $State[$id].status -eq 'setup' -or ([DateTime]::UtcNow - $last).TotalMinutes -ge $interval) {
       $added += Invoke-Collector $id
       if ($id -in @('coupang', 'youtube', 'viral', 'issue', 'compare')) { $added++ }  # 새 글이 없어도 가격, 순위가 바뀌었을 수 있으니 저장
     }
