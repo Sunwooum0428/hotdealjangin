@@ -19,3 +19,7 @@ desktop.ini
 .DS_Store
 .vscode/
 *.log
+
+# seo.ps1이 매번 새로 만드는 파일
+public/today.html
+public/rss.xml

@@ -100,6 +100,12 @@ jobs:
           CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
         run: ./newsletter.ps1 -OutFile public/newsletter.html
 
+      # 네이버, 구글이 읽을 today.html, rss.xml, sitemap.xml을 만들고 첫 화면에 상품 이름을 넣습니다. 실패해도 배포는 계속합니다
+      - name: 검색엔진용 파일 만들기
+        shell: pwsh
+        continue-on-error: true
+        run: ./seo.ps1
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3

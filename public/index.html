@@ -13,7 +13,11 @@
 <meta name="naver-site-verification" content="1c0bb8c8bfe1c3dc54aca14fcc14ea3964cb0c74">
 <meta name="google-site-verification" content="civMkRKtFuxBzjB__VKzULft-Viu6vgnFloXl32OgZ0">
 <meta property="og:url" content="https://hotdealjangin.com/">
-<meta property="og:image" content="https://hotdealjangin.com/icon.svg">
+<meta property="og:image" content="https://hotdealjangin.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/rss+xml" title="핫딜장인 - 어제보다 싸진 상품" href="https://hotdealjangin.com/rss.xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="핫딜장인">
 <meta property="og:title" content="핫딜장인 - 쿠팡·알리·11번가 특가, 최저가 핫딜">
@@ -119,6 +123,7 @@
   .qi .n { position: absolute; top: -7px; right: -9px; background: var(--err); color: #fff; font-size: 10px; font-weight: 700;
     border-radius: 999px; padding: 1px 5px; line-height: 1.4; }
 
+  .seolist { font-size: 14px; } .seolist h2 { font-size: 16px; }
   /* PC 전용: 어제보다 싸진 상품 배너 (휴대폰은 .mdrop 버튼) */
   .pcdrop { display: flex; align-items: center; gap: 20px; margin-top: 16px; padding: 14px 20px; border-radius: 20px; border: 3px solid #FFD43B; background: repeating-linear-gradient(135deg, #7B2FF7 0 22px, #7127e8 22px 44px); box-shadow: 0 6px 20px rgba(123,47,247,.32); color: #fff; }
   .pcdrop[hidden] { display: none; }
@@ -680,7 +685,7 @@
         </select>
       </div>
       <div class="info" id="info" hidden></div>
-      <div class="content" id="list"></div>
+      <div class="content" id="list"><!--SEO:LIST--></div>
       <button class="more" id="more" type="button" hidden>더 보기</button>
       <div style="height:6px"></div>
     </section>
@@ -753,6 +758,7 @@
 <footer>
   <div class="wrap foot">
     <nav aria-label="사이트 정보">
+      <a href="today.html">어제보다 싸진 상품</a>
       <a href="terms.html">이용약관</a>
       <a href="privacy.html" class="strong">개인정보처리방침</a>
       <a href="contact.html">제휴 · 광고 문의</a>
