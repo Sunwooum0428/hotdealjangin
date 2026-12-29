@@ -1037,7 +1037,7 @@
     const kwCount = st.deals.filter(kwHit).length + st.drops.filter(kwHit).length;
     const cnt = (id) => st.deals.filter((d) => d.source === id).length;
     const tabs = [['all', '🛒 핫딜보기', st.deals.length], ['coupang', '🚀 쿠팡 특가', cnt('coupang')],
-      ['ali', '🌏 알리 특가', cnt('ali')], ['linkprice', '🏷️ 11번가 특가', cnt('linkprice')], ...(st.drops.length ? [['drop', '📉 어제보다 싸진 상품', st.drops.length]] : [])];
+      ...(st.drops.length ? [['drop', '📉 어제보다 싸진 상품', st.drops.length]] : []), ['ali', '🌏 알리 특가', cnt('ali')], ['linkprice', '🏷️ 11번가 특가', cnt('linkprice')]];
     const active = ['coupang', 'ali', 'linkprice', 'drop', 'compare', 'trend', 'kw', 'toss', 'gmarket'].includes(st.filter) ? st.filter : 'all';
     $('tabs').innerHTML = tabs.map(([id, name, n]) =>
       `<button class="tab ${active === id ? 'on' : ''}" type="button" role="tab" data-go="${id}">${name.replace(/^(\S+) /, '<i class="te">$1 </i>')}${n ? `<small>${n}</small>` : ''}</button>`).join('');
@@ -1055,7 +1055,8 @@
   const orgBtn = (d, cls) => `<span class="${cls} org">미리보기</span>`; // 누르면 상세 화면이 열리고, 출처와 원문 링크는 거기에 있습니다
   function mixFeeds(list) {
     const isFeed = (d) => ['linkprice', 'ali', 'gmarket'].includes(d.source), since = Date.now() - 48 * 3600e3;
-    const side = list.filter(isFeed), posts = list.filter((d) => !isFeed(d));
+    const al = list.filter((d) => d.source === 'ali').sort(aliOrder); // 알리는 순위 높은 것부터
+    const side = list.filter(isFeed).map((d) => d.source === 'ali' ? al.shift() : d), posts = list.filter((d) => !isFeed(d));
     const isTop = (d) => isMain4(d) && Date.parse(d.postedAt) > since;
     const out = [];
     posts.filter(isTop).forEach((d) => { out.push(d); if (side.length) out.push(side.shift()); });
