@@ -119,6 +119,17 @@
   .qi .n { position: absolute; top: -7px; right: -9px; background: var(--err); color: #fff; font-size: 10px; font-weight: 700;
     border-radius: 999px; padding: 1px 5px; line-height: 1.4; }
 
+  /* PC 전용: 어제보다 싸진 상품 배너 (휴대폰은 .mdrop 버튼) */
+  .pcdrop { display: flex; align-items: center; gap: 20px; margin-top: 16px; padding: 14px 20px; border-radius: 20px; border: 3px solid #FFD43B; background: repeating-linear-gradient(135deg, #7B2FF7 0 22px, #7127e8 22px 44px); box-shadow: 0 6px 20px rgba(123,47,247,.32); color: #fff; }
+  .pcdrop[hidden] { display: none; }
+  .pcdrop .pcl { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .pcdrop .mtag { width: 96px; height: 90px; flex: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); transition: transform .15s; } .pcdrop .pcl:hover .mtag { transform: rotate(-6deg) scale(1.05); }
+  .pcdrop b.pt { display: block; font-size: 34px; font-weight: 900; letter-spacing: -1.5px; line-height: 1.15; white-space: nowrap; text-shadow: 0 2px 4px rgba(0,0,0,.25); } .pcdrop b.pt u { text-decoration: none; color: #FFD43B; }
+  .pcdrop .ps { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 14px; font-weight: 700; white-space: nowrap; } .pcdrop .ps i { font-style: normal; font-size: 13px; font-weight: 800; padding: 1px 10px; border-radius: 99px; background: #fff; color: #5a14d6; } .pcdrop .ps i.e { color: #e0002f; } .pcdrop .ps em { font-style: normal; margin-left: 4px; padding: 2px 12px; border-radius: 99px; background: #FFD43B; color: #3b1a80; font-weight: 900; }
+  .pcdrop .pcr { display: flex; gap: 10px; flex: none; }
+  .pcdrop .pcr a { position: relative; width: 104px; padding: 6px 6px 7px; border-radius: 14px; background: #fff; color: #222; text-align: center; text-decoration: none; transition: transform .15s; } .pcdrop .pcr a:hover { transform: translateY(-3px); }
+  .pcdrop .pcr img { display: block; width: 92px; height: 74px; object-fit: contain; } .pcdrop .pcr .bd { position: absolute; left: -5px; top: -7px; padding: 2px 8px; border-radius: 9px; background: #e0002f; color: #fff; font-size: 14px; font-weight: 900; } .pcdrop .pcr .pw { margin-top: 4px; font-size: 15px; font-weight: 900; }
+  @media (max-width: 1150px) { .pcdrop .pcr a:nth-child(n+4) { display: none; } } @media (max-width: 1000px) { .pcdrop .pcr a:nth-child(n+3) { display: none; } }
   .links { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 22px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
   .lg { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .lh { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: var(--accent); margin-right: 4px;
@@ -560,7 +571,7 @@
     .search { flex: 1 1 0; min-width: 0; width: auto; max-width: none; height: 42px; }
     .search input { min-width: 0; width: 100%; }
     .live { position: static; justify-content: flex-start; width: auto; margin: 0 0 6px; font-size: 11px; }
-    .quick, .links { display: none; }
+    .quick, .links, .pcdrop { display: none !important; }
     .m-only { display: inline; }
     .top { padding-bottom: 0; margin-bottom: 0; }
     .logo { font-size: 28px; } .logo svg { width: 30px; height: 30px; }
@@ -631,6 +642,7 @@
   <div class="ticker"><div class="wrap"><em>실시간 하락</em><a id="tick" target="_blank" rel="noopener noreferrer sponsored"></a><span class="tkbtn"><button type="button" data-tick="-1" aria-label="이전 상품"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" data-tick="1" aria-label="다음 상품"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></span></div></div>
   <div class="wrap">
     <nav class="quick" id="quick" aria-label="바로가기"></nav>
+    <div class="pcdrop" id="pcDrop" hidden></div>
     <nav class="links" aria-label="외부 바로가기">
       <div class="lg"><span class="lh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 3.5 6.5l5 4.5L12 3.5l3.5 7.5 5-4.5L22 19z"/></svg>유튜브 차트</span>
         <a class="in" href="#ytSec" data-yt="issueHot"><i style="background:#7B2FF7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 3.5 6.5l5 4.5L12 3.5l3.5 7.5 5-4.5L22 19z" fill="#FFD43B"/></svg></i>이슈 급상승</a>
@@ -1642,7 +1654,18 @@
     if (st.updated) $('status').textContent = '업데이트 ' + ago(st.updated);
     renderQuick(); renderBanner(); renderTop(); renderPics(); renderTabs(); renderMain(); renderSide(); renderYt(); renderLower(); renderDest(); renderTicker();
     $('mDrop').hidden = !st.drops.length; $('mDropN').textContent = st.drops.length + '개'; $('mDropP').textContent = Math.round(Math.max(0, ...st.drops.map((d) => +d.dropPct || 0))) + '%';
+    renderPcDrop();
     document.querySelectorAll('.menubar [data-go]').forEach((b) => b.classList.toggle('on', b.dataset.go === st.filter));
+  }
+
+  // PC 배너: 최대 할인율 가격표 + 오늘 가장 많이 내린 상품 4개
+  function renderPcDrop() {
+    const el = $('pcDrop'), l = st.drops.filter((d) => d.image).sort((a, b) => b.dropPct - a.dropPct).slice(0, 4);
+    el.hidden = !st.drops.length; if (el.hidden) return;
+    const key = st.drops.length + '|' + l.map((d) => d.id + d.price).join(); if (el.dataset.k === key) return; el.dataset.k = key;
+    const max = Math.round(Math.max(...st.drops.map((d) => +d.dropPct || 0)));
+    el.innerHTML = `<button type="button" class="pcl" data-go="drop"><svg class="mtag" viewBox="0 0 64 60" aria-hidden="true"><g transform="rotate(-10 32 30)"><path d="M17 9h40a5 5 0 0 1 5 5v32a5 5 0 0 1-5 5H17L3 34a6 6 0 0 1 0-8z" fill="#e0002f" stroke="#fff" stroke-width="2.5"/><circle cx="12" cy="30" r="3.6" fill="#fff"/><text x="39" y="27" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">최대</text><text x="39" y="44" text-anchor="middle" font-size="18" font-weight="900" fill="#FFD43B">${max}%</text></g></svg><span><b class="pt">어제보다 <u>싸진 상품</u></b><span class="ps"><i>쿠팡</i><i class="e">11번가</i>매일 가격 비교<em>오늘 ${st.drops.length}개 ›</em></span></span></button>
+      <div class="pcr">${l.map((d) => `<a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer sponsored" title="${esc(d.name)}">${img(d.image)}<span class="bd">▼${Math.round(d.dropPct)}%</span><div class="pw">${won(d.price)}</div></a>`).join('')}</div>`;
   }
 
   function go(f, scroll) {
