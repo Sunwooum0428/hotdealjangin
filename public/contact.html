@@ -16,17 +16,9 @@
   <h1>문의</h1>
   <p>제휴, 광고, 오류 신고, 게시 중단 요청은 아래 버튼을 눌러 메일로 보내주세요.</p>
   <p class="box">
-    <button type="button" id="mailBtn" style="padding:11px 20px;border:0;border-radius:99px;background:#7B2FF7;color:#fff;font:inherit;font-weight:800;cursor:pointer">✉️ 핫딜장인에 메일 보내기</button><br>
-    <span class="date">누르면 쓰시는 메일 앱이 열려요.</span>
-    <noscript><br>메일을 보내려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+    <a href="mailto:hotdealjangin@gmail.com?subject=%5B%ED%95%AB%EB%94%9C%EC%9E%A5%EC%9D%B8%20%EB%AC%B8%EC%9D%98%5D%20" style="display:inline-block;padding:8px 20px;border-radius:99px;background:#7B2FF7;color:#fff;font-weight:800;text-decoration:none">✉️ 핫딜장인에 메일 보내기</a><br>
+    <span class="date">버튼이 안 열리면 이 주소로 보내주세요:</span> <b>hotdealjangin@gmail.com</b>
   </p>
-  <script>
-    // 광고 메일 수집을 막으려고 받는 주소를 화면과 소스에 그대로 적지 않습니다 (뒤집은 뒤 base64)
-    document.getElementById('mailBtn').addEventListener('click', () => {
-      const d = (s) => atob(s).split('').reverse().join('');
-      location.href = 'mailto:' + d('MWVuaXJhcw==') + '@' + d('bW9jLnJldmFu') + '?subject=' + encodeURIComponent('[핫딜장인 문의] ');
-    });
-  </script>
   <h2>게시 중단 요청 시</h2>
   <ul>
     <li>원문 링크 또는 핫딜장인에 표시된 제목</li>
