@@ -41,7 +41,8 @@ if ($DealsFile -match '^https?://') {
 }
 $feed = $raw | ConvertFrom-Json
 $demo = [bool]$feed.priceInfo.demo
-$drops = @(@($feed.drops) | Where-Object { $_ } | Sort-Object { [double]$_.dropPct } -Descending | Select-Object -First $topN)
+# 메일 문구가 쿠팡 파트너스 기준이라 쿠팡 상품만 담습니다
+$drops = @(@($feed.drops) | Where-Object { $_ -and $_.mall -ne '11번가' } | Sort-Object { [double]$_.dropPct } -Descending | Select-Object -First $topN)
 $trend = @(@($feed.trending.items) | Where-Object { $_ } | Select-Object -First 5)
 
 # ---------------------------------------------------------------- 메일 만들기

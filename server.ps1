@@ -334,13 +334,13 @@ $PriceFile = Join-Path $DataDir 'prices.json'
 $Prices = @{}
 $script:PriceDemo = $false
 
-function Add-PricePoint($Id, $Name, $Url, $Image, $Cat, $Price, [bool]$Rocket) {
+function Add-PricePoint($Id, $Name, $Url, $Image, $Cat, $Price, [bool]$Rocket, [string]$Mall = '쿠팡') {
   if (-not $Id -or -not $Price) { return }
   $p = [long]$Price
   $today = Get-KstDay
   $e = $Prices["$Id"]
   if (-not $e) { $e = @{ id = "$Id"; h = New-Object Collections.ArrayList }; $Prices["$Id"] = $e }
-  $e.name = $Name; $e.url = $Url; $e.image = $Image; $e.cat = $Cat; $e.rocket = $Rocket; $e.seen = Get-UtcNowIso
+  $e.name = $Name; $e.url = $Url; $e.image = $Image; $e.cat = $Cat; $e.rocket = $Rocket; $e.mall = $Mall; $e.seen = Get-UtcNowIso
   $n = $e.h.Count
   if ($n -gt 0 -and [int]$e.h[$n - 1][0] -eq $today) {
     $e.h[$n - 1] = @($today, $p, [Math]::Min([long]$e.h[$n - 1][2], $p))
@@ -365,7 +365,7 @@ function Get-PriceDrops {
     $minBefore = [long]::MaxValue
     for ($i = 0; $i -lt $n - 1; $i++) { $m = [long]$e.h[$i][2]; if ($m -lt $minBefore) { $minBefore = $m } }
     [void]$out.Add([pscustomobject]@{
-      id = $e.id; name = $e.name; url = $e.url; image = $e.image; category = $e.cat; rocket = [bool]$e.rocket
+      id = $e.id; name = $e.name; url = $e.url; image = $e.image; category = $e.cat; rocket = [bool]$e.rocket; mall = $(if ($e.mall) { $e.mall } else { '쿠팡' })
       price = $now; prevPrice = $before; dropPct = $pct; lowest = ($n -ge 7 -and $now -lt $minBefore); days = $n; checkedAt = $e.seen
     })
   }
@@ -377,7 +377,7 @@ function Save-Prices {
   $cut = Get-KstDay -45
   $list = @(foreach ($e in $Prices.Values) {
     if ($e.h.Count -and [int]$e.h[$e.h.Count - 1][0] -ge $cut) {
-      [pscustomobject]@{ id = $e.id; name = $e.name; url = $e.url; image = $e.image; cat = $e.cat; rocket = [bool]$e.rocket; seen = $e.seen; best = $e.best; bestCat = $e.bestCat; bestAt = $e.bestAt; h = @($e.h) }
+      [pscustomobject]@{ id = $e.id; name = $e.name; url = $e.url; image = $e.image; cat = $e.cat; rocket = [bool]$e.rocket; mall = $e.mall; seen = $e.seen; best = $e.best; bestCat = $e.bestCat; bestAt = $e.bestAt; h = @($e.h) }
     }
   })
   $arr = if ($list.Count) { ConvertTo-Json -InputObject $list -Depth 5 -Compress } else { '[]' }
@@ -391,7 +391,7 @@ function Import-Prices {
       if (-not $e.id) { continue }
       $h = New-Object Collections.ArrayList
       foreach ($pt in @($e.h)) { [void]$h.Add(@([int]$pt[0], [long]$pt[1], [long]$pt[2])) }
-      $Prices["$($e.id)"] = @{ id = "$($e.id)"; name = $e.name; url = $e.url; image = $e.image; cat = $e.cat; rocket = [bool]$e.rocket; seen = (ConvertTo-IsoString $e.seen); best = $e.best; bestCat = $e.bestCat; bestAt = (ConvertTo-IsoString $e.bestAt); h = $h }
+      $Prices["$($e.id)"] = @{ id = "$($e.id)"; name = $e.name; url = $e.url; image = $e.image; cat = $e.cat; rocket = [bool]$e.rocket; mall = $e.mall; seen = (ConvertTo-IsoString $e.seen); best = $e.best; bestCat = $e.bestCat; bestAt = (ConvertTo-IsoString $e.bestAt); h = $h }
     }
     Write-Log "쿠팡 가격 기록 $($Prices.Count)개 상품을 불러왔습니다"
   } catch { Write-Log "가격 기록 파일을 읽지 못했습니다: $($_.Exception.Message)" }
@@ -424,6 +424,7 @@ function Initialize-DemoPrices {
 # 링크프라이스 핫딜 API: 제휴 쇼핑몰(11번가, 예스24 등)의 추천 상품. 링크가 제휴 링크라 구매 시 수수료가 생깁니다
 $LinkpriceMalls = @{ '11st' = '11번가'; 'yes24' = '예스24'; 'gmarket' = 'G마켓'; 'auction' = '옥션'; 'lotteon' = '롯데ON'; 'himart' = '하이마트'; 'emart' = '이마트몰'; 'ssg' = 'SSG.COM'; 'aliexpress' = '알리익스프레스' }
 $LinkpriceCats = @{ list_recommend = '추천'; list_fashion = '패션'; list_book = '도서'; list_food = '식품' }
+$LinkpriceBundle = '기획전|모음|골라\s*담기|\d+\s*종|시즌\s*오프|클리어런스|창고|BEST|SALE|특\.?가!|~\s*\d+%|(^|\s)외(\s|$)|할인\s*外|[가-힣]/[가-힣]+/[가-힣]'
 function Get-LinkpriceDeals {
   $aff = "$($Config.linkprice.affiliateId)".Trim()
   if (-not $aff) { throw 'SKIP: config.json의 linkprice affiliateId를 넣으면 켜집니다' }
@@ -438,6 +439,10 @@ function Get-LinkpriceDeals {
       $mall = if ($LinkpriceMalls[$m.Name]) { $LinkpriceMalls[$m.Name] } else { $m.Name }
       foreach ($p in @($m.Value)) {
         if (-not $p.p_code -or -not $p.target_url) { continue }
+        # 11번가 상품도 가격을 매일 기록해 '어제보다 싸진 상품'에 함께 보여줍니다. 여러 상품을 묶은 기획전은 가격 비교가 맞지 않아 뺍니다
+        if ($m.Name -eq '11st' -and "$($p.p_name)" -notmatch $LinkpriceBundle) {
+          Add-PricePoint "11st-$($p.p_code)" (ConvertTo-PlainText $p.p_name) (Get-SafeLink $p.target_url) (Get-SafeLink $p.img_url) $null ([long]('0' + ("$($p.p_price)" -replace '[^\d]', ''))) $false '11번가'
+        }
         if ($out.Count -ge $max) { break }
         [void]$out.Add((New-Deal -Source 'linkprice' -Key "$($m.Name)-$($p.p_code)" -Title (ConvertTo-PlainText $p.p_name) `
           -Url (Get-SafeLink $p.target_url) -Thumb (Get-SafeLink $p.img_url) -Category $LinkpriceCats[$cat.Name] `
@@ -445,6 +450,7 @@ function Get-LinkpriceDeals {
       }
     }
   }
+  Save-Prices
   # 리얼핫딜 API에서 지마켓 상품(사진·가격·제휴 링크 포함)만 더 받습니다. 실패해도 위 상품은 그대로 씁니다
   try {
     $hot = Get-WebText "https://api.linkprice.com/ci/hotdeal/data/$aff" | ConvertFrom-Json
@@ -957,7 +963,7 @@ function Get-ShopCompare {
   $out = New-Object Collections.ArrayList
   # 1) 쿠팡 상품: 가격이 내려간 상품 먼저, 그다음 최근에 본 상품
   $dropIds = @(Get-PriceDrops | ForEach-Object { $_.id })
-  $pool = @($Prices.Values | Where-Object { $_.h.Count } | Sort-Object @{ e = { if ($dropIds -contains $_.id) { 0 } else { 1 } } }, @{ e = { $_.seen }; Descending = $true } | Select-Object -First $max)
+  $pool = @($Prices.Values | Where-Object { $_.h.Count -and $_.mall -ne '11번가' } | Sort-Object @{ e = { if ($dropIds -contains $_.id) { 0 } else { 1 } } }, @{ e = { $_.seen }; Descending = $true } | Select-Object -First $max)
   foreach ($e in $pool) {
     try {
       $cp = [long]$e.h[$e.h.Count - 1][1]
@@ -1248,7 +1254,7 @@ function Invoke-DueCollectors {
       ($id -eq 'ali' -and -not @($Store.Values | Where-Object { $_.source -eq 'ali' -and $_.extra -and $null -ne $_.extra.order }).Count)))
     if ($null -eq $last -or $needSubs -or $needRank -or $State[$id].status -eq 'setup' -or ([DateTime]::UtcNow - $last).TotalMinutes -ge $interval) {
       $added += Invoke-Collector $id
-      if ($id -in @('coupang', 'youtube', 'viral', 'issue', 'compare')) { $added++ }  # 새 글이 없어도 가격, 순위가 바뀌었을 수 있으니 저장
+      if ($id -in @('coupang', 'linkprice', 'youtube', 'viral', 'issue', 'compare')) { $added++ }  # 새 글이 없어도 가격, 순위가 바뀌었을 수 있으니 저장
     }
   }
   $cpCount = { @($Store.Values | Where-Object { $_.PSObject.Properties['cp'] }).Count + @($Store.Values | Where-Object { $_.PSObject.Properties['cpq'] }).Count }
