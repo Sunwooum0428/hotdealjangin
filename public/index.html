@@ -541,10 +541,13 @@
     .menubar button, .menubar a { opacity: 1 !important; color: #222 !important; background: #fff !important; background: color-mix(in srgb, var(--bc, #fff) 35%, #fff) !important; border: 1.5px solid #a98be8 !important; box-shadow: 0 2px 6px rgba(80,40,160,.06); font-weight: 800 !important; }
     .menubar button.on { border-color: var(--brand) !important; color: var(--brand) !important; background: color-mix(in srgb, var(--bc, #f5efff) 35%, #fff) !important; }
     .menubar .mi { width: 34px !important; height: 34px !important; font-size: 28px !important; border-radius: 11px !important; box-shadow: none !important; }
-    .menubar button.mdrop { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; gap: 10px !important; padding: 9px 12px !important; background: linear-gradient(90deg, #7B2FF7, #9b5cff) !important; color: #fff !important; border-color: #7B2FF7 !important; text-align: left; }
+    .menubar button.mdrop { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; gap: 8px !important; padding: 12px 10px !important; border-radius: 16px; background: repeating-linear-gradient(135deg, #7B2FF7 0 16px, #7127e8 16px 32px) !important; color: #fff !important; border: 3px solid #FFD43B !important; box-shadow: 0 5px 16px rgba(123,47,247,.38) !important; text-align: left; }
     .menubar button.mdrop[hidden] { display: none !important; }
-    .mdrop .mdi { font-style: normal; font-size: 22px; } .mdrop .mdt { flex: 1; min-width: 0; line-height: 1.25; } .mdrop b { display: block; font-size: 15px; } .mdrop small { font-size: 11px; font-weight: 600; opacity: .92; }
-    .mdrop em { flex: none; font-style: normal; font-size: 13px; padding: 3px 10px; border-radius: 99px; background: #FFD43B; color: #3b1a80; }
+    .mdrop .mtag { width: 60px; height: 56px; flex: none; margin: -3px -2px -3px -5px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+    @media (max-width: 350px) { .mdrop .mtag { width: 48px; height: 45px; } .menubar button.mdrop { gap: 5px !important; } .mdrop .mdt small { font-size: 10.5px; } .mdrop .mdt i { font-size: 10px; padding: 1px 5px; } .mdrop em { width: 46px !important; height: 46px !important; font-size: 14px !important; } }
+    .mdrop .mdt { flex: 1; min-width: 0; line-height: 1.25; } .mdrop b { display: block; font-size: clamp(18px, 6.1vw, 30px); font-weight: 900; letter-spacing: -1px; line-height: 1.15; text-shadow: 0 2px 3px rgba(0,0,0,.25); } .mdrop u { text-decoration: none; color: #FFD43B; }
+    .mdrop .mdt small { display: flex; align-items: center; gap: 4px; margin-top: 5px; font-size: 12px; font-weight: 700; white-space: nowrap; } .mdrop .mdt i { font-style: normal; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 99px; background: #fff; color: #5a14d6; } .mdrop .mdt i.e { color: #e0002f; margin-right: 2px; }
+    .mdrop em { flex: none; display: grid; place-content: center; width: 54px; height: 54px; border-radius: 50%; background: #FFD43B; color: #3b1a80; font-style: normal; font-size: 16px; font-weight: 900; line-height: 1.05; text-align: center; transform: rotate(-8deg); } .mdrop em small { font-size: 10px; font-weight: 800; }
     .menubar a[href="#ytSec"], .menubar a[href="#catSec"] { display: none !important; }
   }  .bridge, .m-only { display: none; }
   /* ===== 휴대폰 첫 화면: 영상 → (연결 띠) → TOP 핫딜 → 핫딜 목록 ===== */
@@ -614,7 +617,7 @@
   <div class="pcslogan"><b>쿠팡 · 알리 · 11번가 · 토스쇼핑</b> 최저가 핫딜을 한곳에서</div>
   <nav class="menubar" aria-label="메인 메뉴"><div class="wrap">
     <!-- 휴대폰 전용: 핫딜장인의 대표 메뉴라 맨 위에 한 줄로 크게 둡니다 (PC는 바로가기 줄에 있음) -->
-    <button type="button" class="mx mdrop" id="mDrop" data-go="drop" hidden><i class="mdi">📉</i><span class="mdt"><b>어제보다 싸진 상품</b><small>쿠팡·11번가 가격을 매일 비교해요</small></span><em id="mDropN"></em></button>
+    <button type="button" class="mx mdrop" id="mDrop" data-go="drop" hidden><svg class="mtag" viewBox="0 0 64 60" aria-hidden="true"><g transform="rotate(-10 32 30)"><path d="M17 9h40a5 5 0 0 1 5 5v32a5 5 0 0 1-5 5H17L3 34a6 6 0 0 1 0-8z" fill="#e0002f" stroke="#fff" stroke-width="2.5"/><circle cx="12" cy="30" r="3.6" fill="#fff"/><text x="39" y="27" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">최대</text><text id="mDropP" x="39" y="44" text-anchor="middle" font-size="18" font-weight="900" fill="#FFD43B"></text></g></svg><span class="mdt"><b>어제보다 <u>싸진 상품</u></b><small><i>쿠팡</i><i class="e">11번가</i>매일 가격 비교</small></span><em><small>오늘</small><span id="mDropN"></span></em></button>
     <button type="button" data-go="all" style="--bc:#ffe066"><i class="mi" style="--c:#ffe066">🔥</i><span>핫딜보기</span></button>
     <button type="button" data-go="coupang" style="--bc:#ffc9c9"><i class="mi" style="--c:#ffc9c9">🚀</i><span>쿠팡 특가</span></button>
     <button type="button" data-go="ali" style="--bc:#ffd8a8"><i class="mi" style="--c:#ffd8a8">🌏</i><span>알리 특가</span></button>
@@ -1638,7 +1641,7 @@
   function render() {
     if (st.updated) $('status').textContent = '업데이트 ' + ago(st.updated);
     renderQuick(); renderBanner(); renderTop(); renderPics(); renderTabs(); renderMain(); renderSide(); renderYt(); renderLower(); renderDest(); renderTicker();
-    $('mDrop').hidden = !st.drops.length; $('mDropN').textContent = st.drops.length + '개 ›';
+    $('mDrop').hidden = !st.drops.length; $('mDropN').textContent = st.drops.length + '개'; $('mDropP').textContent = Math.round(Math.max(0, ...st.drops.map((d) => +d.dropPct || 0))) + '%';
     document.querySelectorAll('.menubar [data-go]').forEach((b) => b.classList.toggle('on', b.dataset.go === st.filter));
   }
 
