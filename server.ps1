@@ -545,18 +545,33 @@ function Test-AliPopular($pr, [long]$MinSold) {
   return (-not $rate -or [double]$rate -ge 90)
 }
 
+# 디지털 → 생활 → 차량 → 취미 순으로 번갈아 놓습니다. 같은 종류의 두 번째 상품은 첫 번째 상품들이 다 나온 뒤에 놓습니다
+function Get-AliMixed($Items, $Types) {
+  $group = @{}; foreach ($t in $Types) { $group[$t.name] = $t.group }
+  $names = '디지털', '생활', '차량', '취미'
+  $first = @{}; $rows = @(foreach ($d in $Items) { $k = $d.extra.type; $again = [int][bool]$first[$k]; $first[$k] = $true; [pscustomobject]@{ d = $d; again = $again; g = $(if ($group[$k]) { $group[$k] } else { '생활' }) } })
+  $mixed = New-Object Collections.ArrayList
+  foreach ($round in 0, 1) {
+    $lists = @{}; foreach ($n in $names) { $lists[$n] = @($rows | Where-Object { $_.again -eq $round -and $_.g -eq $n }) }
+    for ($i = 0; $i -lt $rows.Count; $i++) { foreach ($n in $names) { if ($i -lt $lists[$n].Count) { $x = $lists[$n][$i].d; $x.extra.order = $mixed.Count; [void]$mixed.Add($x) } } }
+  }
+  return ,$mixed
+}
+
 function Get-AliDeals {
   $max = if ($Config.ali.maxItems) { [int]$Config.ali.maxItems } else { 60 }
   $minSold = if ($null -ne $Config.ali.minSold) { [long]$Config.ali.minSold } else { 300 }  # 최근 판매량이 이보다 적은 상품은 올리지 않습니다
   $types = @(Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'ali-types.json') | ConvertFrom-Json | ForEach-Object { $_ })
   $fun = @(Find-AliProducts '')                # 키나 권한 문제면 여기서 바로 오류가 납니다
   $refs = @(Get-AliRefs $types)
-  $plan = @($refs)                          # 오늘 쿠팡·11번가 핫딜에 같은 종류가 있는 것만 올립니다
+  # 오늘 쿠팡·11번가 핫딜에 같은 종류가 있는 것 + 한국에서 늘 인기인 종류(always)를 올립니다
+  $refNames = @($refs | ForEach-Object { $_.type.name })
+  $plan = @($refs) + @($types | Where-Object { $_.always -and $_.name -notin $refNames } | ForEach-Object { [pscustomobject]@{ type = $_; ord = 9999; ref = $null } })
   $out = New-Object Collections.ArrayList; $seen = @{}; $fails = 0
   $clock = [Diagnostics.Stopwatch]::StartNew()
   foreach ($q in $plan) {
     if ($out.Count -ge $max -or $clock.Elapsed.TotalSeconds -gt 150 -or $fails -ge 5) { break }
-    $t = $q.type; $want = if ($q.ref -and $out.Count -lt 20) { 2 } else { 1 }  # 순위가 높은 종류는 2개씩, 나머지는 1개씩
+    $t = $q.type; $want = if ($q.ref -and $out.Count -lt 20) { 2 } else { 1 }  # 순위가 높은 종류는 2개까지. 두 번째 상품은 목록 뒤쪽에 놓습니다
     $re = if ($t.ali) { $t.ali } else { $t.match }
     try { $found = @(Find-AliProducts $t.q) } catch { $fails++; Write-Log "알리 '$($t.name)' 검색 실패: $($_.Exception.Message)"; continue }
     $got = 0
@@ -565,6 +580,7 @@ function Get-AliDeals {
       $title = "$($pr.product_title)"; $price = Get-AliPrice $pr
       if ($seen["$($pr.product_id)"] -or (Get-AliPct $pr) -lt 5 -or $price -lt [long]$t.min) { continue }
       if ($title -notmatch $re -or ($t.not -and $title -match $t.not)) { continue }
+      if ($t.aliNot -and $title -match $t.aliNot) { continue }
       if (-not (Test-AliPopular $pr $minSold)) { continue }
       $seen["$($pr.product_id)"] = $true; $got++
       [void]$out.Add((New-AliDeal $pr $q.ref $t.name $out.Count))
@@ -572,6 +588,7 @@ function Get-AliDeals {
     Start-Sleep -Milliseconds 200
   }
   $matched = $out.Count
+  $out = Get-AliMixed $out $types
   # 매칭이 거의 안 되면 빈 화면이 되지 않게 전체 인기 상품으로 채웁니다
   $fill = if ($matched -lt 10) { $max } else { $matched }
   foreach ($pr in $fun) {

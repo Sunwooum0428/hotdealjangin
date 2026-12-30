@@ -1283,7 +1283,7 @@
       }
       if (st.filter === 'ali') {
         list.sort(aliOrder); // 쿠팡·11번가 순위 순서
-        if (list.some(aliRef)) html += '<p class="gmnote">💡 쿠팡 베스트 순위와 11번가 추천에 있는 상품과 <b>비슷한 종류</b>를 알리에서 찾아 순위대로 보여드려요. 같은 상품은 아니니 사양과 배송비를 꼭 확인하세요. 제휴 링크라 구매하면 핫딜장인이 수수료를 받습니다.</p>';
+        if (list.some(aliRef)) html += '<p class="gmnote">💡 쿠팡 베스트 순위와 11번가 추천에 있는 상품과 <b>비슷한 종류</b>와 요즘 인기 있는 상품을 알리에서 찾아 골고루 보여드려요. 같은 상품은 아니니 사양과 배송비를 꼭 확인하세요. 제휴 링크라 구매하면 핫딜장인이 수수료를 받습니다.</p>';
       }
       list = sortByPrice(list);
       if (st.filter === 'all' && st.sort === 'new') list = mixFeeds(list);
