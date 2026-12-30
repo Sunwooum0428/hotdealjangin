@@ -868,23 +868,53 @@
     return out.join(' ');
   };
   const gmUrl = (t) => { const u = 'https://www.gmarket.co.kr/n/search?keyword=' + encodeURIComponent(t); return GM_AFF ? lpGo('gmarket', u) : u; };
-  // 직접 넣은 지마켓 상품 주소 (links.txt: "글번호 | 상품주소 | 판매자"). 상품번호만 꺼내 깨끗한 주소로 만듭니다
+  // 직접 넣은 지마켓·11번가 상품 주소 (links.txt: "글번호 | 상품주소 | 판매자"). 상품번호만 꺼내 깨끗한 주소로 만듭니다
   let gmLinks = {};
+  const linkKey = (s) => String(s).replace(/[\s,]/g, '').toLowerCase();
   const parseLinks = (t) => {
     const out = {};
     String(t || '').split(/\r?\n/).forEach((line) => {
       if (/^\s*(#|$)/.test(line)) return;
       const [a, b, c] = line.split('|').map((x) => x.trim());
-      const no = (a.match(/(?:no=)?(\d{4,})\D*$/) || [])[1];
+      // 글번호 대신 "제목 가격원"으로도 적을 수 있습니다. 제목과 가격이 둘 다 같은 글에만 연결됩니다
+      const no = /\d원$/.test(a) ? linkKey(a) : (a.match(/(?:no=)?(\d{4,})\D*$/) || [])[1];
       let h = ''; try { h = new URL(b).hostname; } catch (e) {}
       const g = /(^|\.)gmarket\.co\.kr$/.test(h) && (b.match(/(?:goodscode=|\/item\/|\/n\/product\/)(\d{6,})/i) || [])[1];
-      if (no && g) out[no] = { u: 'https://item.gmarket.co.kr/Item?goodscode=' + g, seller: c || '' };
+      const e = /(^|\.)11st\.co\.kr$/.test(h) && (b.match(/\/products\/(?:[a-z]+\/)?(\d{6,})/i) || [])[1];
+      if (no && g) out[no] = { m: 'gmarket', u: 'https://item.gmarket.co.kr/Item?goodscode=' + g, seller: c || '' };
+      else if (no && e) out[no] = { m: '11st', u: 'https://www.11st.co.kr/products/' + e, seller: c || '' };
     });
     return out;
   };
   async function loadLinks() { try { const r = await fetch('links.txt?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) gmLinks = parseLinks(await r.text()); } catch (e) {} }
-  const gmLink = (d) => (d && gmLinks[String(d.id || '').split(':').pop()]) || null;
-  const gmGo = (u) => GM_AFF ? lpGo('gmarket', u) : u;
+  const mallLink = (d, m) => { const l = d && (gmLinks[String(d.id || '').split(':').pop()] || (!isApi(d) && d.price && gmLinks[linkKey(dealName(d) + d.price + '원')])); return l && l.m === m ? l : autoLink(d, m); };
+  // 링크프라이스가 준 11번가·지마켓 상품(이미 제휴 링크) 중에 커뮤니티 글과 같은 상품이 있으면 자동으로 연결합니다.
+  // 용량·개수가 모두 같고, 이름이 70% 이상 겹치고, 가격이 글보다 5% 넘게 비싸지 않을 때만 같은 상품으로 봅니다. 애매하면 검색으로 보냅니다
+  let autoFor = null, autoMemo = new Map();
+  const autoLink = (d, m) => {
+    if (!d || isApi(d) || !d.price || !(m === '11st' ? is11(d) : isGm(d))) return null;
+    if (autoFor !== st.deals) { autoFor = st.deals; autoMemo = new Map(); }
+    const key = m + '|' + d.id;
+    if (autoMemo.has(key)) return autoMemo.get(key);
+    const words = gmName(d).toLowerCase().split(/\s+/).filter((w) => w.length > 1), nums = words.filter((w) => /\d/.test(w)), names = words.filter((w) => !/\d/.test(w));
+    let best = null, top = 0;
+    if (names.length && nums.length) for (const p of st.deals) {
+      if (m === '11st' ? !(p.source === 'linkprice' && is11(p)) : p.source !== 'gmarket') continue;
+      if (!p.price || !p.url || p.price > d.price * 1.05 || p.price < d.price * 0.8) continue;
+      const n = String(p.title || '').toLowerCase().replace(/[\s,]/g, '');
+      if (!nums.every((w) => { const i = n.indexOf(w); return i >= 0 && !/\d/.test(n[i - 1] || ''); })) continue;
+      const score = names.filter((w) => n.includes(w)).length / names.length;
+      if (names.length < 2 && (score < 1 || p.price !== d.price)) continue; // 이름이 한 낱말뿐이면 가격까지 똑같아야 같은 상품으로 봅니다
+      if (score >= 0.7 && score > top) { top = score; best = { m, u: safeUrl(p.url), seller: '' }; }
+    }
+    autoMemo.set(key, best);
+    return best;
+  };
+  // 쇼핑몰 주소는 링크프라이스를 거치게 하고, 이미 제휴 링크면 그대로 씁니다
+  const affGo = (m, u) => /^https?:\/\/([a-z0-9-]+\.)*(?:11st|gmarket)\.co\.kr\//i.test(u) ? lpGo(m, u) : u;
+  const gmLink = (d) => mallLink(d, 'gmarket');
+  const stLink = (d) => mallLink(d, '11st');
+  const gmGo = (u) => GM_AFF ? affGo('gmarket', u) : u;
   const gmBtn = (d, cls) => isGm(d) && gmName(d) ? `<span class="${cls} gm" role="link" tabindex="0" data-gm="${esc(gmName(d))}"${gmLink(d) ? ` data-gmu="${esc(gmLink(d).u)}"` : ` data-gmo="${esc(safeUrl(d.url))}"`}>🛍️ ${gmLink(d) ? '지마켓에서 사기' : '지마켓 구매 링크'}</span>` : '';
   const nvBtn = (d, cls) => isNv(d) && cpName(d.title) ? `<span class="${cls} nv" role="link" tabindex="0" data-nv="${esc(gmName(d))}">💚 네이버에서 찾기</span>` : '';
   const is11 = (d) => /11번가|11st/i.test((d.shop || '') + ' ' + String(d.title || '').slice(0, 10));
@@ -911,7 +941,7 @@
     return s.length > 1 ? { name: s, price, ship } : { name: t, price: d.price, ship: '' };
   };
   const dealName = (d) => splitTitle(d).name;
-  const lpBtn = (d, cls) => !['coupang', 'linkprice', 'ali', 'gmarket'].includes(d.source) && is11(d) && lpKw(d.title) ? `<span class="${cls} lp" role="link" tabindex="0" data-lp="${esc(gmName(d))}">🏷️ 11번가에서 찾기</span>` : '';
+  const lpBtn = (d, cls) => !['coupang', 'linkprice', 'ali', 'gmarket'].includes(d.source) && is11(d) && lpKw(d.title) ? `<span class="${cls} lp" role="link" tabindex="0" data-lp="${esc(gmName(d))}"${stLink(d) ? ` data-lpu="${esc(stLink(d).u)}"` : ''}>🏷️ 11번가에서 ${stLink(d) ? '사기' : '찾기'}</span>` : '';
   // 사진이 없는 상품은 종류에 맞는 그림으로 보여 줍니다 (실제 상품 사진이 아님). 위에서부터 먼저 맞는 것을 씁니다
   const PICS = [
     [/강아지|고양이|애견|사료|반려동물|펫(?!\s|$|\d)/, '🐾', '#ffe8cc'], [/기저귀|하기스|분유|아기|유아/, '🍼', '#ffe3ec'],
@@ -1077,7 +1107,7 @@
   // 전체 목록 순서: 우리가 미는 네 쇼핑몰(쿠팡·11번가·알리·토스)이 먼저입니다.
   // 최근 이틀 안에 뜬 네 쇼핑몰 핫딜과 제휴 특가를 하나씩 번갈아 보여 주고, 나머지 쇼핑몰 핫딜은 그 뒤에 5개마다 제휴 특가 1개를 끼워 넣습니다
   const MIX_EVERY = 3;
-  const isMain4 = (d) => d.source === 'coupang' || isToss(d) || is11(d) || /^(?:쿠팡|알리(?:익스프레스)?)$/.test(d.shop || '');
+  const isMain4 = (d) => d.source === 'coupang' || isToss(d) || is11(d) || /^(?:쿠팡(?:\s*와우)?|알리(?:익스프레스)?)$/.test(d.shop || '');
   // 네 쇼핑몰이 아닌 커뮤니티 핫딜: 출처를 알리고 원문에서 사도록 보냅니다
   const toOrigin = (d) => !isApi(d) && !isMain4(d) && !isGm(d) && !isTravel(d);
   const orgText = (d) => `<span class="orgt" role="link" tabindex="0" data-org="${esc(safeUrl(d.url))}">${esc(srcName(d.source))} 원문 ›</span>`;
@@ -1715,7 +1745,7 @@
     if (isToss(d)) out.push(['💙 토스쇼핑', '선착순 특가 보기 (토스 앱에서 열려요)', TOSS_LINK, !out.length]);
     if (!isApi(d) && isGm(d) && gmName(d)) out.push(['🛍️ 지마켓', gmLink(d) ? (gmLink(d).seller ? gmLink(d).seller + ' · ' : '') + '이 상품으로 바로 가기' : '구매 링크는 ' + srcName(d.source) + ' 글에 있어요', gmLink(d) ? gmGo(gmLink(d).u) : safeUrl(d.url), !out.length]);
     const st11 = d.source !== 'linkprice' && is11(d) && !!k;
-    if (st11) out.push(['🏷️ 11번가', `"${gmName(d)}" 검색`, lpLink(gmName(d)), !out.length]);
+    if (st11) { const l = stLink(d); out.push(['🏷️ 11번가', l ? (l.seller ? l.seller + ' · ' : '') + '이 상품으로 바로 가기' : `"${gmName(d)}" 검색`, l ? affGo('11st', l.u) : lpLink(gmName(d)), !out.length]); }
     if (CP_LINK && d.source !== 'coupang') out.push(['🚀 쿠팡', d.cpd ? '이 상품 페이지로 바로 가기' : `"${gmName(d)}" 검색`, cpUrl(d), !out.length]);
     if (d.source !== 'linkprice' && !st11) out.push(['🏷️ 11번가', `"${gmName(d)}" 최저가 검색`, lpLink(gmName(d)), false]);
     if (d.source !== 'ali') out.push(['🌏 알리익스프레스', `"${k}" 검색`, 'https://ko.aliexpress.com/w/wholesale-' + encodeURIComponent(k) + '.html', false]);
@@ -1736,7 +1766,7 @@
       <div class="jhn-dv"><span class="jhn-pill"><b>광고</b>본 사이트는 제휴마케팅을 통해 일정액의 수수료를 지급받습니다</span></div>
       <div class="dvhero"><div class="dvimg" style="background:${color}">${isApi(d) ? img(d.thumb) || esc(srcName(d.source).slice(0, 2)) : picBox(d) + img(d.thumb)}</div>
         <div><h3>${esc(dealName(d))}</h3><span class="dvshop" style="background:${color}">${esc(d.shop || srcName(d.source))}</span>
-          <div class="dvmeta">${isApi(d) ? esc(srcName(d.source)) + ' · ' : ''}${ago(d.postedAt)}${(d.extra || {}).hits != null ? ` · 👀 ${d.extra.hits.toLocaleString()}` : ''}</div>
+          <div class="dvmeta">${isApi(d) ? esc(srcName(d.source)) + ' · ' : ''}${ago(d.postedAt)}${(d.extra || {}).hits != null ? ` · 👀 ${d.extra.hits.toLocaleString()}` : ''}${stLink(d) && !isApi(d) ? ` · <a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer" style="color:inherit">${esc(srcName(d.source))} 원문 ›</a>` : ''}</div>
           <div class="dvprice">${s.pct ? `<em>${s.pct}%↓</em>` : ''}${d.price ? won(d.price) + (splitTitle(d).ship ? ` <small>(${esc(splitTitle(d).ship)})</small>` : '') : `${splitTitle(d).ship ? `<small>(${esc(splitTitle(d).ship)})</small> ` : ''}<small>가격은 판매 페이지에서 확인</small>`}</div></div></div>
       <div class="dvscore"><div class="h">🔥 핫딜점수 <span>${s.score}점</span><small>${verdict}</small></div>
         ${s.parts.map((p) => `<div class="bar"><span>${p[0]}</span><i><b style="width:${Math.round(p[1] / p[2] * 100)}%"></b></i><em>${p[1]}/${p[2]}</em></div>`).join('')}
@@ -1745,7 +1775,7 @@
         <a class="dvmall" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span>${esc(d.shop || '판매 페이지')}<small>구매 링크는 ${esc(srcName(d.source))} 글에 있어요</small></span><b class="main">구매 링크 ›</b></a></div>` : ''}
       <div class="dvsec"><h4>${org ? '🔍 비슷한 상품 찾기' : '🛒 쇼핑몰에서 사기'}</h4>
         ${(org ? buyBtns(d).filter((m) => /쿠팡|11번가/.test(m[0])).map((m) => [m[0], m[1], m[2], false]) : buyBtns(d)).map((m) => `<a class="dvmall" href="${esc(m[2])}" target="_blank" rel="noopener sponsored"><span>${m[0]}<small>${esc(m[1])}</small></span><b class="${m[3] ? 'main' : ''}">${/글에 있어요$/.test(m[1]) ? '구매 링크' : org || /검색$/.test(m[1]) ? '찾아보기' : '구매하기'} ›</b></a>`).join('')}
-        ${!isApi(d) && !org && !isGm(d) ? `<a class="dvmall" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span>📄 이 가격에 파는 판매자<small>구매 링크는 ${esc(srcName(d.source))} 글에 있어요</small></span><b>구매 링크 ›</b></a>` : ''}</div>
+        ${!isApi(d) && !org && !isGm(d) && !stLink(d) ? `<a class="dvmall" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span>📄 이 가격에 파는 판매자<small>구매 링크는 ${esc(srcName(d.source))} 글에 있어요</small></span><b>구매 링크 ›</b></a>` : ''}</div>
       <div class="dvcta"><button type="button" data-wish="${esc(d.id)}" aria-label="찜">${w ? '💜' : '🤍'}</button>
         <a href="${esc(safeUrl(ext && !org && main ? main[2] : d.url))}" target="_blank" rel="noopener noreferrer${org ? '' : ' sponsored'}">${org ? '구매 링크 보기 ›' : ext && main ? esc(main[0]) + (/검색$/.test(main[1]) ? '에서 찾아보기 ›' : isGm(d) ? (gmLink(d) ? '에서 구매하기 ›' : ' 구매 링크 보기 ›') : '에서 보기 ›') : '상품 보러 가기 ›'}</a></div>`;
     $('dv').dataset.id = d.id;
@@ -1805,7 +1835,7 @@
     const nvb = e.target.closest('[data-nv]');
     if (nvb) { e.preventDefault(); e.stopPropagation(); trackEv('shop_click', { shop: 'naver', ...dealInfo(nvb) }); window.open(nvUrl(nvb.dataset.nv), '_blank', 'noopener'); return; }
     const lpb = e.target.closest('[data-lp]');
-    if (lpb) { e.preventDefault(); e.stopPropagation(); trackEv('affiliate_click', { shop: '11st', ...dealInfo(lpb) }); window.open(lpLink(lpb.dataset.lp), '_blank', 'noopener'); return; }
+    if (lpb) { e.preventDefault(); e.stopPropagation(); trackEv('affiliate_click', { shop: '11st', ...dealInfo(lpb) }); window.open(lpb.dataset.lpu ? affGo('11st', lpb.dataset.lpu) : lpLink(lpb.dataset.lp), '_blank', 'noopener'); return; }
     if (e.target.closest('[data-dvclose]') || e.target.id === 'dv') { closeDetail(); return; }
     const wb = e.target.closest('[data-wish]'); if (wb) { const d = st.deals.find((x) => x.id === wb.dataset.wish) || wishes().find((x) => x.id === wb.dataset.wish); if (d) { toggleWish(d); openDetail(d.id, true); } return; }
     const wd = e.target.closest('[data-wdel]'); if (wd) { toggleWish({ id: wd.dataset.wdel }); openWish(); return; }

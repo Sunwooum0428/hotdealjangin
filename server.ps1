@@ -36,7 +36,7 @@ if ($env:NAVER_CLIENT_ID)     { $Config.naver.clientId = $env:NAVER_CLIENT_ID }
 if ($env:NAVER_CLIENT_SECRET) { $Config.naver.clientSecret = $env:NAVER_CLIENT_SECRET }
 if (-not $Config.elevenst) { $Config | Add-Member -NotePropertyName elevenst -NotePropertyValue ([pscustomobject]@{ apiKey = '' }) }
 if ($env:ELEVENST_API_KEY)    { $Config.elevenst.apiKey = $env:ELEVENST_API_KEY }
-if (-not $Config.ali) { $Config | Add-Member -NotePropertyName ali -NotePropertyValue ([pscustomobject]@{ appKey = ''; appSecret = ''; trackingId = ''; maxItems = 70 }) }
+if (-not $Config.ali) { $Config | Add-Member -NotePropertyName ali -NotePropertyValue ([pscustomobject]@{ appKey = ''; appSecret = ''; trackingId = ''; maxItems = 90; minSold = 300 }) }
 if ($env:ALI_APP_KEY)     { $Config.ali.appKey = $env:ALI_APP_KEY }
 if ($env:ALI_APP_SECRET)  { $Config.ali.appSecret = $env:ALI_APP_SECRET }
 if ($env:ALI_TRACKING_ID) { $Config.ali.trackingId = $env:ALI_TRACKING_ID }
@@ -538,19 +538,25 @@ function New-AliDeal($pr, $Ref, [string]$Type, [int]$Order) {
 function Get-AliPrice($pr) { [long][Math]::Round([double]('0' + ("$($pr.target_sale_price)" -replace '[^\d.]', ''))) }
 function Get-AliPct($pr) { [int]('0' + ("$($pr.discount)" -replace '\D', '')) }
 
+# 잘 팔리는 상품인지: 최근 판매량이 기준 이상이고, 좋은 평가 비율이 있으면 90% 이상
+function Test-AliPopular($pr, [long]$MinSold) {
+  if ([long]("0" + ("$($pr.lastest_volume)" -replace "\D", "")) -lt $MinSold) { return $false }
+  $rate = "$($pr.evaluate_rate)" -replace "[^\d.]", ""
+  return (-not $rate -or [double]$rate -ge 90)
+}
+
 function Get-AliDeals {
   $max = if ($Config.ali.maxItems) { [int]$Config.ali.maxItems } else { 60 }
-  $funMax = 8                                  # 끝에 붙이는 '구경하는 재미' 상품 수 (전체 판매량순)
+  $minSold = if ($null -ne $Config.ali.minSold) { [long]$Config.ali.minSold } else { 300 }  # 최근 판매량이 이보다 적은 상품은 올리지 않습니다
   $types = @(Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'ali-types.json') | ConvertFrom-Json | ForEach-Object { $_ })
   $fun = @(Find-AliProducts '')                # 키나 권한 문제면 여기서 바로 오류가 납니다
   $refs = @(Get-AliRefs $types)
-  $refNames = @($refs | ForEach-Object { $_.type.name })
-  $plan = @($refs) + @($types | Where-Object { $_.name -notin $refNames } | ForEach-Object { [pscustomobject]@{ type = $_; ord = 9999; ref = $null } })
+  $plan = @($refs)                          # 오늘 쿠팡·11번가 핫딜에 같은 종류가 있는 것만 올립니다
   $out = New-Object Collections.ArrayList; $seen = @{}; $fails = 0
   $clock = [Diagnostics.Stopwatch]::StartNew()
   foreach ($q in $plan) {
-    if ($out.Count -ge ($max - $funMax) -or $clock.Elapsed.TotalSeconds -gt 150 -or $fails -ge 5) { break }
-    $t = $q.type; $want = if ($q.ref -and $out.Count -lt 30) { 2 } else { 1 }  # 순위가 높은 종류는 2개씩, 나머지는 1개씩
+    if ($out.Count -ge $max -or $clock.Elapsed.TotalSeconds -gt 150 -or $fails -ge 5) { break }
+    $t = $q.type; $want = if ($q.ref -and $out.Count -lt 20) { 2 } else { 1 }  # 순위가 높은 종류는 2개씩, 나머지는 1개씩
     $re = if ($t.ali) { $t.ali } else { $t.match }
     try { $found = @(Find-AliProducts $t.q) } catch { $fails++; Write-Log "알리 '$($t.name)' 검색 실패: $($_.Exception.Message)"; continue }
     $got = 0
@@ -559,6 +565,7 @@ function Get-AliDeals {
       $title = "$($pr.product_title)"; $price = Get-AliPrice $pr
       if ($seen["$($pr.product_id)"] -or (Get-AliPct $pr) -lt 5 -or $price -lt [long]$t.min) { continue }
       if ($title -notmatch $re -or ($t.not -and $title -match $t.not)) { continue }
+      if (-not (Test-AliPopular $pr $minSold)) { continue }
       $seen["$($pr.product_id)"] = $true; $got++
       [void]$out.Add((New-AliDeal $pr $q.ref $t.name $out.Count))
     }
@@ -566,7 +573,7 @@ function Get-AliDeals {
   }
   $matched = $out.Count
   # 매칭이 거의 안 되면 빈 화면이 되지 않게 전체 인기 상품으로 채웁니다
-  $fill = if ($matched -lt 10) { $max } else { $matched + $funMax }
+  $fill = if ($matched -lt 10) { $max } else { $matched }
   foreach ($pr in $fun) {
     if ($out.Count -ge $fill) { break }
     if ($seen["$($pr.product_id)"] -or (Get-AliPct $pr) -lt 5) { continue }

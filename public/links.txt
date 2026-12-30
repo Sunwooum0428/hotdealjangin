@@ -1,6 +1,8 @@
-# 지마켓 상품으로 바로 보내는 주소 목록
-# 한 줄에 하나씩: 글번호 | 지마켓 상품 주소 | 판매자 이름(없어도 됨)
+# 지마켓·11번가 상품으로 바로 보내는 주소 목록
+# 한 줄에 하나씩: 글번호 | 지마켓이나 11번가 상품 주소 | 판매자 이름(없어도 됨)
 # 예) 757177 | https://item.gmarket.co.kr/Item?goodscode=상품번호 | 유가네농수산
+# 글번호를 모르면 사이트에 보이는 제목과 가격을 적어도 됨: 제목 가격원 | 상품 주소
+26년산 진품 경기미 상등급 10kg 24,800원 | https://www.11st.co.kr/products/9855730253
 757177 | https://item.gmarket.co.kr/Item?goodscode=4566600754 | 유가네농수산
 757174 | https://item.gmarket.co.kr/Item?goodscode=4888275271
 757170 | https://item.gmarket.co.kr/Item?goodscode=4932304850
