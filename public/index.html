@@ -126,15 +126,16 @@
 
   .seolist { font-size: 14px; } .seolist h2 { font-size: 16px; }
   /* PC 전용: 어제보다 싸진 상품 배너 (휴대폰은 .mdrop 버튼) */
-  .pcdrop { display: flex; align-items: center; gap: 20px; margin-top: 16px; padding: 14px 20px; border-radius: 20px; border: 3px solid #FFD43B; background: repeating-linear-gradient(135deg, #7B2FF7 0 22px, #7127e8 22px 44px); box-shadow: 0 6px 20px rgba(123,47,247,.32); color: #fff; }
+  .pcdrop { display: flex; align-items: center; gap: 20px; margin-top: 16px; padding: 6px 20px; border-radius: 20px; border: 3px solid #FFD43B; background: repeating-linear-gradient(135deg, #7B2FF7 0 22px, #7127e8 22px 44px); box-shadow: 0 6px 20px rgba(123,47,247,.32); color: #fff; }
   .pcdrop[hidden] { display: none; }
   .pcdrop .pcl { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-  .pcdrop .mtag { width: 96px; height: 90px; flex: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); transition: transform .15s; } .pcdrop .pcl:hover .mtag { transform: rotate(-6deg) scale(1.05); }
+  .pcdrop .mtag { width: 90px; height: 84px; flex: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); transition: transform .15s; } .pcdrop .pcl:hover .mtag { transform: rotate(-6deg) scale(1.05); }
   .pcdrop b.pt { display: block; font-size: 54px; font-weight: 900; letter-spacing: -2.5px; line-height: 1.15; white-space: nowrap; text-shadow: 0 2px 4px rgba(0,0,0,.25); } .pcdrop b.pt u { text-decoration: none; color: #FFD43B; }
-  .pcdrop .ps { display: flex; align-items: center; gap: 6px; margin-top: 7px; font-size: 16px; font-weight: 700; white-space: nowrap; } .pcdrop .ps i { font-style: normal; font-size: 14px; font-weight: 800; padding: 1px 10px; border-radius: 99px; background: #fff; color: #5a14d6; } .pcdrop .ps i.e { color: #e0002f; } .pcdrop .ps em { font-style: normal; margin-left: 4px; padding: 2px 12px; border-radius: 99px; background: #FFD43B; color: #3b1a80; font-weight: 900; }
+  .pcdrop .ps { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 16px; font-weight: 700; white-space: nowrap; } .pcdrop .ps i { font-style: normal; font-size: 14px; font-weight: 800; padding: 1px 10px; border-radius: 99px; background: #fff; color: #5a14d6; } .pcdrop .ps i.e { color: #e0002f; } .pcdrop .ps em { font-style: normal; margin-left: 4px; padding: 2px 12px; border-radius: 99px; background: #FFD43B; color: #3b1a80; font-weight: 900; }
   .pcdrop .pcr { display: flex; gap: 10px; flex: none; }
-  .pcdrop .pcr a { position: relative; width: 94px; box-sizing: border-box; padding: 6px 6px 7px; border-radius: 14px; background: #fff; color: #222; text-align: center; text-decoration: none; transition: transform .15s; } .pcdrop .pcr a:hover { transform: translateY(-3px); }
-  .pcdrop .pcr img { display: block; width: 82px; height: 74px; object-fit: contain; } .pcdrop .pcr .bd { position: absolute; left: -5px; top: -7px; padding: 2px 8px; border-radius: 9px; background: #e0002f; color: #fff; font-size: 14px; font-weight: 900; } .pcdrop .pcr .pw { margin-top: 4px; font-size: 15px; font-weight: 900; }
+  .pcdrop .pcr a { position: relative; width: 94px; box-sizing: border-box; padding: 4px 6px; border-radius: 14px; background: #fff; color: #222; text-align: center; text-decoration: none; transition: transform .15s; } .pcdrop .pcr a:hover { transform: translateY(-3px); }
+  .pcdrop .pcr img { display: block; width: 82px; height: 60px; object-fit: contain; } .pcdrop .pcr .bd { position: absolute; left: -5px; top: -3px; padding: 2px 8px; border-radius: 9px; background: #e0002f; color: #fff; font-size: 14px; font-weight: 900; } .pcdrop .pcr .pw { margin-top: 4px; font-size: 15px; font-weight: 900; }
+  @media (min-width: 1170px) { .pcdrop { margin-left: -16px; margin-right: -16px; } } /* 아래 두 칸의 양쪽 끝에 맞춤 */
   @media (max-width: 1180px) { .pcdrop .pcr a:nth-child(n+5) { display: none; } } @media (max-width: 1040px) { .pcdrop .pcr a:nth-child(n+4) { display: none; } }
   .links { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 22px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
   .lg { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
