@@ -179,10 +179,11 @@
   /* PC·태블릿(600px 이상): 목록 탭 6개가 패널 폭 안에 다 보이게 (넘치면 다음 줄로). 휴대폰은 그림을 빼고 글자를 줄여 다 보이게 */
   @media (min-width: 600px) {
     .tabs { flex-wrap: wrap; overflow-x: visible; gap: 0; padding-left: 6px; padding-right: 6px; }
-    .tab { font-size: 13.5px; padding: 12px 6px 10px; letter-spacing: -0.2px; }
+    .tab { font-size: 13.5px; padding: 12px 4px 10px; letter-spacing: -0.4px; }
     .tab small { font-size: 11px; margin-left: 2px; }
   }
   .tab .te { font-style: normal; }
+  @media (min-width: 901px) and (max-width: 1100px) { .tab .te { display: none; } }
   @media (max-width: 599px) {
     .tabs { flex-wrap: wrap; overflow-x: visible; gap: 0; padding-left: 6px; padding-right: 6px; }
     .tab { flex: 1 1 auto; font-size: 14px; padding: 13px 4px 11px; letter-spacing: -0.3px; white-space: nowrap; }
@@ -414,7 +415,7 @@
   .ytar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .5; transition: opacity .15s; }
   .ytar:hover img { opacity: .8; }
   .ytar svg { position: relative; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 3px rgba(0,0,0,.7)); }
-  .ytgrid.vert .sh { display: none; }
+  .ytgrid.vert .sh, .side .ytgrid.vert .lk { display: none; }
   .ytcnt { margin: 8px 0 0; text-align: center; font-size: 13px; color: var(--muted); } .ytcnt b { color: var(--accent); }
   .ytlh { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 15px; font-weight: 800; }
   .ytlh[hidden] { display: none; }
@@ -1128,7 +1129,7 @@
     const kwCount = st.deals.filter(kwHit).length + st.drops.filter(kwHit).length;
     const cnt = (id) => st.deals.filter((d) => d.source === id).length;
     const tabs = [['all', '🛒 핫딜보기', st.deals.length], ['coupang', '🚀 쿠팡 특가', cnt('coupang')],
-      ...(st.drops.length ? [['drop', '📉 어제보다 싸진 상품', st.drops.length]] : []), ['ali', '🌏 알리 특가', cnt('ali')], ['linkprice', '🏷️ 11번가 특가', cnt('linkprice')]];
+      ...(st.drops.length ? [['drop', '📉 어제보다 싸진 상품', st.drops.length]] : []), ['ali', '🌏 알리 특가', cnt('ali')], ['linkprice', '🏷️ 11번가 특가', cnt('linkprice')], ['toss', '💙 토스 특가', st.deals.filter(isToss).length]];
     const active = ['coupang', 'ali', 'linkprice', 'drop', 'compare', 'trend', 'kw', 'toss', 'gmarket'].includes(st.filter) ? st.filter : 'all';
     $('tabs').innerHTML = tabs.map(([id, name, n]) =>
       `<button class="tab ${active === id ? 'on' : ''}" type="button" role="tab" data-go="${id}">${name.replace(/^(\S+) /, '<i class="te">$1 </i>')}${n ? `<small>${n}</small>` : ''}</button>`).join('');
