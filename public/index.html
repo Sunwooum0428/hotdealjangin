@@ -390,6 +390,34 @@
   .ytfind p { margin: 10px 0 8px; font-size: 13px; color: var(--muted); }
   .ytfind .goyt { display: block; margin-top: 10px; padding: 12px; border-radius: 12px; background: #e0002d; color: #fff; text-align: center; text-decoration: none; font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
   .ytplayer { margin-bottom: 14px; }
+  /* 차트 고르기: 네 개가 한 줄. 인기·아이돌은 얇은 보라 테두리 알약, 이슈는 주황, 구독자는 파랑 연한 색. 고른 것은 자기 색 그라데이션 */
+  #ytTabs { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; }
+  .ytb { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 38px; padding: 0 4px; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: -.3px; white-space: nowrap; cursor: pointer; transition: background .15s, color .15s; }
+  .ytb:nth-child(-n+2) { padding: 0 10px; border-color: rgba(123,47,247,.38); color: var(--accent); font-size: 14px; font-weight: 700; }
+  .ytb:nth-child(3) { background: rgba(247,103,7,.11); color: #c2410c; }
+  .ytb:nth-child(4) { background: rgba(28,126,214,.11); color: #1864ab; }
+  @media (prefers-color-scheme: dark) { .ytb:nth-child(3) { color: #ffa94d; } .ytb:nth-child(4) { color: #74c0fc; } }
+  .ytb svg { flex: none; width: 13px; height: 13px; fill: currentColor; }
+  .ytb:hover { filter: brightness(.96); }
+  .ytb.on:nth-child(n) { border-color: transparent; background: linear-gradient(100deg, #6a24e0, #a04bff) border-box; color: #fff; box-shadow: 0 4px 12px rgba(123,47,247,.28); }
+  .ytb.on:nth-child(3) { background: linear-gradient(100deg, #d9480f, #f76707) border-box; box-shadow: 0 4px 12px rgba(247,103,7,.28); }
+  .ytb.on:nth-child(4) { background: linear-gradient(100deg, #1864ab, #228be6) border-box; box-shadow: 0 4px 12px rgba(28,126,214,.28); }
+  @media (max-width: 350px) { #ytTabs { gap: 3px; } .ytb, .ytb:nth-child(-n+2) { padding: 0 5px; font-size: 12px; } .ytb svg { display: none; } }
+  #ytSec .ytfind input { height: 42px; border: 0; background: var(--bg); font-size: 16px; }
+  #ytSec .ytfind form button { height: 42px; background: var(--accent-soft); color: var(--accent); font-size: 14px; }
+  #ytSec .ytfind { margin-bottom: 10px; }
+  /* 앞뒤 영상이 양옆에 살짝 보이고, 누르면 넘어감. 재생 화면을 가리지 않게 바깥에 둡니다 */
+  .ytrow { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .ytrow .scr { flex: 1 1 0; min-width: 0; max-width: 320px; touch-action: pan-y; }
+  .ytar { position: relative; flex: 0 0 auto; width: 44px; align-self: stretch; margin: 24px 0; padding: 0; border: 0; overflow: hidden; background: #2b2836; color: #fff; display: grid; place-items: center; cursor: pointer; }
+  .ytar.pv { border-radius: 0 14px 14px 0; } .ytar.nx { border-radius: 14px 0 0 14px; }
+  .ytar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .5; transition: opacity .15s; }
+  .ytar:hover img { opacity: .8; }
+  .ytar svg { position: relative; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 3px rgba(0,0,0,.7)); }
+  .ytgrid.vert .sh { display: none; }
+  .ytcnt { margin: 8px 0 0; text-align: center; font-size: 13px; color: var(--muted); } .ytcnt b { color: var(--accent); }
+  .ytlh { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 15px; font-weight: 800; }
+  .ytlh[hidden] { display: none; }
   .ytp { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   .ytp .scr { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; cursor: pointer; }
   .ytp .scr img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .92; }
@@ -594,7 +622,6 @@
     #ytSec { order: 1; } #ytBridge { order: 2; } #topSec { order: 3; } #picSec, #mainPanel { order: 4; } #travelSec { order: 4; } .side > section:not(#ytSec) { order: 5; }
     #ytSec { padding: 14px 12px; }
     #ytSec .sec-h { margin-bottom: 8px; flex-wrap: wrap; } #ytSec .sec-h small { display: none; } #ytInfo { display: none; }
-    #ytTabs { margin-bottom: 10px !important; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     /* 대표 영상은 화면 가득, 설명은 제목만 짧게 */
     .ytplayer { margin-bottom: 10px; }
     .ytp { gap: 8px; }
@@ -604,13 +631,13 @@
     .ytp .nfo h3 { margin: 0; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .ytp .nfo > :not(.rkb):not(h3) { display: none; }
     /* 나머지 영상은 쇼츠처럼 세로 카드로 옆으로 넘기기 */
-    .ytgrid, .ytgrid.chs { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 34%; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 2px; }
+    .ytgrid, .ytgrid.chs { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 29%; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 2px; }
     .ytgrid::-webkit-scrollbar { display: none; }
     .ytgrid:not(.all) > :nth-child(n+7) { display: block; }
     .ytgrid > * { scroll-snap-align: start; }
     .ytgrid .vc .th { aspect-ratio: 9 / 14; border-radius: 12px; }
     .ytgrid .vc .t { font-size: 12px; -webkit-line-clamp: 2; }
-    .ytgrid .vc .m, .ytgrid .vc .s { display: none; }
+    .ytgrid .vc .m, .ytgrid .vc .s, .ytgrid .vc .lk { display: none; }
     .ytgrid.chs { grid-auto-columns: 40%; }
     .ytgrid.vert { grid-template-columns: none; }
     #ytMore { display: none !important; }
@@ -738,11 +765,12 @@
 
   <aside class="side">
     <section class="panel pad ytsec" id="ytSec">
-      <h2 class="sec-h">📺 <span class="m-only">핫딜장인 </span>유튜브 차트<small class="m-only">지금 뜨는 영상</small><span class="tnav"><span class="tpage" id="ytPage"></span><button type="button" data-ytstep="-1" aria-label="이전 차트">‹</button><button type="button" data-ytstep="1" aria-label="다음 차트">›</button></span></h2>
+      <h2 class="sec-h">📺 <span class="m-only">핫딜장인 </span>유튜브 차트<small class="m-only">지금 뜨는 영상</small></h2>
       <div class="hint" id="ytInfo" style="margin:-6px 0 10px"></div>
       <div class="ytfind"><form id="ytForm" role="search"><input id="ytQ" type="search" maxlength="60" placeholder="영상 검색 (예: 먹방, 아이브)" aria-label="유튜브 영상 검색" autocomplete="off"><button type="submit">검색</button></form><div id="ytMsg" hidden aria-live="polite"></div></div>
-      <div class="chips" id="ytTabs" style="margin-bottom:12px"></div>
+      <div id="ytTabs" role="group" aria-label="유튜브 차트 고르기"></div>
       <div class="ytplayer" id="ytPlayer"></div>
+      <div class="ytlh" id="ytLh"><span id="ytLhT"></span></div>
       <div class="ytgrid" id="ytList"></div>
       <button class="btn" id="ytMore" type="button">영상 더 보기</button>
     </section>
@@ -1539,7 +1567,8 @@
     const scr = st.ytPlay && id
       ? `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1" title="${esc(v.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`
       : `${img(poster)}<span class="play"></span>`;
-    box.innerHTML = `<div class="ytp ${VERT[mode] ? 'vert' : ''}"><div class="scr" ${st.ytPlay && id ? '' : 'data-ytplay="1" role="button" tabindex="0" aria-label="영상 재생"'}>${scr}</div>
+    const ar = (n, d, t) => { const o = list[(i + n + list.length) % list.length], oid = ytId(o); return `<button class="ytar ${n < 0 ? 'pv' : 'nx'}" type="button" data-ytstep="${n}" aria-label="${t}">${img(oid ? `https://i.ytimg.com/vi/${oid}/hqdefault.jpg` : o.thumb)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></button>`; };
+    box.innerHTML = `<div class="ytp ${VERT[mode] ? 'vert' : ''}"><div><div class="ytrow">${ar(-1, 'M15 5l-7 7 7 7', '이전 영상')}<div class="scr" ${st.ytPlay && id ? '' : 'data-ytplay="1" role="button" tabindex="0" aria-label="영상 재생"'}>${scr}</div>${ar(1, 'M9 5l7 7-7 7', '다음 영상')}</div><p class="ytcnt"><b>${i + 1}</b> / ${list.length}</p></div>
       <div class="nfo"><span class="rkb">${v._rk || i + 1}위</span><h3>${esc(v.title)}</h3>
         <p class="big">${views(v.views)}</p>
         ${RISE[mode] && v.perHour ? `<p>시간당 <b>${views(v.perHour)}</b></p>` : ''}
@@ -1610,22 +1639,32 @@
     renderYt();
   }
 
+  const YT_IC = { shorts: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>', idol: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>' };
+  let ytN = 0, ytShown = ''; // 지금 차트의 영상 수, 마지막으로 그린 차트
+  // 앞뒤 영상으로 넘기기. 보던 중이면 다음 영상도 바로 재생하고, 아래 목록도 그 자리로 따라감
+  function ytStep(n) {
+    if (!ytN) return;
+    st.ytSel = ((st.ytSel || 0) + n + ytN) % ytN; renderYt();
+    const list = $('ytList'), on = list.querySelector('.sel');
+    if (on && list.scrollWidth > list.clientWidth) list.scrollTo({ left: on.offsetLeft - list.firstElementChild.offsetLeft, behavior: 'smooth' });
+  }
   function renderYt() {
     const vr = st.viral || {}, tr = st.trend || {};
     const min = Number(vr.minViews) || 1e7, days = vr.bigDays || 30;
     const minTxt = min >= 1e8 ? (min / 1e8) + '억' : min === 1e7 ? '천만' : (min / 1e4) + '만';
     const nS = (vr.shorts || []).length, KO = /[가-힣]/, seen = new Set(), shorts = [...(vr.shorts || []), ...(vr.hot || []), ...(vr.big || [])].filter((v) => v.short && KO.test((v.title || '') + (v.channel || '')) && !seen.has(v.id || v.url) && seen.add(v.id || v.url))
       .map((v, i) => [v, i]).sort((a, b) => (a[1] < nS && b[1] < nS) ? a[1] - b[1] : a[1] < nS ? -1 : b[1] < nS ? 1 : (b[0].perHour || 0) - (a[0].perHour || 0)).map((p) => p[0]);
-    const tabs = [['shorts', '📱 인기 쇼츠', pickShorts(shorts)], ['idol', '💃 아이돌 쇼츠', pickShorts(vr.idol || [])], ['issueHot', '📰 이슈 급상승', pickShorts([...(vr.issueHot || [])].sort((a, b) => (b.perHour || 0) - (a.perHour || 0)), 10)], ['subs', '👥 구독자 TOP 20', vr.subs || []]];
+    const tabs = [['shorts', '인기 쇼츠', pickShorts(shorts)], ['idol', '아이돌 쇼츠', pickShorts(vr.idol || [])], ['issueHot', '이슈 급상승', pickShorts([...(vr.issueHot || [])].sort((a, b) => (b.perHour || 0) - (a.perHour || 0)), 10)], ['subs', '구독자 순위', vr.subs || []]];
     const cur = st.yt === 'search' ? ['search', '검색', ytSearch(st.ytQ)] : tabs.find((t) => t[0] === st.yt && (t[2].length || t[0] !== 'shorts')) || tabs.find((t) => t[0] === 'issueHot');
-    $('ytTabs').innerHTML = tabs.map(([id, name, l]) => `<button class="chip ${cur[0] === id ? 'on' : ''}" type="button" data-yt="${id}">${name}<small>${l.length}</small></button>`).join('');
+    $('ytTabs').innerHTML = tabs.map(([id, name]) => `<button class="ytb ${cur[0] === id ? 'on' : ''}" type="button" data-yt="${id}" aria-pressed="${cur[0] === id}">${YT_IC[id] || ''}${name}</button>`).join('');
     const desc = { shorts: '지금 많이 보는 유튜브 쇼츠, 세로 화면으로 바로 재생', idol: '지금 많이 보는 아이돌·K-POP 쇼츠, 세로 화면으로 바로 재생', issueHot: '오늘 화제인 이슈·뉴스 쇼츠를 조회수가 빠르게 오르는 순서로 (시간당 조회수)', subs: '한국 유튜브 채널 구독자 수 순위', search: '모아둔 인기 쇼츠에서 찾고, 더 많은 영상은 유튜브에서' }[cur[0]];
     const demo = vr.demo ? '<span class="tag demo">예시</span> ' : '';
     const at = cur[0] === 'subs' ? vr.subsAt : vr.updatedAt;
     $('ytInfo').innerHTML = `${demo}${desc}${at ? ' · ' + ago(at) + ' 갱신' : ''} · YouTube 제공`;
     if (cur[0] !== 'search' && $('ytQ').value) { $('ytQ').value = ''; st.ytQ = ''; } // 다른 차트를 누르면 검색은 끝
-    $('ytPage').textContent = cur[0] === 'search' ? '검색' : (tabs.indexOf(cur) + 1) + ' / ' + tabs.length;
-    window._ytTabs = tabs.map((t) => t[0]); window._ytCur = cur[0];
+    ytN = Math.min(cur[2].length, 20);
+    if (ytShown !== cur[0]) { ytShown = cur[0]; $('ytList').scrollLeft = 0; } // 차트를 바꾸면 목록은 처음부터
+    $('ytLh').hidden = !ytN; $('ytLhT').textContent = cur[0] === 'subs' ? `구독자 TOP ${ytN}` : cur[0] === 'search' ? `찾은 영상 ${ytN}개` : `${cur[1]} ${ytN}개`;
     const isSubs = cur[0] === 'subs', isFind = cur[0] === 'search';
     renderYtFind(isFind, cur[2]);
     $('ytList').classList.toggle('chs', isSubs);
@@ -1867,7 +1906,7 @@
     if (e.target.closest('[data-ytplay]')) { st.ytPlay = true; renderYt(); return; }
     const tk = e.target.closest('[data-tick]'); if (tk) { stepTick(+tk.dataset.tick); return; }
     const tn = e.target.closest('[data-top]'); if (tn) { topGo(+tn.dataset.top); return; }
-    const ysb = e.target.closest('[data-ytstep]'); if (ysb) { const ids = window._ytTabs || []; const cur = Math.max(0, ids.indexOf(window._ytCur)); st.yt = ids[(cur + +ysb.dataset.ytstep + ids.length) % ids.length]; st.ytSel = 0; st.ytPlay = false; renderYt(); const on = document.querySelector('#ytTabs .on'), bar = $('ytTabs'); if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2; return; }
+    const ysb = e.target.closest('[data-ytstep]'); if (ysb) { ytStep(+ysb.dataset.ytstep); return; }
     const bn = e.target.closest('[data-board]'); if (bn) { const n = $('topBoards').children.length || 1; topBoard = (topBoard + +bn.dataset.board + n) % n; renderTop(); return; }
     if (e.target.closest('#picNext')) { picPage++; renderPics(); return; }
     const bp = e.target.closest('[data-bpick]'); if (bp) { topBoard = +bp.dataset.bpick; renderTop(); return; }
@@ -1887,6 +1926,10 @@
 
   load();
   setInterval(load, 30000);
+  // 휴대폰: 큰 영상을 손가락으로 옆으로 밀어도 넘어감
+  let ytX = null, ytY = 0;
+  $('ytPlayer').addEventListener('touchstart', (e) => { const t = e.touches[0]; ytX = e.touches.length === 1 && e.target.closest('.scr') ? t.clientX : null; ytY = t.clientY; }, { passive: true });
+  $('ytPlayer').addEventListener('touchend', (e) => { if (ytX === null) return; const t = e.changedTouches[0], dx = t.clientX - ytX, dy = t.clientY - ytY; ytX = null; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) ytStep(dx < 0 ? 1 : -1); }, { passive: true });
   setInterval(() => {
     const slot = Math.floor(Date.now() / SHUF_MS);
     if (slot === shufSlot || document.hidden) return;
