@@ -577,6 +577,12 @@ function Get-SwapSpec([string]$Title) {
   }
   return $s
 }
+# 이름에 적힌 화질 (2K → 1440). 여러 개면 가장 낮은 것을 봅니다. 없으면 0
+function Get-SwapRes([string]$Title) {
+  $found = @(foreach ($r in @(@(2160, '(?<![\d.])4\s*K(?![a-z])|2160\s*p|UHD'), @(1620, '(?<![\d.])3\s*K(?![a-z])|1620\s*p'), @(1440, '(?<![\d.])2(\.5)?\s*K(?![a-z])|1440\s*p|QHD'), @(1080, '1080\s*p?(?!\d)|FHD|풀\s*HD'), @(720, '720\s*p'))) { if ($Title -match $r[1]) { $r[0] } })
+  if ($found.Count) { return [int]($found | Measure-Object -Minimum).Minimum }
+  return 0
+}
 # 알리 상품이 쿠팡 상품을 대신할 수 있는지. 되면 '25W 같음' 같은 설명을, 안 되면 $null을 돌려줍니다
 function Test-AliSwap($Rule, $Ref, [string]$Title, [long]$Price) {
   if ($Price -lt [long]$Rule.min -or $Price -gt $Ref.price * 0.85 -or $Price -lt $Ref.price * 0.2 -or ($Ref.price - $Price) -lt 1000) { return $null }
@@ -595,6 +601,9 @@ function Test-AliSwap($Rule, $Ref, [string]$Title, [long]$Price) {
   foreach ($u in 'W', 'mAh', '구') { if ($u -notin @($Rule.spec) -and $a[$u] -and $b[$u] -and $a[$u][-1] -lt $b[$u][-1] * 0.95) { return $null } }
   # 쿠팡 상품이 여러 포트인데 알리 이름에 포트 이야기가 없으면 1포트일 수 있어 뺍니다
   if ($Ref.title -match '듀얼\s*포트|[2-9]\s*(포트|구)' -and $Title -notmatch '[2-9]\s*(포트|구)|다포트|멀티\s*포트|듀얼') { return $null }
+  # 쿠팡 이름에 화질이 적혀 있으면 알리도 그 이상이라고 적혀 있어야 합니다 (예: 2K 대신 1080P는 뺍니다)
+  $res = Get-SwapRes $Ref.title
+  if ($res -and (Get-SwapRes $Title) -lt $res) { return $null }
   if ($same.Count) { return ($same -join ' · ') }
   return '같은 용도'
 }
