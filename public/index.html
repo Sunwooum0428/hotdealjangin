@@ -647,6 +647,13 @@
     .bridge b { flex: 0 0 auto; padding: 6px 10px; border-radius: 999px; background: var(--pop); color: #222; font-size: 12px; font-weight: 900; animation: nudge 1.6s ease-in-out infinite; }
     @keyframes nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
   }
+  .tsx { grid-column: 1 / -1; background: #f3f7ff; border: 1px solid #dbe7ff; border-radius: 16px; padding: 14px; }
+  .tsx h3 { margin: 0; font-size: 17px; color: #14316b; } .tsx p { margin: 3px 0 11px; font-size: 13px; color: #5b6b8c; }
+  .tsg { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; }
+  .tsg a { display: block; border-radius: 13px; padding: 13px 13px 11px; color: #fff; text-decoration: none; background: var(--g); }
+  .tsg a i { font-style: normal; font-size: 24px; } .tsg a b { display: block; font-size: 15.5px; margin-top: 5px; } .tsg a span { font-size: 12.5px; opacity: .95; }
+  @media (max-width: 760px) { .tsg { grid-template-columns: 1fr 1fr; } .tsg a:first-child { grid-column: 1 / -1; } }
+  @media (prefers-color-scheme: dark) { .tsx { background: #16213a; border-color: #263a66; } .tsx h3 { color: #dbe7ff; } .tsx p { color: #a9b8d8; } }
 </style>
 </head>
 <body>
@@ -872,7 +879,9 @@
   const cpSearch = (k) => { return k ? 'https://link.coupang.com/re/AFFSRP?lptag=' + CP_TAG + '&pageKey=' + encodeURIComponent(k) : CP_LINK; };
   const cpUrl = (d) => !d ? CP_LINK : (typeof d.cp === 'string' && /^https:\/\/link\.coupang\.com\//.test(d.cp)) ? d.cp : cpSearch(gmName(d));
   // 토스쇼핑 제휴 링크(링크프라이스 대표 링크, 2026-12-16 승인). 선착순 특가 화면이 토스 앱에서 열리고, PC에서는 QR코드가 나옵니다. 상품 검색 주소는 없습니다
-  const TOSS_LINK = 'https://click.linkprice.com/click.php?m=tossshop&a=' + LP_AFF + '&l=0000';
+  // 토스쇼핑 쉐어링크 (2026-12-31 발급). 토스 버튼은 모두 이 링크를 씁니다
+  const TOSS_GO = { deals: 'https://toss.shopping/_m/Fqjcwhi9', low: 'https://toss.shopping/_m/LfKRHZhe', fresh: 'https://toss.shopping/_m/VJEqbKhj', beauty: 'https://toss.shopping/_m/vONzubxk', home: 'https://toss.shopping/_m/Nhlg8Rnp' };
+  const TOSS_LINK = TOSS_GO.deals;
   const isToss = (d) => /^\s*\[?토스(?:쇼핑)?\s*[\])]/.test(String(d.title || '')) || /^토스(?:쇼핑)?$/.test(d.shop || '');
   // 네이버 쇼핑 검색으로 보내는 버튼. 제휴 링크가 아니라 수수료는 없고, 방문자가 원래 상품을 찾기 쉽게 하려고 답니다 (네이버페이 적립 글은 상품이 아니라 제외)
   const isNv = (d) => /^\s*\[?네이버(?!\s*페이)/.test(String(d.title || '')) || /^네이버(?!\s*페이)/.test(d.shop || '');
@@ -1339,7 +1348,10 @@
       // 지마켓 탭: 상품 주소가 있든 없든 지마켓 글을 모두 최신순으로 보여줍니다 (예전에는 주소 있는 글만 보여서 새 글이 안 보였음)
       total = list.length;
       if (st.filter === 'gmarket') html += (list.some((d) => gmLink(d) || isApi(d)) ? '<p class="gmnote">💡 상품 주소가 있는 글은 누르면 <b>그 상품으로 바로</b> 가고, 나머지는 지마켓 검색으로 가요. 가격은 판매자가 바꿀 수 있으니 지마켓에서 한 번 더 확인하세요. 제휴 링크라 구매하면 핫딜장인이 수수료를 받습니다.</p>' : '');
-      if (st.filter === 'toss') html += `<a class="tosbar" data-toss href="${esc(TOSS_LINK)}" target="_blank" rel="noopener noreferrer sponsored">💙 토스쇼핑 선착순 특가 보기 <b>›</b></a>`;
+      if (st.filter === 'toss') html += `<div class="tsx"><h3>토스쇼핑 바로가기</h3><p>매일 바뀌는 토스 특가를 바로 볼 수 있습니다</p><div class="tsg">${[
+        ['⏰', '선착순 특가', '매일 밤 12시 시작', '#0b57d0,#003a9b', 'deals'], ['💯', '최저가 보상', '더 싼 곳이 있으면 보상', '#6d3fd1,#4a249c', 'low'],
+        ['🥬', '새벽배송', '신선식품 · 오아시스', '#1b7f4b,#0d5a33', 'fresh'], ['💄', '뷰티', '화장품 특가', '#c2387a,#8f1f55', 'beauty'], ['🛒', '쇼핑 홈', '전체 상품 보기', '#44546f,#2b3850', 'home']
+      ].map((x) => `<a style="--g:linear-gradient(150deg,${x[3]})" data-toss="${x[4]}" href="${esc(TOSS_GO[x[4]])}" target="_blank" rel="noopener noreferrer sponsored"><i>${x[0]}</i><b>${x[1]}</b><span>${x[2]} ›</span></a>`).join('')}</div></div>`;
       if (list.length) html += list.slice(0, st.shown).map(dealRow).join('');
       else if (!html && st.filter === 'coupang' && CP_LINK) html = `<div class="empty cpempty">🚀 쿠팡에서 오늘의 특가를 바로 볼 수 있어요
         <a class="btn primary" href="${esc(CP_LINK)}" target="_blank" rel="noopener noreferrer sponsored">쿠팡 특가 보러가기 ›</a>
@@ -1883,7 +1895,7 @@
     const trb = e.target.closest('[data-tr]');
     if (trb) { e.preventDefault(); e.stopPropagation(); trackEv('affiliate_click', { shop: 'travel', ...dealInfo(trb) }); window.open(trb.dataset.tr, '_blank', 'noopener'); return; }
     const tsb = e.target.closest('[data-toss]');
-    if (tsb) { e.preventDefault(); e.stopPropagation(); trackEv('affiliate_click', { shop: 'toss', button: tsb.closest('#dv') ? 'detail' : 'card', ...dealInfo(tsb) }); window.open(TOSS_LINK, '_blank', 'noopener'); return; }
+    if (tsb) { e.preventDefault(); e.stopPropagation(); trackEv('affiliate_click', { shop: 'toss', page: tsb.dataset.toss || 'deals', button: tsb.closest('#dv') ? 'detail' : 'card', ...dealInfo(tsb) }); window.open(TOSS_GO[tsb.dataset.toss] || TOSS_LINK, '_blank', 'noopener'); return; }
     const gmb = e.target.closest('[data-gm]');
     if (gmb) { e.preventDefault(); e.stopPropagation(); trackEv(GM_AFF && gmb.dataset.gmu ? 'affiliate_click' : 'shop_click', { shop: 'gmarket', ...dealInfo(gmb) }); window.open(gmb.dataset.gmo || (gmb.dataset.gmu ? gmGo(gmb.dataset.gmu) : gmUrl(gmb.dataset.gm)), '_blank', 'noopener'); return; }
     const ogb = e.target.closest('[data-org]');
