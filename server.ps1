@@ -503,19 +503,24 @@ function Find-AliProducts([string]$Keywords) {
 
 # 비교 기준 상품: 쿠팡 베스트 순위 → 쿠팡 골드박스 → 11번가 추천 순으로, 종류(ali-types.json)마다 하나씩 고릅니다
 $AliRefSkip = '세정액|증정|메모리\s*카드|아쿠아리움|수족관|사료|져키|간식|프로틴|기획전|모음|클리어런스|시즌오프|외\s*\d+종|BEST'
-function Get-AliRefs($Types) {
+# 쿠팡·11번가 상품을 순위 순서로 모읍니다
+function Get-AliPool {
   $cut = [DateTime]::UtcNow.AddHours(-6); $day = [DateTime]::UtcNow.AddHours(-48)
   $pool = New-Object Collections.ArrayList
   foreach ($e in @($Prices.Values | Where-Object { $_.best -and $_.bestAt -and (ConvertTo-UtcDate $_.bestAt) -gt $cut } | Sort-Object { [int]$_.best }, { "$($_.id)" })) {
-    [void]$pool.Add(@{ ord = [int]$e.best; mall = '쿠팡'; rank = [int]$e.best; cat = $e.bestCat; title = $e.name; price = [long]$e.h[$e.h.Count - 1][1]; url = $e.url })
+    [void]$pool.Add(@{ ord = [int]$e.best; mall = '쿠팡'; rank = [int]$e.best; cat = $e.bestCat; title = $e.name; price = [long]$e.h[$e.h.Count - 1][1]; url = $e.url; image = $e.image })
   }
   $n = 0
   foreach ($src in 'coupang', 'linkprice') {
     foreach ($d in @($Store.Values | Where-Object { $_.source -eq $src -and $_.price -and (ConvertTo-UtcDate $_.postedAt) -gt $day } | Sort-Object id)) {
       $n++
-      [void]$pool.Add(@{ ord = 1000 + $n; mall = $d.shop; rank = $null; cat = $null; title = $d.title; price = [long]$d.price; url = $d.url })
+      [void]$pool.Add(@{ ord = 1000 + $n; mall = $d.shop; rank = $null; cat = $null; title = $d.title; price = [long]$d.price; url = $d.url; image = $d.thumb })
     }
   }
+  return $pool.ToArray()
+}
+function Get-AliRefs($Types) {
+  $pool = @(Get-AliPool)
   $used = @{}
   $refs = @(foreach ($t in $Types) {
     foreach ($p in $pool) {
@@ -558,6 +563,77 @@ function Get-AliMixed($Items, $Types) {
   return ,$mixed
 }
 
+# ---- 쿠팡 대신 알리: 쿠팡·11번가 상품에서 출발해, 사양이 비슷하고 더 싼 알리 상품을 찾습니다 (규칙은 ali-swaps.json)
+# 브랜드 때문에 사는 상품과, 몇 개가 들었는지에 따라 값이 달라지는 묶음 상품은 비교하지 않습니다
+$SwapBrand = 'Apple|애플(?!\s*카플레이)|에어팟|삼성|LG전자|레고|로지텍|다이슨|필립스|브라운|BRAUN|스탠리|샤오미|쿠쿠|테팔|소니|BOSE|보스|타포|티피링크'
+$SwapBundle = '세트|\+|(?<![\d.])(?:[2-9]|\d{2,})\s*(?:개|p|매|입|팩|pcs)(?![a-z])'
+$SwapUnits = [ordered]@{ W = '(\d+(?:\.\d+)?)\s*(?:W|와트)(?![a-z])'; mAh = '(\d{4,6})\s*mAh'; L = '(?<![\d.])(\d+(?:\.\d+)?)\s*(?:L|리터)(?![a-z])'; ml = '(\d{2,4})\s*ml'; '구' = '(\d+)\s*(?:구|포트)' }
+function Get-SwapSpec([string]$Title) {
+  $s = @{}
+  foreach ($u in $SwapUnits.Keys) {
+    $v = @([regex]::Matches($Title, $SwapUnits[$u], 'IgnoreCase') | ForEach-Object { [double]::Parse($_.Groups[1].Value, $Inv) } | Where-Object { $_ -gt 0 } | Sort-Object -Unique)
+    if ($u -eq 'ml') { $v = @($v | Where-Object { $_ -lt 1000 }) }
+    if ($v.Count) { $s[$u] = $v }
+  }
+  return $s
+}
+# 알리 상품이 쿠팡 상품을 대신할 수 있는지. 되면 '25W 같음' 같은 설명을, 안 되면 $null을 돌려줍니다
+function Test-AliSwap($Rule, $Ref, [string]$Title, [long]$Price) {
+  if ($Price -lt [long]$Rule.min -or $Price -gt $Ref.price * 0.85 -or $Price -lt $Ref.price * 0.2 -or ($Ref.price - $Price) -lt 1000) { return $null }
+  if ($Title -notmatch $Rule.ali -or ($Rule.aliNot -and $Title -match $Rule.aliNot) -or $Title -match '부품|교체용|보호\s*케이스|중고|리퍼') { return $null }
+  foreach ($f in @($Rule.flags | Where-Object { $_ })) { if (($Ref.title -match $f) -ne ($Title -match $f)) { return $null } }
+  $a = Get-SwapSpec $Title; $b = Get-SwapSpec $Ref.title; $same = @()
+  foreach ($u in @($Rule.spec | Where-Object { $_ })) {
+    # 20W/65W/100W처럼 여러 사양이 섞인 상품은 가격이 어느 것인지 알 수 없어 뺍니다
+    if (-not $a[$u] -or -not $b[$u] -or $a[$u].Count -gt 1 -or $b[$u].Count -gt 1) { return $null }
+    $x = $a[$u][0]; $y = $b[$u][0]
+    if ($x -lt $y * 0.95 -or $x -gt $y * 1.35) { return $null }
+    $label = if ($u -eq '구') { '포트' } else { $u }
+    $same += $(if ($x -eq $y) { "$y$label 같음" } else { "쿠팡 $y$label · 알리 $x$label" })
+  }
+  # 양쪽 이름에 다 적힌 다른 사양도 알리가 더 낮으면 뺍니다 (예: 3포트 대신 1포트)
+  foreach ($u in 'W', 'mAh', '구') { if ($u -notin @($Rule.spec) -and $a[$u] -and $b[$u] -and $a[$u][-1] -lt $b[$u][-1] * 0.95) { return $null } }
+  # 쿠팡 상품이 여러 포트인데 알리 이름에 포트 이야기가 없으면 1포트일 수 있어 뺍니다
+  if ($Ref.title -match '듀얼\s*포트|[2-9]\s*(포트|구)' -and $Title -notmatch '[2-9]\s*(포트|구)|다포트|멀티\s*포트|듀얼') { return $null }
+  if ($same.Count) { return ($same -join ' · ') }
+  return '같은 용도'
+}
+function Get-AliSwaps {
+  $path = Join-Path $PSScriptRoot 'ali-swaps.json'
+  $out = New-Object Collections.ArrayList
+  if (-not (Test-Path $path)) { return , $out }
+  $rules = @(Get-Content -Raw -Encoding UTF8 $path | ConvertFrom-Json | ForEach-Object { $_ })
+  $minSold = if ($null -ne $Config.ali.minSold) { [long]$Config.ali.minSold } else { 300 }
+  $pool = @(Get-AliPool | Where-Object { $_.price -gt 0 -and $_.title -notmatch $SwapBrand })
+  $clock = [Diagnostics.Stopwatch]::StartNew(); $seen = @{}; $cache = @{}; $fails = 0; $tried = 0
+  foreach ($r in $rules) {
+    $made = 0
+    $refs = @($pool | Where-Object { ($r.setOk -or $_.title -notmatch $SwapBundle) -and $_.title -match $r.match -and -not ($r.not -and $_.title -match $r.not) } | Where-Object { $s = Get-SwapSpec $_.title; -not @($r.spec | Where-Object { $_ -and (-not $s[$_] -or $s[$_].Count -gt 1) }).Count } | Select-Object -First 4)
+    foreach ($ref in $refs) {
+      if ($made -ge 2 -or $clock.Elapsed.TotalSeconds -gt 80 -or $fails -ge 4) { break }
+      $q = $r.q; $spec = Get-SwapSpec $ref.title
+      foreach ($u in @($r.spec | Where-Object { $_ })) { $q = $q.Replace("{$u}", [string]$spec[$u][0]) }
+      if (-not $cache.ContainsKey($q)) {
+        try { $cache[$q] = @(Find-AliProducts $q) } catch { $fails++; Write-Log "알리 대체품 '$($r.name)' 검색 실패: $($_.Exception.Message)"; continue }
+        Start-Sleep -Milliseconds 200
+      }
+      $tried++
+      foreach ($pr in $cache[$q]) {   # 많이 팔린 순서
+        if ($seen["$($pr.product_id)"] -or -not (Test-AliPopular $pr $minSold)) { continue }
+        $why = Test-AliSwap $r $ref "$($pr.product_title)" (Get-AliPrice $pr)
+        if (-not $why) { continue }
+        $seen["$($pr.product_id)"] = $true; $made++
+        $d = New-AliDeal $pr $ref $r.name $out.Count
+        $d.extra.swap = @{ save = [long]$ref.price - [long]$d.price; why = $why; img = (Get-SafeLink $ref.image) }
+        [void]$out.Add($d)
+        break
+      }
+    }
+  }
+  Write-Log "쿠팡 대신 알리: 쿠팡·11번가 상품 $($tried)개를 찾아보고 $($out.Count)개 연결"
+  return , $out
+}
+
 function Get-AliDeals {
   $max = if ($Config.ali.maxItems) { [int]$Config.ali.maxItems } else { 60 }
   $minSold = if ($null -ne $Config.ali.minSold) { [long]$Config.ali.minSold } else { 300 }  # 최근 판매량이 이보다 적은 상품은 올리지 않습니다
@@ -598,7 +674,12 @@ function Get-AliDeals {
     [void]$out.Add((New-AliDeal $pr $null '' $out.Count))
   }
   Write-Log "알리: 비교 기준 $($refs.Count)종류, 매칭 $($matched)개, 전체 $($out.Count)개"
-  return @($out | Where-Object { $_.url })
+  # '쿠팡 대신 알리'를 맨 앞에 놓고, 겹치는 상품은 한 번만 보여줍니다
+  try { $swaps = Get-AliSwaps } catch { $swaps = @(); Write-Log "쿠팡 대신 알리 오류: $($_.Exception.Message)" }
+  $ids = @{}; foreach ($d in $swaps) { $ids[$d.id] = $true }
+  $all = @($swaps) + @($out | Where-Object { -not $ids[$_.id] })
+  for ($i = 0; $i -lt $all.Count; $i++) { $all[$i].extra.order = $i }
+  return @($all | Where-Object { $_.url })
 }
 function Get-CoupangDeals {
   $sub = ''
