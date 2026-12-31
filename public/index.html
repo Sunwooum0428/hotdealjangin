@@ -668,6 +668,11 @@
   .tsig b { font-size: 14px; line-height: 1.38; margin: 3px 0 10px; font-weight: 600; } .tsig span { margin-top: auto; text-align: center; background: #0b57d0; color: #fff; border-radius: 9px; padding: 8px 4px; font-size: 13px; font-weight: 700; }
   @media (max-width: 760px) { .tsig { grid-template-columns: 1fr 1fr; } }
   @media (prefers-color-scheme: dark) { .tsig a { background: #1d2230; border-color: #323a50; color: #e8ecf6; } .tsig small { color: #8ab4ff; } }
+  /* 토스 글: 상품 이름을 복사하고 토스를 여는 작은 창 (토스쇼핑은 웹 검색 주소가 없습니다) */
+  .tf { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(15, 15, 30, .5); } .tf[hidden] { display: none; }
+  .tfb { width: 100%; max-width: 340px; padding: 20px; border-radius: 18px; background: var(--card); color: var(--text); text-align: center; } .tfb h3 { margin: 0 0 10px; font-size: 17px; } .tfb p { margin: 10px 0 14px; font-size: 14px; line-height: 1.55; word-break: keep-all; }
+  .tfn { padding: 11px 12px; border: 1px solid #b9d2ff; border-radius: 10px; background: #eef4ff; color: #0b3f9c; font-size: 15px; font-weight: 700; user-select: all; -webkit-user-select: all; word-break: keep-all; }
+  .tfb a { display: block; padding: 13px; border-radius: 12px; background: #0b57d0; color: #fff; font-size: 15px; font-weight: 800; text-decoration: none; } .tfb button { margin-top: 8px; padding: 8px 16px; border: 0; background: none; color: var(--muted); font-size: 13px; cursor: pointer; }
   .thumb img.tosp { object-fit: contain; background: #fff; } .cpbtn.tosb { background: #0b57d0; border-color: #0b57d0; color: #fff; } .cpbtn.tosb + .cpbtn { margin-left: 0; } @media (max-width: 760px) { .cpbtn.tosb + .cpbtn { margin-left: auto; } } .dvimg img.tosp { object-fit: contain; background: #fff; }
 </style>
 </head>
@@ -827,6 +832,7 @@
     © 2026 핫딜장인. All rights reserved.
   </div>
 </footer>
+<div class="tf" id="tf" hidden><div class="tfb" role="dialog" aria-modal="true" aria-labelledby="tfH"><h3 id="tfH"></h3><div class="tfn" id="tfN"></div><p id="tfP"></p><a id="tfGo" target="_blank" rel="noopener noreferrer sponsored">💙 토스 열기</a><button type="button" id="tfX">닫기</button></div></div>
 <div class="dv" id="dv" hidden><div class="dvbody" id="dvBody" role="dialog" aria-modal="true" aria-label="핫딜 상세"></div></div>
 <nav class="tabbar" aria-label="하단 메뉴">
   <button type="button" data-tabgo="home"><i>🏠</i>홈</button>
@@ -1294,7 +1300,7 @@
           ${d.shop && d.source !== 'coupang' ? `<span>${isApi(d) ? '· ' : ''}${esc(d.shop)}</span>` : ''}
             ${d.category ? `<span>· ${esc(d.category)}</span>` : ''}
           <span>· ${ago(d.postedAt)}</span>
-          ${th ? `<span class="cpbtn tosb" role="link" tabindex="0" data-toss="item" data-href="${esc(th.link)}">💙 토스에서 바로 보기</span>` : ''}${isApi(d) ? '' : toOrigin(d) ? orgBtn(d, 'cpbtn') : isTravel(d) ? (([n, u]) => `<span class="cpbtn trbtn" role="link" tabindex="0" data-tr="${esc(u)}">${n}</span>`)(trBtn(d)) : gmBtn(d, 'cpbtn') + (CP_LINK ? `<span class="cpbtn${isGm(d) ? ' nx' : ''}" role="link" tabindex="0" data-cp="${esc(cpUrl(d))}">🚀 쿠팡${d.cpd ? '에서 구매하기' : '에서 찾기'}</span>` : '')}${isTravel(d) || toOrigin(d) ? '' : lpBtn(d, 'cpbtn') + nvBtn(d, 'cpbtn')}${!isApi(d) && toOrigin(d) ? '' : '<span class="pvbr"></span>' + orgBtn(d, 'cpbtn')}
+          ${th ? `<span class="cpbtn tosb" role="link" tabindex="0" data-toss="item" data-href="${esc(th.link)}">💙 토스에서 바로 보기</span>` : isToss(d) ? `<span class="cpbtn tosb" role="link" tabindex="0" data-toss="find" data-tq="${esc(gmName(d))}">💙 토스에서 찾기</span>` : ''}${isApi(d) ? '' : toOrigin(d) ? orgBtn(d, 'cpbtn') : isTravel(d) ? (([n, u]) => `<span class="cpbtn trbtn" role="link" tabindex="0" data-tr="${esc(u)}">${n}</span>`)(trBtn(d)) : gmBtn(d, 'cpbtn') + (CP_LINK ? `<span class="cpbtn${isGm(d) ? ' nx' : ''}" role="link" tabindex="0" data-cp="${esc(cpUrl(d))}">🚀 쿠팡${d.cpd ? '에서 구매하기' : '에서 찾기'}</span>` : '')}${isTravel(d) || toOrigin(d) ? '' : lpBtn(d, 'cpbtn') + nvBtn(d, 'cpbtn')}${!isApi(d) && toOrigin(d) ? '' : '<span class="pvbr"></span>' + orgBtn(d, 'cpbtn')}
         </div>
         ${refLine(d)}
       </div>
@@ -1515,7 +1521,7 @@
   function tcBtn(d) {
     if (toOrigin(d)) return orgBtn(d, 'tcb');
     if (isApi(d)) return orgBtn(d, 'tcb');
-    const tk = tossHit(d); const ts = tk ? `<span class="tcb tos" role="link" tabindex="0" data-toss="item" data-href="${esc(tk.link)}">💙 토스에서 바로 보기</span>` : isToss(d) ? '<span class="tcb tos" role="link" tabindex="0" data-toss>💙 토스 특가 보기</span>' : '';
+    const tk = tossHit(d); const ts = tk ? `<span class="tcb tos" role="link" tabindex="0" data-toss="item" data-href="${esc(tk.link)}">💙 토스에서 바로 보기</span>` : isToss(d) ? `<span class="tcb tos" role="link" tabindex="0" data-toss="find" data-tq="${esc(gmName(d))}">💙 토스에서 찾기</span>` : '';
     return ts + gmBtn(d, 'tcb') + (CP_LINK ? `<span class="tcb" role="link" tabindex="0" data-cp="${esc(cpUrl(d))}">🚀 쿠팡${d.cpd ? '에서 구매하기' : '에서 찾기'}</span>` : '') + lpBtn(d, 'tcb') + nvBtn(d, 'tcb') + orgBtn(d, 'tcb');
   }
   // 사진으로 보는 특가: 11번가(링크프라이스)와 쿠팡(파트너스 API)이 준 사진만 씁니다. 쿠팡 상품이 들어오면 번갈아 섞입니다
@@ -1838,7 +1844,7 @@
     }
     // 토스·11번가 핫딜이면 글이 올라온 그 쇼핑몰을 맨 위 대표 버튼으로
     const th = tossHit(d); if (th) out.push(['💙 토스쇼핑', '이 상품 바로 보기 (휴대폰은 토스 앱에서 열려요)', th.link, !out.length]);
-    if (isToss(d)) out.push(['💙 토스쇼핑', '선착순 특가 보기 (토스 앱에서 열려요)', TOSS_LINK, !out.length]);
+    if (isToss(d) && !th) out.push(['💙 토스쇼핑', `"${gmName(d)}" 검색`, TOSS_GO.home, !out.length, gmName(d)]);
     if (!isApi(d) && isGm(d) && gmName(d)) out.push(['🛍️ 지마켓', gmLink(d) ? (gmLink(d).seller ? gmLink(d).seller + ' · ' : '') + '이 상품으로 바로 가기' : '구매 링크는 ' + srcName(d.source) + ' 글에 있어요', gmLink(d) ? gmGo(gmLink(d).u) : safeUrl(d.url), !out.length]);
     const st11 = d.source !== 'linkprice' && is11(d) && !!k;
     if (st11) { const l = stLink(d); out.push(['🏷️ 11번가', l ? (l.seller ? l.seller + ' · ' : '') + '이 상품으로 바로 가기' : `"${gmName(d)}" 검색`, l ? affGo('11st', l.u) : lpLink(gmName(d)), !out.length]); }
@@ -1870,10 +1876,10 @@
       ${org ? `<div class="dvsec"><h4>🛒 구매하기</h4>
         <a class="dvmall" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span>${esc(d.shop || '판매 페이지')}<small>구매 링크는 ${esc(srcName(d.source))} 글에 있어요</small></span><b class="main">구매 링크 ›</b></a></div>` : ''}
       <div class="dvsec"><h4>${org ? '🔍 비슷한 상품 찾기' : '🛒 쇼핑몰에서 사기'}</h4>
-        ${(org ? buyBtns(d).filter((m) => /쿠팡|11번가/.test(m[0])).map((m) => [m[0], m[1], m[2], false]) : buyBtns(d)).map((m) => `<a class="dvmall" href="${esc(m[2])}" target="_blank" rel="noopener sponsored"><span>${m[0]}<small>${esc(m[1])}</small></span><b class="${m[3] ? 'main' : ''}">${/글에 있어요$/.test(m[1]) ? '구매 링크' : org || /검색$/.test(m[1]) ? '찾아보기' : '구매하기'} ›</b></a>`).join('')}
+        ${(org ? buyBtns(d).filter((m) => /쿠팡|11번가/.test(m[0])).map((m) => [m[0], m[1], m[2], false]) : buyBtns(d)).map((m) => `<a class="dvmall" ${m[4] ? `data-toss="find" data-tq="${esc(m[4])}" ` : ''}href="${esc(m[2])}" target="_blank" rel="noopener sponsored"><span>${m[0]}<small>${esc(m[1])}</small></span><b class="${m[3] ? 'main' : ''}">${/글에 있어요$/.test(m[1]) ? '구매 링크' : org || /검색$/.test(m[1]) ? '찾아보기' : '구매하기'} ›</b></a>`).join('')}
         ${!isApi(d) && !org && !isGm(d) && !stLink(d) ? `<a class="dvmall" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span>📄 이 가격에 파는 판매자<small>구매 링크는 ${esc(srcName(d.source))} 글에 있어요</small></span><b>구매 링크 ›</b></a>` : ''}</div>
       <div class="dvcta"><button type="button" data-wish="${esc(d.id)}" aria-label="찜">${w ? '💜' : '🤍'}</button>
-        <a href="${esc(safeUrl(ext && !org && main ? main[2] : d.url))}" target="_blank" rel="noopener noreferrer${org ? '' : ' sponsored'}">${org ? '구매 링크 보기 ›' : ext && main ? esc(main[0]) + (/검색$/.test(main[1]) ? '에서 찾아보기 ›' : isGm(d) ? (gmLink(d) ? '에서 구매하기 ›' : ' 구매 링크 보기 ›') : '에서 보기 ›') : '상품 보러 가기 ›'}</a></div>`;
+        <a ${ext && !org && main && main[4] ? `data-toss="find" data-tq="${esc(main[4])}" ` : ''}href="${esc(safeUrl(ext && !org && main ? main[2] : d.url))}" target="_blank" rel="noopener noreferrer${org ? '' : ' sponsored'}">${org ? '구매 링크 보기 ›' : ext && main ? esc(main[0]) + (/검색$/.test(main[1]) ? '에서 찾아보기 ›' : isGm(d) ? (gmLink(d) ? '에서 구매하기 ›' : ' 구매 링크 보기 ›') : '에서 보기 ›') : '상품 보러 가기 ›'}</a></div>`;
     $('dv').dataset.id = d.id;
     $('dv').hidden = false; document.body.classList.add('dvon');
     $('dvBody').scrollTop = 0;
@@ -1904,6 +1910,21 @@
     return d ? { deal_id: d.id, deal_title: String(d.title || '').slice(0, 100), deal_source: d.source || '' } : {};
   };
   const trackEv = (name, params) => { if (window.track) window.track(name, params); };
+  // 토스 글: 상품 이름을 복사해 두고 우리 쉐어링크로 토스쇼핑을 엽니다. 검색창에 붙여넣으면 됩니다
+  async function tossFind(name) {
+    let ok = false;
+    try { await navigator.clipboard.writeText(name); ok = true; } catch (e) {
+      const t = document.createElement('textarea'); t.value = name; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select();
+      try { ok = document.execCommand('copy'); } catch (e2) {} t.remove();
+    }
+    const ph = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    $('tfH').textContent = ok && ph ? '상품 이름을 복사했습니다' : '토스에서 이 이름으로 찾아 주세요';
+    $('tfN').textContent = name;
+    $('tfP').textContent = !ph ? '토스쇼핑은 휴대폰 앱에서 열립니다. 다음 화면의 QR코드를 휴대폰으로 찍고 이 이름을 검색해 주세요.' : ok ? '토스가 열리면 검색창에 붙여넣기만 하면 됩니다.' : '이름을 길게 눌러 복사한 뒤 토스 검색창에 붙여넣어 주세요.';
+    $('tfGo').href = TOSS_GO.home; $('tf').hidden = false; $('tfGo').focus({ preventScroll: true });
+  }
+  $('tf').addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('#tfGo')) { trackEv('affiliate_click', { shop: 'toss', page: 'find' }); $('tf').hidden = true; } else if (e.target === $('tf') || e.target.closest('#tfX')) $('tf').hidden = true; });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') $('tf').hidden = true; });
   document.addEventListener('click', (e) => {
     // 통계: 방문자가 어느 메뉴·탭·차트로 가는지 기록 (menu_click: menu=어디로, place=어느 자리에서)
     const nav = e.target.closest('[data-go],[data-tabgo],[data-yt],[data-ytplay],.menubar a');
@@ -1923,6 +1944,7 @@
     const trb = e.target.closest('[data-tr]');
     if (trb) { e.preventDefault(); e.stopPropagation(); trackEv('affiliate_click', { shop: 'travel', ...dealInfo(trb) }); window.open(trb.dataset.tr, '_blank', 'noopener'); return; }
     const tsb = e.target.closest('[data-toss]');
+    if (tsb && tsb.dataset.toss === 'find') { e.preventDefault(); e.stopPropagation(); trackEv('toss_find', { button: tsb.closest('#dv') ? 'detail' : 'card', ...dealInfo(tsb) }); tossFind(tsb.dataset.tq || ''); return; }
     if (tsb) { e.preventDefault(); e.stopPropagation(); trackEv('affiliate_click', { shop: 'toss', page: tsb.dataset.toss || 'deals', button: tsb.closest('#dv') ? 'detail' : 'card', ...dealInfo(tsb) }); window.open(tsb.dataset.toss === 'item' ? tsb.dataset.href || tsb.href : TOSS_GO[tsb.dataset.toss] || TOSS_LINK, '_blank', 'noopener'); return; }
     const gmb = e.target.closest('[data-gm]');
     if (gmb) { e.preventDefault(); e.stopPropagation(); trackEv(GM_AFF && gmb.dataset.gmu ? 'affiliate_click' : 'shop_click', { shop: 'gmarket', ...dealInfo(gmb) }); window.open(gmb.dataset.gmo || (gmb.dataset.gmu ? gmGo(gmb.dataset.gmu) : gmUrl(gmb.dataset.gm)), '_blank', 'noopener'); return; }
