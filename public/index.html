@@ -130,12 +130,12 @@
   .pcdrop[hidden] { display: none; }
   .pcdrop .pcl { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .pcdrop .mtag { width: 96px; height: 90px; flex: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); transition: transform .15s; } .pcdrop .pcl:hover .mtag { transform: rotate(-6deg) scale(1.05); }
-  .pcdrop b.pt { display: block; font-size: 34px; font-weight: 900; letter-spacing: -1.5px; line-height: 1.15; white-space: nowrap; text-shadow: 0 2px 4px rgba(0,0,0,.25); } .pcdrop b.pt u { text-decoration: none; color: #FFD43B; }
-  .pcdrop .ps { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 14px; font-weight: 700; white-space: nowrap; } .pcdrop .ps i { font-style: normal; font-size: 13px; font-weight: 800; padding: 1px 10px; border-radius: 99px; background: #fff; color: #5a14d6; } .pcdrop .ps i.e { color: #e0002f; } .pcdrop .ps em { font-style: normal; margin-left: 4px; padding: 2px 12px; border-radius: 99px; background: #FFD43B; color: #3b1a80; font-weight: 900; }
-  .pcdrop .pcr { display: flex; gap: 8px; flex: none; }
+  .pcdrop b.pt { display: block; font-size: 54px; font-weight: 900; letter-spacing: -2.5px; line-height: 1.15; white-space: nowrap; text-shadow: 0 2px 4px rgba(0,0,0,.25); } .pcdrop b.pt u { text-decoration: none; color: #FFD43B; }
+  .pcdrop .ps { display: flex; align-items: center; gap: 6px; margin-top: 7px; font-size: 16px; font-weight: 700; white-space: nowrap; } .pcdrop .ps i { font-style: normal; font-size: 14px; font-weight: 800; padding: 1px 10px; border-radius: 99px; background: #fff; color: #5a14d6; } .pcdrop .ps i.e { color: #e0002f; } .pcdrop .ps em { font-style: normal; margin-left: 4px; padding: 2px 12px; border-radius: 99px; background: #FFD43B; color: #3b1a80; font-weight: 900; }
+  .pcdrop .pcr { display: flex; gap: 10px; flex: none; }
   .pcdrop .pcr a { position: relative; width: 94px; box-sizing: border-box; padding: 6px 6px 7px; border-radius: 14px; background: #fff; color: #222; text-align: center; text-decoration: none; transition: transform .15s; } .pcdrop .pcr a:hover { transform: translateY(-3px); }
   .pcdrop .pcr img { display: block; width: 82px; height: 74px; object-fit: contain; } .pcdrop .pcr .bd { position: absolute; left: -5px; top: -7px; padding: 2px 8px; border-radius: 9px; background: #e0002f; color: #fff; font-size: 14px; font-weight: 900; } .pcdrop .pcr .pw { margin-top: 4px; font-size: 15px; font-weight: 900; }
-  @media (max-width: 1180px) { .pcdrop .pcr a:nth-child(n+6) { display: none; } } @media (max-width: 1060px) { .pcdrop .pcr a:nth-child(n+5) { display: none; } } @media (max-width: 960px) { .pcdrop .pcr a:nth-child(n+4) { display: none; } }
+  @media (max-width: 1180px) { .pcdrop .pcr a:nth-child(n+5) { display: none; } } @media (max-width: 1040px) { .pcdrop .pcr a:nth-child(n+4) { display: none; } }
   .links { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 22px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
   .lg { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .lh { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: var(--accent); margin-right: 4px;
@@ -1780,7 +1780,7 @@
 
   // PC 배너: 최대 할인율 가격표 + 오늘 가장 많이 내린 상품 6개
   function renderPcDrop() {
-    const el = $('pcDrop'), l = st.drops.filter((d) => d.image).sort((a, b) => b.dropPct - a.dropPct).slice(0, 6);
+    const el = $('pcDrop'), l = st.drops.filter((d) => d.image).sort((a, b) => b.dropPct - a.dropPct).slice(0, 5);
     el.hidden = !st.drops.length; if (el.hidden) return;
     const key = st.drops.length + '|' + l.map((d) => d.id + d.price).join(); if (el.dataset.k === key) return; el.dataset.k = key;
     const max = Math.round(Math.max(...st.drops.map((d) => +d.dropPct || 0)));
