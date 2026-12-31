@@ -333,6 +333,11 @@
   .ytsec { border: 2px solid var(--brand); }
   /* 오늘의 핫딜 TOP 5 */
   .topsec .sec-h { flex-wrap: wrap; } #picSec .sec-h { flex-wrap: wrap; gap: 2px 10px; }
+  /* 카테고리 줄: PC는 양쪽 버튼, 휴대폰은 손가락으로 넘깁니다. 더 있는 쪽 끝은 흐리게 보입니다 */
+  .catnav { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; } .catnav .chips { min-width: 0; --l: 0px; --r: 0px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent); }
+  .catnav .chips.l { --l: 28px; } .catnav .chips.r { --r: 28px; }
+  .catnav .ca { flex: none; width: 32px; height: 32px; padding: 0 0 2px; border: 1px solid var(--brand); border-radius: 50%; background: var(--card); color: var(--accent); font-size: 20px; font-weight: 700; line-height: 1; cursor: pointer; } .catnav .ca:hover:not(:disabled) { background: var(--brand); color: #fff; } .catnav .ca:disabled { border-color: var(--line); color: var(--muted); opacity: .45; cursor: default; }
+  @media (max-width: 900px) { .catnav .ca { display: none; } }
   @media (max-width: 600px) { #catSec .sec-h { white-space: nowrap; } #catSec .sec-h small { display: none; } }
   /* 사진으로 보는 특가: 제휴사가 API로 준 상품 사진만 사용 */
   .picgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 12px; }
@@ -1731,6 +1736,13 @@
     ];
     $('destGo').innerHTML = go.map(([i, t, s, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer sponsored"><i>${i}</i><div><b>${esc(t)}</b><span>${esc(s)} ›</span></div></a>`).join('');
   }
+  // 카테고리 줄에서 왼쪽·오른쪽에 더 있는지 표시
+  function catEdge() {
+    const c = $('catChips'); if (!c) return;
+    const l = c.scrollLeft > 2, r = c.scrollLeft + c.clientWidth < c.scrollWidth - 2, b = c.parentElement.querySelectorAll('.ca');
+    c.classList.toggle('l', l); c.classList.toggle('r', r); b[0].disabled = !l; b[1].disabled = !r; b[0].hidden = b[1].hidden = c.scrollWidth <= c.clientWidth + 2 && !l && !r;
+  }
+  addEventListener('resize', catEdge);
   function renderLower() {
     const groups = {};
     st.drops.forEach((d) => { const c = d.category || '기타'; (groups[c] = groups[c] || []).push(d); });
@@ -1738,9 +1750,11 @@
     $('catSec').hidden = !cats.length;
     if (st.cat !== '전체' && !groups[st.cat]) st.cat = '전체';
     const list = st.cat === '전체' ? st.drops : groups[st.cat];
-    $('catRows').innerHTML = `<div class="chips" style="margin-bottom:14px">${[['전체', st.drops.length]].concat(cats.map(([c, l]) => [c, l.length]))
-      .map(([c, n]) => `<button class="chip ${st.cat === c ? 'on' : ''}" type="button" data-cat="${esc(c)}">${esc(c)}<small>${n}</small></button>`).join('')}</div>
+    const cx = ($('catChips') || { scrollLeft: 0 }).scrollLeft;
+    $('catRows').innerHTML = `<div class="catnav"><button type="button" class="ca" data-catmv="-1" aria-label="이전 카테고리">‹</button><div class="chips" id="catChips">${[['전체', st.drops.length]].concat(cats.map(([c, l]) => [c, l.length]))
+      .map(([c, n]) => `<button class="chip ${st.cat === c ? 'on' : ''}" type="button" data-cat="${esc(c)}">${esc(c)}<small>${n}</small></button>`).join('')}</div><button type="button" class="ca" data-catmv="1" aria-label="다음 카테고리">›</button></div>
       <div class="hscroll">${(list || []).slice(0, 20).map(tile).join('')}</div>`;
+    const cc = $('catChips'); cc.scrollLeft = cx; cc.addEventListener('scroll', catEdge, { passive: true }); catEdge();
 
     const travel = st.deals.filter(isTravel).slice(0, 8);
     $('travelDeals').innerHTML = travel.length ? travel.map(dealRow).join('')
@@ -1938,6 +1952,7 @@
     if (e.target.closest('#picNext')) { picPage++; renderPics(); return; }
     const bp = e.target.closest('[data-bpick]'); if (bp) { topBoard = +bp.dataset.bpick; renderTop(); return; }
     if (y) { st.yt = y.dataset.yt; st.ytSel = 0; st.ytPlay = false; renderYt(); if (y.tagName === 'A') { e.preventDefault(); $('ytSec').scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
+    const cm = e.target.closest('[data-catmv]'); if (cm) { const c = $('catChips'); c.scrollBy({ left: cm.dataset.catmv * c.clientWidth * .75, behavior: 'smooth' }); return; }
     const ct = e.target.closest('[data-cat]'); if (ct) { st.cat = ct.dataset.cat; renderLower(); return; }
     const d = e.target.closest('[data-del]');
     if (d) { keywords.splice(Number(d.dataset.del), 1); localStorage.setItem(KW_KEY, JSON.stringify(keywords)); render(); }
