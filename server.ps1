@@ -905,6 +905,26 @@ function Get-YouTubeViral {
 # 방송사·배급사·OTT 채널(screenChannels 정규식)만 → 개인이 올린 요약·몰아보기는 제외. 한 작품은 조회수가 가장 높은 영상 하나만
 $script:Screen = @()
 $script:ScreenAt = $null
+# 영화·드라마만 남기고(예능·시상식 제외) 한 작품은 조회수가 가장 높은 영상 하나만. 저장된 목록을 읽을 때도 같은 규칙을 씁니다
+function Select-ScreenVideos($List) {
+  $variety = if ($Config.youtube.screenVariety) { $Config.youtube.screenVariety } else { '디글|tvN D ENT|연기대상|연예대상|가요대전|가요대제전|가요대축제|시상식|꿈의콜라보|예능|콘서트|흑백요리사|솔로지옥|피지컬|나는 ?솔로|런닝맨' }
+  $noise = '예고|티저|선공개|하이라이트|trailer|teaser|방송|공식|^(?:영화|드라마|tvN|JTBC|SBS|KBS|MBC|MBN|ENA|OCN|TV|넷플릭스|디즈니|티빙|쿠팡플레이|웨이브|메인|파이널|파트|시즌|SBSCatch)|^\d+[화회부]?$|^EP\d'
+  $seen = @{}
+  foreach ($it in @($List | Where-Object { $_.id } | Sort-Object { [long]$_.views } -Descending)) {
+    $t = "$($it.title)"
+    if ("$t $($it.channel)" -match $variety) { continue }
+    # 작품 이름 후보: #해시태그, | 로 나눈 칸, 묶음표 안의 말("너의 그라운드 1차 티저"는 앞부분만)
+    $cand = @([regex]::Matches($t, '#([^\s#]{2,30})') | ForEach-Object { $_.Groups[1].Value })
+    if ($t -match '[|ㅣ]') { $cand += @(($t -split '[|ㅣ]') | Where-Object { $_.Trim().Length -le 20 }) }
+    $cand += @([regex]::Matches($t, '[<〈《『「\[\uFF3B\u2018\u201C\u0027\u0022]([^<>〈〉《》『』「」\[\]\uFF3B\uFF3D\u2018\u2019\u201C\u201D\u0027\u0022]{2,40})[>〉》』」\]\uFF3D\u2019\u201D\u0027\u0022]') | ForEach-Object { $_.Groups[1].Value })
+    $keys = @($cand | ForEach-Object {
+        $w = $_ -replace '\s*(?:\d+차|메인|공식|파이널|스페셜|캐릭터)?\s*(?:티저|예고편|하이라이트)\s*$', '' -replace '[^\p{L}\p{N}]', ''
+        if ($w.Length -ge 2 -and $w -notmatch $noise) { $w.ToLower() } } | Select-Object -Unique)
+    if (@($keys | Where-Object { $seen.ContainsKey($_) }).Count) { continue }
+    foreach ($w in $keys) { $seen[$w] = 1 }
+    $it
+  }
+}
 function Update-YouTubeScreen([string]$k) {
   $script:ScreenAt = Get-UtcNowIso  # 실패해도 다음 정기 수집까지 기다림 (검색 사용량 보호)
   $yt = $Config.youtube
@@ -930,19 +950,7 @@ function Update-YouTubeScreen([string]$k) {
     }
   }
   if (-not $out.Count) { throw '검색 결과가 없어 이전 목록을 유지합니다' }
-  # 작품 이름: 〈 〉, < >, ' ' 같은 묶음표 안의 말 (예고편·회차 표시는 작품 이름이 아님)
-  $seen = @{}
-  $script:Screen = @(foreach ($it in @($out | Sort-Object views -Descending)) {
-    $work = ''
-    foreach ($m in [regex]::Matches($it.title, '[<〈《『「\[\u2018\u201C\u0027\u0022]([^<>〈〉《》『』「」\[\]\u2018\u2019\u201C\u201D\u0027\u0022]{2,40})[>〉》』」\]\u2019\u201D\u0027\u0022]')) {
-      $w = $m.Groups[1].Value -replace '[\s:·,.!?-]', ''
-      if ($w -match '예고|티저|선공개|하이라이트|trailer|teaser|메인|공식|\d+회|EP|영화|드라마|^(?:tvN|JTBC|SBS|KBS|MBC|ENA)') { continue }
-      $work = $w; break
-    }
-    if ($work) { if ($seen.ContainsKey($work)) { continue }; $seen[$work] = 1 }
-    $it
-  }) | Select-Object -First 40
-  $script:Screen = @($script:Screen)
+  $script:Screen = @(Select-ScreenVideos $out | Select-Object -First 40)
   Write-Log "영화·드라마 신작 $($script:Screen.Count)개 갱신 (후보 $($ids.Count)개)"
 }
 
@@ -1196,7 +1204,7 @@ if (Test-Path $DataFile) {
       $script:ViralAt = ConvertTo-IsoString $saved.viral.updatedAt
       $fix = { param($list) @(foreach ($v in @($list)) { if ($v.id) { $v.publishedAt = ConvertTo-IsoString $v.publishedAt; $v } }) }
       $script:Viral = [pscustomobject]@{ hot = (& $fix $saved.viral.hot); big = (& $fix $saved.viral.big); shorts = (& $fix $saved.viral.shorts); idol = (& $fix $saved.viral.idol); issueHot = (& $fix $saved.viral.issueHot); minViews = $saved.viral.minViews; bigDays = $saved.viral.bigDays }
-      if ($saved.viral.screenAt) { $script:ScreenAt = ConvertTo-IsoString $saved.viral.screenAt; $script:Screen = @(& $fix $saved.viral.screen) }
+      if ($saved.viral.screenAt) { $script:ScreenAt = ConvertTo-IsoString $saved.viral.screenAt; $script:Screen = @(Select-ScreenVideos (& $fix $saved.viral.screen)) }
     }
     Write-Log "저장된 핫딜 $($Store.Count)건을 불러왔습니다"
   } catch { Write-Log "저장 파일을 읽지 못해 새로 시작합니다: $($_.Exception.Message)" }
