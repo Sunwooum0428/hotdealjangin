@@ -1180,6 +1180,7 @@ if (Test-Path $DataFile) {
       $d.postedAt = ConvertTo-IsoString $d.postedAt
       $d.collectedAt = ConvertTo-IsoString $d.collectedAt
       if ("$($d.thumb)" -match '^https?://[^/]*(ruliweb|ppomppu)\.') { $d.thumb = $null }  # 예전에 받아 둔 글 속 사진은 지웁니다
+      if ("$($d.source)" -match '^(ppomppu|ruliweb)') { $d.price = Get-Price "$($d.title)" }  # 가격 읽는 규칙을 고치면 이미 모은 글에도 바로 적용
       $Store[$d.id] = $d
     }
     foreach ($s in @($saved.sources)) { if ($s.id) { $SavedSources[$s.id] = $s } }
