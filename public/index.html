@@ -487,12 +487,13 @@
   .ytar:hover img { opacity: .8; }
   .ytar svg { position: relative; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 3px rgba(0,0,0,.7)); }
   .ytgrid.vert .sh, .side .ytgrid.vert .lk { display: none; }
-  /* 가로 영상(영화·드라마): 화면을 폭 가득 채우고, 넘기기 버튼은 영상 위 동그라미로 */
-  .ytp:not(.vert) .ytrow { position: relative; }
+  /* 가로 영상(영화·드라마): 크게 보여 주고, 양옆에 이전·다음 영상이 살짝 걸쳐 보이게 */
+  .ytp:not(.vert) .ytrow { gap: 6px; }
   .ytp:not(.vert) .ytrow .scr { max-width: none; }
-  .ytp:not(.vert) .ytar { position: absolute; top: 50%; z-index: 2; width: 38px; height: 38px; margin: -19px 0 0; border-radius: 50%; background: rgba(0,0,0,.5); }
-  .ytp:not(.vert) .ytar.pv { left: 8px; } .ytp:not(.vert) .ytar.nx { right: 8px; }
-  .ytp:not(.vert) .ytar img { display: none; }
+  .ytp:not(.vert) .ytar { width: 26px; margin: 12px 0; }
+  .ytp:not(.vert) .ytar.pv { border-radius: 0 10px 10px 0; } .ytp:not(.vert) .ytar.nx { border-radius: 10px 0 0 10px; }
+  .ytp:not(.vert) .ytar.pv img { object-position: right center; } .ytp:not(.vert) .ytar.nx img { object-position: left center; }
+  .ytp:not(.vert) .ytar img { opacity: .65; }
   .ytp:not(.vert) .ytar svg { width: 20px; height: 20px; }
   .ytgrid:not(.vert) .sh { display: none; }
   .ytcnt { margin: 8px 0 0; text-align: center; font-size: 13px; color: var(--muted); } .ytcnt b { color: var(--accent); }
