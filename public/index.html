@@ -129,25 +129,28 @@
   .tklist .tp { flex: 0 0 auto; font-weight: 700; }
   .tklist .tp s { margin-right: 6px; font-size: 12px; font-weight: 400; opacity: .6; }
   .tklist a i { flex: 0 0 62px; margin: 0 !important; text-align: right; }
-  /* 휴대폰: 첫 줄은 제목과 버튼, 둘째 줄은 상품명을 크게 두 줄까지. 펼치면 상품마다 이름 아래에 가격 */
+  /* 휴대폰: 얇은 한 줄(제목·상품명·할인율·펼치기). 화살표는 숨기고, 펼치면 상품마다 이름 아래에 가격 */
   @media (max-width: 700px) {
-    .ticker > .wrap:first-child { flex-wrap: wrap; gap: 4px 8px; height: auto; padding-top: 8px; padding-bottom: 6px; }
-    .ticker em { font-size: 13px; padding: 4px 9px; }
+    .ticker > .wrap:first-child { gap: 8px; height: 34px; }
+    .ticker em { font-size: 12px; padding: 1px 7px; }
     .tkbtn { margin-left: auto; }
-    .tkbtn button { width: 32px; height: 30px; }
-    .tkbtn .tkmore { padding: 0 9px; font-size: 12px; }
+    .tkbtn [data-tick] { display: none; }
+    .tkbtn .tkmore { position: relative; height: 22px; padding: 0 7px; font-size: 12px; }
+    .tkbtn .tkmore::after { content: ""; position: absolute; inset: -9px -8px; } /* 보이는 크기는 작게, 누르는 자리는 넓게 */
     .tkbtn .tkmore svg { width: 12px; height: 12px; }
-    #tick { order: 3; flex: 0 0 100%; display: flex; align-items: center; gap: 8px; min-height: 48px; font-size: 18px; font-weight: 700; line-height: 1.4; white-space: normal; }
-    #tick b, #tick i { flex: none; margin: 0; font-size: 20px; }
-    #tick .tt { flex: 1 1 auto; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-    .tkhead { order: 3; flex: 0 0 100%; font-size: 16px; }
-    .ticker .tklist a { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 4px 10px; padding: 12px 0; white-space: normal; }
+    #tick { flex: 1 1 auto; display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 700; }
+    #tick b, #tick i { flex: none; margin: 0; font-size: 16px; }
+    #tick .tt { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .tkhead { font-size: 15px; }
+    .ticker .tklist a { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 1px 10px; padding: 7px 0; white-space: normal; }
     .tklist a b { grid-row: 1 / span 2; font-size: 19px; }
     .tklist .tn { grid-column: 2; font-size: 17px; font-weight: 600; line-height: 1.4; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
     .tklist .tp { grid-column: 2; grid-row: 2; font-size: 18px; }
     .tklist .tp s { font-size: 14px; opacity: .75; }
     .tklist a i { grid-column: 3; grid-row: 1 / span 2; align-self: center; font-size: 20px; }
   }
+  /* 좁은 휴대폰: 펼치기 글자 대신 화살표만 보여 상품명 자리를 넓힘 */
+  @media (max-width: 380px) { .ticker:not(.open) .tkmore span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #tick, #tick b, #tick i { font-size: 15px; } }
   /* 실시간 하락 색: 보라 바탕에 제목표·순위·할인율만 노랑 (2027-01-01 선택) */
   .ticker { border-bottom: 0; background: linear-gradient(100deg, #5a17d6, #8a3bff); }
   .ticker em { background: #FFD43B; color: #3b0f8f; font-weight: 900; }
@@ -157,13 +160,34 @@
   .tkbtn button:hover { background: rgba(255,255,255,.18); }
   .ticker .tklist.wrap { max-width: none; margin: 0; padding-left: max(16px, calc((100% - 1088px) / 2)); padding-right: max(16px, calc((100% - 1088px) / 2)); background: var(--card); border-bottom: 1px solid var(--line); }
   .tklist li:nth-child(-n+3) a b { align-self: center; height: 26px; line-height: 26px; border-radius: 8px; background: #FFD43B; color: #3b0f8f; }
+  /* PC: 흰 바탕에 보라 테두리 상자. 아래 "어제보다 싸진 상품" 배너와 같은 폭입니다. 넓으면 상품을 3개씩 보여 줍니다 */
   @media (min-width: 701px) {
-    .ticker > .wrap:first-child { height: 54px; font-size: 17px; font-weight: 700; }
-    .ticker em { font-size: 14px; padding: 5px 12px; }
-    #tick i { font-size: 19px; }
-    .ticker .tklist a { font-size: 15px; font-weight: 600; }
+    .ticker { width: min(1088px, 100% - 32px); margin: 14px auto 0; border: 2px solid #7B2FF7; border-radius: 12px; background: var(--card); overflow: hidden; }
+    .ticker > .wrap:first-child { height: 40px; padding: 0 10px; font-size: 15px; font-weight: 700; }
+    .ticker em { padding: 3px 9px; background: #7B2FF7; color: #FFD43B; }
+    #tick { flex: 1 1 auto; display: flex; align-items: center; gap: 7px; }
+    #tick, .tkhead { color: inherit; }
+    #tick b, #tick i { flex: none; margin: 0; color: var(--accent); }
+    #tick i { color: var(--err); font-size: 16px; }
+    #tick .tt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .tkbtn { margin-left: auto; }
+    .tkbtn button { width: 28px; height: 26px; border-color: var(--line); color: var(--accent); }
+    .tkbtn button:hover { background: var(--accent-soft); }
+    .ticker .tklist.wrap { padding: 0 12px 6px; border-top: 1px solid var(--line); border-bottom: 0; }
+    .ticker .tklist a { min-height: 42px; font-size: 15px; font-weight: 600; }
     .tklist a b { flex-basis: 26px; }
-    .tklist a i { flex-basis: 72px; font-size: 16px; }
+    .tklist a i { flex-basis: 66px; font-size: 16px; color: var(--err); }
+  }
+  @media (min-width: 1170px) { .ticker { width: 1120px; } }
+  .tk3 { display: none; }
+  @media (min-width: 1000px) {
+    #tick { display: none; }
+    .ticker:not(.open) .tk3 { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tk3 a { display: flex; align-items: center; gap: 7px; padding: 0 14px; }
+    .tk3 a + a { border-left: 1px solid var(--line); }
+    .tk3 a b, .tk3 a i { flex: none; margin: 0; }
+    .tk3 a i { color: var(--err); }
+    .tk3 .tt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
   .dot.err { background: var(--err); }
@@ -749,7 +773,7 @@
     <a class="mx" href="#travelSec" style="--bc:#c5f6fa"><i class="mi" style="--c:#c5f6fa">✈️</i><span>여행 핫딜</span></a>
     <a class="mx" href="#topSec" style="--bc:#fff3bf"><i class="mi" style="--c:#fff3bf">🏆</i><span>핫딜 TOP 5</span></a>
   </div></nav>
-  <div class="ticker"><div class="wrap"><em>실시간 하락</em><a id="tick" target="_blank" rel="noopener noreferrer sponsored"></a><span class="tkhead" id="tkHead"></span><span class="tkbtn"><button type="button" data-tick="-1" aria-label="이전 상품"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" data-tick="1" aria-label="다음 상품"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button type="button" class="tkmore" id="tkMore" aria-expanded="false" aria-controls="tkList"><span>펼치기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></span></div><ol class="wrap tklist" id="tkList" hidden></ol></div>
+  <div class="ticker"><div class="wrap"><em>실시간 하락</em><a id="tick" target="_blank" rel="noopener noreferrer sponsored"></a><div class="tk3" id="tick3"></div><span class="tkhead" id="tkHead"></span><span class="tkbtn"><button type="button" data-tick="-1" aria-label="이전 상품"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" data-tick="1" aria-label="다음 상품"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button type="button" class="tkmore" id="tkMore" aria-expanded="false" aria-controls="tkList"><span>펼치기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></span></div><ol class="wrap tklist" id="tkList" hidden></ol></div>
   <div class="wrap">
     <nav class="quick" id="quick" aria-label="바로가기"></nav>
     <div class="pcdrop" id="pcDrop" hidden></div>
@@ -1799,12 +1823,14 @@
 
   /* 실시간 하락 순위: 3초마다 다음 상품 */
   let tickI = 0, tickTimer = null;
+  const tickN = () => matchMedia('(min-width: 1000px)').matches ? 3 : 1; // PC는 한 번에 3개씩
   function showTick() {
     const it = st.tick || [], el = $('tick');
-    if (!it.length) { el.removeAttribute('href'); el.textContent = '가격 하락 상품을 모으는 중이에요'; return; }
+    if (!it.length) { el.removeAttribute('href'); el.textContent = '가격 하락 상품을 모으는 중이에요'; $('tick3').textContent = ''; return; }
     const i = tickI % it.length, x = it[i];
     el.href = safeUrl(x.u);
     el.innerHTML = `<b>${i + 1}</b><span class="tt">${esc(x.t)}</span><i>${esc(x.s)}</i>`;
+    $('tick3').innerHTML = [0, 1, 2].slice(0, it.length).map((k) => { const n = (i + k) % it.length, y = it[n]; return `<a href="${esc(safeUrl(y.u))}" target="_blank" rel="noopener noreferrer sponsored" title="${esc(y.t)}"><b>${n + 1}</b><span class="tt">${esc(y.t)}</span><i>${esc(y.s)}</i></a>`; }).join('');
   }
   function renderTicker() {
     st.tick = st.drops.length
@@ -1832,9 +1858,9 @@
     tickOpen = !tickOpen; renderTickList();
     if (tickOpen) { clearInterval(tickTimer); tickTimer = null; } else startTick();
   }
-  function startTick() { clearInterval(tickTimer); tickTimer = setInterval(() => { tickI++; showTick(); }, 3000); }
+  function startTick() { clearInterval(tickTimer); tickTimer = setInterval(() => { if (document.querySelector('#tick3:hover')) return; tickI += tickN(); showTick(); }, 3000); }
   // 위아래 화살표: 직접 넘기면 3초를 다시 셉니다 (누르자마자 또 넘어가지 않게)
-  function stepTick(delta) { const n = (st.tick || []).length; if (!n) return; tickI = (tickI % n + delta + n) % n; showTick(); startTick(); }
+  function stepTick(delta) { const n = (st.tick || []).length; if (!n) return; tickI = ((tickI + delta * tickN()) % n + n) % n; showTick(); startTick(); }
 
   function render() {
     if (st.updated) $('status').textContent = '업데이트 ' + ago(st.updated);
