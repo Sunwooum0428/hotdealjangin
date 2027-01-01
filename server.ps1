@@ -111,9 +111,15 @@ function Get-Shop([string]$Title) {
 }
 
 function Get-Price([string]$Title) {
-  $m = [regex]::Match($Title, '([0-9][0-9,]*(?:\.[0-9]+)?)\s*만\s*원')
+  # 1) 괄호 속 "(45,120원/무료)", "(6490/무료)"가 실제 판매가 → 제목에 다른 금액이 있어도 이것을 먼저 씁니다
+  $m = [regex]::Match($Title, '\(\s*([0-9][0-9,]{2,10})\s*원?\s*/\s*[^0-9\s]')
+  if ($m.Success) { return [long]($m.Groups[1].Value -replace ',', '') }
+  # 2) "8000원 할인", "3만원 이상", "5만원 교환권"처럼 판매가가 아닌 금액은 빼고 찾습니다
+  $t = $Title -replace '[0-9][0-9,.]*\s*만?\s*원\s*(?:이상|할인|쿠폰|적립|페이백|환급|교환권|상품권|권)', ' '
+  $m = [regex]::Match($t, '([0-9][0-9,]*(?:\.[0-9]+)?)\s*만\s*원')
   if ($m.Success) { return [long]([double]($m.Groups[1].Value -replace ',', '') * 10000) }
-  $m = [regex]::Match($Title, '([0-9][0-9,]{2,})\s*원')
+  $m = [regex]::Match($t, '([0-9][0-9,]{2,})\s*원')
+  if (-not $m.Success) { $m = [regex]::Match($t, '[￦₩]\s*([0-9][0-9,]{2,})') }
   if ($m.Success) {
     $n = $m.Groups[1].Value -replace ',', ''
     if ($n.Length -le 11) { return [long]$n }
@@ -888,63 +894,56 @@ function Get-YouTubeViral {
   $script:Viral = [pscustomobject]@{ hot = $hot; big = @(); shorts = $shorts; idol = $idol; issueHot = $issueHot; minViews = $minViews; bigDays = $bigDays }
   $script:ViralAt = Get-UtcNowIso
   Write-Log "유튜브 바이럴 $($hot.Count)개, 인기 쇼츠 $($shorts.Count)개, 아이돌 쇼츠 $($idol.Count)개, 이슈 급상승 $($issueHot.Count)개 갱신"
-  # 3) 구독자 TOP 20: 하루 한 번만 (검색 6번 = 약 600 유닛)
-  if (-not $script:SubsAt -or ([DateTime]::UtcNow - (ConvertTo-UtcDate $script:SubsAt)).TotalHours -ge 23) {
-    try { Update-YouTubeSubs $k } catch { Write-Log "구독자 순위 갱신 실패: $($_.Exception.Message)" }
+  # 5) 영화·드라마 신작: 하루 두 번만 (검색 3번 = 약 303 유닛). 실패하면 이전 목록을 그대로 둠
+  if (-not $script:ScreenAt -or ([DateTime]::UtcNow - (ConvertTo-UtcDate $script:ScreenAt)).TotalHours -ge 11) {
+    try { Update-YouTubeScreen $k } catch { Write-Log "영화·드라마 신작 갱신 실패: $($_.Exception.Message)" }
   }
   return @()
 }
 
-# 한국 채널 구독자 순위: 한국 지역 채널을 여러 주제로 검색해 후보를 모은 뒤, 공식 구독자 수로 줄 세웁니다
-$script:Subs = @()
-$script:SubsAt = $null
-$script:SubsVer = 0
-$SubsVersion = 3  # 고르는 방식을 바꾸면 올립니다 → 저장된 순위를 무시하고 바로 다시 뽑음
-function Update-YouTubeSubs([string]$k) {
-  $ids = New-Object Collections.Generic.HashSet[string]
-  foreach ($q in @('', '케이팝', '먹방', '키즈', '예능', '게임')) {
-    $qs = if ($q) { '&q=' + [Uri]::EscapeDataString($q) } else { '' }
-    $s = Get-WebText ("https://www.googleapis.com/youtube/v3/search?part=id&type=channel&order=viewCount&maxResults=50&regionCode=KR&relevanceLanguage=ko$qs&key=$k") | ConvertFrom-Json
-    foreach ($it in @($s.items)) { if ($it.id.channelId) { [void]$ids.Add($it.id.channelId) } }
+# 영화·드라마 신작: 최근 screenDays일(기본 30) 안에 공식 채널이 올린 예고편·하이라이트를 조회수 순으로 40개까지
+# 방송사·배급사·OTT 채널(screenChannels 정규식)만 → 개인이 올린 요약·몰아보기는 제외. 한 작품은 조회수가 가장 높은 영상 하나만
+$script:Screen = @()
+$script:ScreenAt = $null
+function Update-YouTubeScreen([string]$k) {
+  $script:ScreenAt = Get-UtcNowIso  # 실패해도 다음 정기 수집까지 기다림 (검색 사용량 보호)
+  $yt = $Config.youtube
+  $cfg = { param($name, $def) if ($null -ne $yt.$name -and "$($yt.$name)" -ne '') { $yt.$name } else { $def } }
+  $queries = @(& $cfg 'screenQueries' @('영화 예고편', '드라마 예고편|드라마 티저', '드라마 선공개|드라마 하이라이트'))
+  $need = '예고|티저|트레일러|선공개|하이라이트|trailer|teaser'
+  $official = & $cfg 'screenChannels' 'CJ ENM|쇼박스|SHOWBOX|롯데엔터|넥스트엔터|플러스엠|PLUS M|워너|Warner|소니 ?픽|Sony Pictures|유니버설|Universal|디즈니|Disney|마블|Marvel|넷플릭스|Netflix|티빙|TVING|쿠팡플레이|Coupang Play|웨이브|Wavve|tvN|JTBC|SBS|KBS|MBC|MBN|ENA|OCN|채널 ?A|Channel A|TV ?조선|TV ?CHOSUN|디글|CGV|메가박스|롯데시네마|배급|영화사|스튜디오드래곤|Studio Dragon|파라마운트|Paramount|애플 ?TV|Apple TV'
+  $block = & $cfg 'screenBlock' '결말|몰아보기|리뷰|해석|요약|리액션|게임|뮤직비디오|M/V|\bMV\b'
+  $bad = & $cfg 'issueBlock' '살인|시신|사체|자살|성폭|성범죄|성추행|강간|마약|19금|야동|노출|고어|잔혹|학대|혐오|도박|토토|카지노'
+  $after = [Uri]::EscapeDataString([DateTime]::UtcNow.AddDays(-[int](& $cfg 'screenDays' 30)).ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv))
+  $ids = New-Object 'Collections.Generic.List[string]'
+  foreach ($q in $queries) {
+    $s = Get-WebText ("https://www.googleapis.com/youtube/v3/search?part=id&type=video&videoEmbeddable=true&order=viewCount&maxResults=50&regionCode=KR&relevanceLanguage=ko&publishedAfter=$after&q=" + [Uri]::EscapeDataString($q) + "&key=$k") | ConvertFrom-Json
+    foreach ($it in @($s.items)) { $vid = $it.id.videoId; if ($vid -and -not $ids.Contains($vid)) { $ids.Add($vid) } }
   }
-  # 검색만으로는 대형 채널이 빠지므로, config의 후보 핸들(@이름)도 공식 API로 찾아 넣습니다 (핸들당 1 유닛)
-  $miss = @()
-  $seedIds = New-Object Collections.Generic.HashSet[string]
-  foreach ($hd in @($Config.youtube.subsSeeds | Where-Object { $_ })) {
-    try {
-      $h = [Uri]::EscapeDataString("$hd".TrimStart('@'))
-      $r = Get-WebText ("https://www.googleapis.com/youtube/v3/channels?part=id&forHandle=$h&key=$k") | ConvertFrom-Json
-      $cid = @($r.items)[0].id
-      if ($cid) { [void]$ids.Add($cid); [void]$seedIds.Add($cid) } else { $miss += $hd }
-    } catch { $miss += $hd }
-  }
-  if ($miss.Count) { Write-Log "구독자 순위: 못 찾은 핸들 $($miss -join ', ')" }
-  $all = @($ids)
-  $chans = New-Object Collections.ArrayList
-  for ($i = 0; $i -lt $all.Count; $i += 50) {
-    $chunk = $all[$i..([Math]::Min($i + 49, $all.Count - 1))] -join ','
-    $r = Get-WebText ("https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=$chunk&key=$k") | ConvertFrom-Json
-    foreach ($c in @($r.items)) {
-      if ($c.statistics.hiddenSubscriberCount) { continue }
-      $country = "$($c.snippet.country)"
-      $korean = $c.snippet.title -match '[가-힣]' -or "$($c.snippet.description)" -match '[가-힣]'
-      if (-not $seedIds.Contains($c.id) -and $country -ne 'KR' -and -not ($country -eq '' -and $korean)) { continue }
-      $th = $c.snippet.thumbnails
-      $handle = "$($c.snippet.customUrl)"
-      [void]$chans.Add([pscustomobject]@{
-        id = $c.id; title = $c.snippet.title
-        thumb = $(if ($th.medium) { $th.medium.url } else { $th.default.url })
-        subs = [long]("0" + $c.statistics.subscriberCount); views = [long]("0" + $c.statistics.viewCount); videos = [long]("0" + $c.statistics.videoCount)
-        url = $(if ($handle -like '@*') { "https://www.youtube.com/$handle" } else { "https://www.youtube.com/channel/$($c.id)" })
-      })
+  $out = New-Object Collections.ArrayList
+  for ($i = 0; $i -lt $ids.Count; $i += 50) {
+    $chunk = ($ids.GetRange($i, [Math]::Min(50, $ids.Count - $i))) -join ','
+    $r = Get-WebText ("https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=$chunk&key=$k") | ConvertFrom-Json
+    foreach ($v in @($r.items)) {
+      $it = ConvertTo-VideoItem $v; $all = "$($it.title) $($it.channel)"
+      if ($it.title -match $need -and $it.channel -match $official -and $all -match '[가-힣]' -and $all -notmatch $block -and $all -notmatch $bad) { [void]$out.Add($it) }
     }
   }
-  if ($chans.Count -ge 5) {
-    $script:Subs = @($chans | Sort-Object subs -Descending | Select-Object -First 20)
-    $script:SubsAt = Get-UtcNowIso
-    $script:SubsVer = $SubsVersion
-    Write-Log "유튜브 구독자 순위 $($script:Subs.Count)개 갱신 (후보 $($all.Count)개)"
-  }
+  if (-not $out.Count) { throw '검색 결과가 없어 이전 목록을 유지합니다' }
+  # 작품 이름: 〈 〉, < >, ' ' 같은 묶음표 안의 말 (예고편·회차 표시는 작품 이름이 아님)
+  $seen = @{}
+  $script:Screen = @(foreach ($it in @($out | Sort-Object views -Descending)) {
+    $work = ''
+    foreach ($m in [regex]::Matches($it.title, '[<〈《『「\[\u2018\u201C\u0027\u0022]([^<>〈〉《》『』「」\[\]\u2018\u2019\u201C\u201D\u0027\u0022]{2,40})[>〉》』」\]\u2019\u201D\u0027\u0022]')) {
+      $w = $m.Groups[1].Value -replace '[\s:·,.!?-]', ''
+      if ($w -match '예고|티저|선공개|하이라이트|trailer|teaser|메인|공식|\d+회|EP|영화|드라마|^(?:tvN|JTBC|SBS|KBS|MBC|ENA)') { continue }
+      $work = $w; break
+    }
+    if ($work) { if ($seen.ContainsKey($work)) { continue }; $seen[$work] = 1 }
+    $it
+  }) | Select-Object -First 40
+  $script:Screen = @($script:Screen)
+  Write-Log "영화·드라마 신작 $($script:Screen.Count)개 갱신 (후보 $($ids.Count)개)"
 }
 
 function Initialize-DemoViral {
@@ -962,9 +961,8 @@ function Initialize-DemoViral {
     views = $v; likes = [long]($v / 20); perHour = [long]($v / 30); short = $true; publishedAt = $now.AddHours(-30).ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv); url = 'https://www.youtube.com/' } })
   $script:Viral = [pscustomobject]@{ hot = $hot; big = $big; shorts = $shorts; idol = $shorts; issueHot = @($shorts | Sort-Object perHour -Descending); minViews = 10000000; bigDays = 30 }
   $script:ViralAt = Get-UtcNowIso
-  $script:Subs = @(for ($i = 0; $i -lt 20; $i++) { [pscustomobject]@{ id = "ds$i"; title = "[예시] 인기 채널 $($i + 1)"; thumb = $null
-    subs = [long](95000000 / (1 + $i * 0.45)); views = [long](3e10 / (1 + $i)); videos = 300 + $i * 40; url = 'https://www.youtube.com/' } })
-  $script:SubsAt = Get-UtcNowIso
+  $script:Screen = @($big)
+  $script:ScreenAt = Get-UtcNowIso
 }
 
 # ---------------------------------------------------------------- 쿠팡 vs 네이버 최저가 비교 (네이버 쇼핑 검색 Open API 공식)
@@ -1197,7 +1195,7 @@ if (Test-Path $DataFile) {
       $script:ViralAt = ConvertTo-IsoString $saved.viral.updatedAt
       $fix = { param($list) @(foreach ($v in @($list)) { if ($v.id) { $v.publishedAt = ConvertTo-IsoString $v.publishedAt; $v } }) }
       $script:Viral = [pscustomobject]@{ hot = (& $fix $saved.viral.hot); big = (& $fix $saved.viral.big); shorts = (& $fix $saved.viral.shorts); idol = (& $fix $saved.viral.idol); issueHot = (& $fix $saved.viral.issueHot); minViews = $saved.viral.minViews; bigDays = $saved.viral.bigDays }
-      if ($saved.viral.subsAt -and [int]("0" + $saved.viral.subsVer) -eq $SubsVersion) { $script:SubsAt = ConvertTo-IsoString $saved.viral.subsAt; $script:SubsVer = $SubsVersion; $script:Subs = @($saved.viral.subs | Where-Object { $_.id }) }
+      if ($saved.viral.screenAt) { $script:ScreenAt = ConvertTo-IsoString $saved.viral.screenAt; $script:Screen = @(& $fix $saved.viral.screen) }
     }
     Write-Log "저장된 핫딜 $($Store.Count)건을 불러왔습니다"
   } catch { Write-Log "저장 파일을 읽지 못해 새로 시작합니다: $($_.Exception.Message)" }
@@ -1250,7 +1248,7 @@ function Get-CompareJson {
 
 function Get-ViralJson {
   $o = [pscustomobject]@{ updatedAt = $script:ViralAt; demo = $script:ViralDemo; minViews = $script:Viral.minViews; bigDays = $script:Viral.bigDays
-    hot = @($script:Viral.hot); big = @($script:Viral.big); shorts = @($script:Viral.shorts | Where-Object { $_ }); idol = @($script:Viral.idol | Where-Object { $_ }); issueHot = @($script:Viral.issueHot | Where-Object { $_ }); subs = @($script:Subs); subsAt = $script:SubsAt; subsVer = $script:SubsVer }
+    hot = @($script:Viral.hot); big = @($script:Viral.big); shorts = @($script:Viral.shorts | Where-Object { $_ }); idol = @($script:Viral.idol | Where-Object { $_ }); issueHot = @($script:Viral.issueHot | Where-Object { $_ }); screen = @($script:Screen | Where-Object { $_ }); screenAt = $script:ScreenAt }
   return ConvertTo-Json -InputObject $o -Depth 4 -Compress
 }
 
@@ -1361,12 +1359,12 @@ function Invoke-DueCollectors {
     if ($Once) { $interval -= 2 }  # 예약 실행이 몇 분씩 밀려도 한 번 건너뛰지 않도록 여유를 둡니다
     $last = $State[$id].lastRun
     # 키가 없어 건너뛴(setup) 수집기는 키를 넣은 뒤 바로 다시 돌도록 간격을 기다리지 않습니다
-    # 구독자 순위가 아직 없으면 유튜브 수집을 바로 한 번 돌립니다
-    $needSubs = ($id -eq 'viral' -and -not $script:SubsAt -and $State[$id].status -eq 'ok')
+    # 영화·드라마 신작을 아직 한 번도 안 모았으면 유튜브 수집을 바로 한 번 돌립니다
+    $needScreen = ($id -eq 'viral' -and -not $script:ScreenAt -and $State[$id].status -eq 'ok')
     # 쿠팡 베스트 순위나 순위에 맞춘 알리 목록이 아직 없으면(기능을 넣은 뒤 처음) 간격을 기다리지 않고 한 번 돌립니다
     $needRank = ($State[$id].status -eq 'ok' -and (($id -eq 'coupang' -and $Prices.Count -and -not @($Prices.Values | Where-Object { $_.best }).Count) -or
       ($id -eq 'ali' -and -not @($Store.Values | Where-Object { $_.source -eq 'ali' -and $_.extra -and $null -ne $_.extra.order }).Count)))
-    if ($null -eq $last -or $needSubs -or $needRank -or $State[$id].status -eq 'setup' -or ([DateTime]::UtcNow - $last).TotalMinutes -ge $interval) {
+    if ($null -eq $last -or $needScreen -or $needRank -or $State[$id].status -eq 'setup' -or ([DateTime]::UtcNow - $last).TotalMinutes -ge $interval) {
       $added += Invoke-Collector $id
       if ($id -in @('coupang', 'linkprice', 'youtube', 'viral', 'issue', 'compare')) { $added++ }  # 새 글이 없어도 가격, 순위가 바뀌었을 수 있으니 저장
     }
